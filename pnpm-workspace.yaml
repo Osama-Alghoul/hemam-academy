@@ -1,0 +1,4 @@
+allowBuilds:
+  msw: true
+overrides:
+  package-name: ^1.0.0
