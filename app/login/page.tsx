@@ -16,9 +16,7 @@ import {
 } from "lucide-react";
 import { toast } from "@/components/ui/toast";
 import { Button } from "@/components/ui/button";
-
-const LOGO_URL =
-  "https://hebbkx1anhila5yf.public.blob.vercel-storage.com/icon.png-Ntpg7MjmMaSVWu9wuNei5yqiPeSqTK.jpeg";
+import Image from "next/image";
 
 export default function LoginPage() {
   const searchParams = useSearchParams();
@@ -54,10 +52,12 @@ export default function LoginPage() {
           <div className="mb-8 flex flex-col items-center text-center">
             <div className="relative mb-4 flex items-center justify-center">
               <div className="absolute -inset-2 rounded-2xl bg-linear-to-r from-primary to-accent opacity-20 blur-md" />
-              <img
-                src={LOGO_URL}
+              <Image
+                src="/icon.jpeg"
                 alt="أكاديمية الصفوة"
-                className="relative h-16 w-16 rounded-2xl object-cover shadow-sm ring-2 ring-primary/20"
+                width={100}
+                height={100}
+                className="relative h-24 w-24 rounded-2xl object-cover shadow-sm ring-2 ring-primary/20"
               />
             </div>
             <h1 className="text-2xl font-bold tracking-tight text-primary sm:text-3xl">
