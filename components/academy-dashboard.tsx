@@ -1,7 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { usePermission, type PermissionKey } from "./permission-context";
+import { logoutAction } from "@/app/actions/auth";
 import {
   Bell,
   BookOpen,
@@ -12,6 +13,7 @@ import {
   FileBarChart,
   GraduationCap,
   LayoutDashboard,
+  LogOut,
   Menu,
   Search,
   Settings,
@@ -97,6 +99,23 @@ export default function AcademyDashboard() {
   const [active, setActive] = useState<PermissionKey>("dashboard");
   const [mobileOpen, setMobileOpen] = useState(false);
   const [notice, setNotice] = useState(false);
+  const [userDropdown, setUserDropdown] = useState(false);
+  const [user, setUser] = useState<{ name?: string; email?: string } | null>(null);
+
+  useEffect(() => {
+    try {
+      const match = document.cookie
+        .split("; ")
+        .find((row) => row.startsWith("user_data="));
+      if (match) {
+        const raw = decodeURIComponent(match.split("=")[1]);
+        setUser(JSON.parse(raw));
+      }
+    } catch {
+      // ignore
+    }
+  }, []);
+
   const visibleNav = nav.filter((item) => can(item.key));
   const activeLabel =
     nav.find((item) => item.key === active)?.label ?? "لوحة التحكم";
@@ -143,25 +162,36 @@ export default function AcademyDashboard() {
             </button>
           ))}
         </nav>
-        <div className="rounded-2xl bg-primary/5 p-4">
-          <div className="mb-3 flex items-center gap-2">
-            <ShieldCheck className="size-5 text-accent" />
-            <span className="text-xs font-bold text-primary">
-              وضع العرض التجريبي
-            </span>
+        <div className="space-y-3">
+          <div className="rounded-2xl bg-primary/5 p-4">
+            <div className="mb-3 flex items-center gap-2">
+              <ShieldCheck className="size-5 text-accent" />
+              <span className="text-xs font-bold text-primary">
+                وضع العرض التجريبي
+              </span>
+            </div>
+            <p className="text-xs leading-5 text-muted-foreground">
+              غيّر الدور لرؤية الصلاحيات المختلفة في الواجهة.
+            </p>
+            <select
+              value={role}
+              onChange={(e) => setRole(e.target.value as typeof role)}
+              className="mt-3 w-full rounded-lg border border-border bg-background px-2 py-2 text-xs"
+            >
+              <option value="admin">مدير النظام</option>
+              <option value="supervisor">مشرف أكاديمي</option>
+              <option value="teacher">معلم</option>
+            </select>
           </div>
-          <p className="text-xs leading-5 text-muted-foreground">
-            غيّر الدور لرؤية الصلاحيات المختلفة في الواجهة.
-          </p>
-          <select
-            value={role}
-            onChange={(e) => setRole(e.target.value as typeof role)}
-            className="mt-3 w-full rounded-lg border border-border bg-background px-2 py-2 text-xs"
-          >
-            <option value="admin">مدير النظام</option>
-            <option value="supervisor">مشرف أكاديمي</option>
-            <option value="teacher">معلم</option>
-          </select>
+          <form action={logoutAction}>
+            <button
+              type="submit"
+              className="flex w-full items-center justify-center gap-2 rounded-xl border border-destructive/20 bg-destructive/5 px-4 py-2.5 text-xs font-bold text-destructive transition hover:bg-destructive/10"
+            >
+              <LogOut className="size-4" />
+              تسجيل الخروج
+            </button>
+          </form>
         </div>
       </aside>
       {mobileOpen && (
@@ -208,15 +238,38 @@ export default function AcademyDashboard() {
                 <span className="absolute right-0 top-0 size-2.5 rounded-full bg-accent" />
               )}
             </button>
-            <div className="flex items-center gap-2 border-r border-border pr-3">
-              <div className="flex size-9 items-center justify-center rounded-full bg-primary font-bold text-primary-foreground">
-                أ
-              </div>
-              <div className="hidden text-right md:block">
-                <p className="text-sm font-semibold">أحمد السالم</p>
-                <p className="text-xs text-muted-foreground">مدير النظام</p>
-              </div>
-              <ChevronDown className="hidden size-4 text-muted-foreground md:block" />
+            <div className="relative">
+              <button
+                onClick={() => setUserDropdown(!userDropdown)}
+                className="flex items-center gap-2 border-r border-border pr-3 hover:opacity-80 transition cursor-pointer"
+              >
+                <div className="flex size-9 items-center justify-center rounded-full bg-primary font-bold text-primary-foreground">
+                  {user?.name ? user.name.charAt(0) : "م"}
+                </div>
+                <div className="hidden text-right md:block">
+                  <p className="text-sm font-semibold">{user?.name || "مدير النظام"}</p>
+                  <p className="text-xs text-muted-foreground">{user?.email || "admin@hemam.org"}</p>
+                </div>
+                <ChevronDown className="hidden size-4 text-muted-foreground md:block" />
+              </button>
+
+              {userDropdown && (
+                <div className="absolute left-0 top-full mt-2 w-56 rounded-2xl border border-border bg-card p-2 shadow-xl z-50 animate-in fade-in slide-in-from-top-2">
+                  <div className="border-b border-border p-3 text-right">
+                    <p className="text-sm font-bold text-foreground">{user?.name || "مدير النظام"}</p>
+                    <p className="text-xs text-muted-foreground truncate">{user?.email || "admin@hemam.org"}</p>
+                  </div>
+                  <form action={logoutAction} className="mt-1">
+                    <button
+                      type="submit"
+                      className="flex w-full items-center gap-2 rounded-xl p-2.5 text-xs font-semibold text-destructive hover:bg-destructive/10 transition cursor-pointer"
+                    >
+                      <LogOut className="size-4" />
+                      تسجيل الخروج
+                    </button>
+                  </form>
+                </div>
+              )}
             </div>
           </div>
         </header>
