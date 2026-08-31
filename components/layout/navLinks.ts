@@ -1,0 +1,28 @@
+import {
+  BookOpen,
+  CalendarDays,
+  ClipboardCheck,
+  FileBarChart,
+  GraduationCap,
+  LayoutDashboard,
+  Settings,
+  UserRound,
+  Users,
+} from "lucide-react";
+import type { PermissionKey } from "../permission-context";
+
+export const navLinks: {
+  key: PermissionKey;
+  label: string;
+  icon: typeof LayoutDashboard;
+}[] = [
+  { key: "dashboard", label: "لوحة التحكم", icon: LayoutDashboard },
+  { key: "students", label: "الطلاب", icon: GraduationCap },
+  { key: "teachers", label: "المعلمون", icon: UserRound },
+  { key: "attendance", label: "الحضور والغياب", icon: ClipboardCheck },
+  { key: "quran", label: "الحلقات القرآنية", icon: BookOpen },
+  { key: "workshops", label: "الدورات والورش", icon: CalendarDays },
+  { key: "reports", label: "التقارير", icon: FileBarChart },
+  { key: "users", label: "المستخدمون والصلاحيات", icon: Users },
+  { key: "settings", label: "الإعدادات", icon: Settings },
+];

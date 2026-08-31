@@ -2,7 +2,11 @@
 
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import { getApiBaseUrl, type LoginResponse, type UserResource } from "@/lib/auth";
+import {
+  getApiBaseUrl,
+  type LoginResponse,
+  type UserResource,
+} from "@/lib/auth";
 
 export interface ActionResponse {
   success: boolean;
@@ -11,10 +15,7 @@ export interface ActionResponse {
   user?: UserResource;
 }
 
-export async function loginAction(
-  prevState: ActionResponse | null,
-  formData: FormData,
-): Promise<ActionResponse> {
+export async function loginAction(formData: FormData): Promise<ActionResponse> {
   const email = formData.get("email")?.toString().trim();
   const password = formData.get("password")?.toString();
   const redirectTo = formData.get("redirectTo")?.toString() || "/";
