@@ -4,7 +4,6 @@ import { useState } from "react";
 import { type PermissionKey } from "./permission-context";
 import {
   BookOpen,
-  CalendarDays,
   Check,
   ClipboardCheck,
   GraduationCap,
@@ -72,24 +71,18 @@ export default function AcademyDashboard({
 
   return (
     <main className="mx-auto max-w-375 space-y-7 p-5 md:p-9">
-      <section className="flex flex-col justify-between gap-4 md:flex-row md:items-end">
-        <div>
-          <p className="mb-2 text-sm font-semibold text-accent">
-            {isDashboard ? "نظرة عامة" : "إدارة الأكاديمية"}
-          </p>
-          <h2 className="text-3xl font-bold tracking-tight text-primary md:text-4xl">
-            {activeLabel}
-          </h2>
-          <p className="mt-2 text-sm text-muted-foreground">
-            {isDashboard
-              ? "إليك ملخص أداء الأكاديمية لهذا اليوم."
-              : `استعرض وأدر بيانات قسم ${activeLabel} من الواجهة التجريبية.`}
-          </p>
-        </div>
-        <button className="flex w-fit items-center gap-2 rounded-xl bg-primary px-5 py-3 text-sm font-bold text-primary-foreground shadow-sm transition hover:bg-primary/90">
-          <CalendarDays className="size-4" />
-          عرض جدول اليوم
-        </button>
+      <section>
+        <p className="mb-2 text-sm font-semibold text-accent">
+          {isDashboard ? "نظرة عامة" : "إدارة الأكاديمية"}
+        </p>
+        <h2 className="text-3xl font-bold tracking-tight text-primary md:text-4xl">
+          {activeLabel}
+        </h2>
+        <p className="mt-2 text-sm text-muted-foreground">
+          {isDashboard
+            ? "إليك ملخص أداء الأكاديمية لهذا اليوم."
+            : `استعرض وأدر بيانات قسم ${activeLabel} من الواجهة التجريبية.`}
+        </p>
       </section>
       {isDashboard ? (
         <>
@@ -121,16 +114,11 @@ export default function AcademyDashboard({
           </section>
           <section className="grid gap-5 xl:grid-cols-[1.3fr_0.7fr]">
             <div className="rounded-2xl border border-border bg-card p-5 shadow-sm md:p-6">
-              <div className="mb-6 flex items-center justify-between">
-                <div>
-                  <h3 className="font-bold text-primary">الحضور هذا الأسبوع</h3>
-                  <p className="mt-1 text-xs text-muted-foreground">
-                    نسبة الحضور اليومية للطلاب
-                  </p>
-                </div>
-                <button className="text-xs font-bold text-primary hover:underline">
-                  التقرير الكامل
-                </button>
+              <div className="mb-6">
+                <h3 className="font-bold text-primary">الحضور هذا الأسبوع</h3>
+                <p className="mt-1 text-xs text-muted-foreground">
+                  نسبة الحضور اليومية للطلاب
+                </p>
               </div>
               <div className="flex h-52 items-end justify-between gap-2 px-2">
                 {weeklyAttendance.map(({ day, pct }, i) => (
@@ -193,27 +181,19 @@ export default function AcademyDashboard({
           </section>
           <section className="grid gap-5 lg:grid-cols-3">
             <div className="rounded-2xl border border-border bg-primary p-6 text-primary-foreground lg:col-span-2">
-              <div className="flex flex-col justify-between gap-5 sm:flex-row sm:items-center">
-                <div>
-                  <p className="mb-2 text-sm text-primary-foreground/70">
-                    الفصل الدراسي الحالي
-                  </p>
-                  <h3 className="text-xl font-bold">
-                    {dashboard.academic_terms_summary.current_term?.name ??
-                      "لا يوجد فصل نشط"}
-                  </h3>
-                  {dashboard.academic_terms_summary.current_term ? (
-                    <p className="mt-2 text-sm text-primary-foreground/75">
-                      {dashboard.academic_terms_summary.current_term.start_date} —{" "}
-                      {dashboard.academic_terms_summary.current_term.end_date}
-                    </p>
-                  ) : null}
-                </div>
-                <button className="flex w-fit items-center gap-2 rounded-xl bg-accent px-4 py-2.5 text-sm font-bold text-primary hover:brightness-105">
-                  <CalendarDays className="size-4" />
-                  فتح التقويم
-                </button>
-              </div>
+              <p className="mb-2 text-sm text-primary-foreground/70">
+                الفصل الدراسي الحالي
+              </p>
+              <h3 className="text-xl font-bold">
+                {dashboard.academic_terms_summary.current_term?.name ??
+                  "لا يوجد فصل نشط"}
+              </h3>
+              {dashboard.academic_terms_summary.current_term ? (
+                <p className="mt-2 text-sm text-primary-foreground/75">
+                  {dashboard.academic_terms_summary.current_term.start_date} —{" "}
+                  {dashboard.academic_terms_summary.current_term.end_date}
+                </p>
+              ) : null}
             </div>
             <div className="rounded-2xl border border-border bg-card p-6 shadow-sm">
               <p className="text-sm font-semibold text-muted-foreground">

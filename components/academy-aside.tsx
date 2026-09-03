@@ -2,6 +2,7 @@ import { LogOut, ShieldCheck, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { logoutAction } from "@/app/actions/auth";
+import { roleLabels } from "@/lib/rbac-labels";
 import type { PermissionKey } from "./permission-context";
 import { usePermission } from "./permission-context";
 import { useUser } from "./user-context";
@@ -11,18 +12,7 @@ import { navLinks } from "./layout/navLinks";
 // client-state "tab" rendered inside the "/" dashboard page.
 const sectionRoutes: Partial<Record<PermissionKey, string>> = {
   users: "/users",
-};
-
-const roleLabels: Record<string, string> = {
-  super_admin: "مدير عام النظام",
-  general_manager: "المدير التنفيذي",
-  educational_supervisor: "مشرف تعليمي",
-  quran_supervisor: "مشرف قرآني",
-  group_guide: "موجه مجموعة",
-  sports_officer: "مسؤول النشاط الرياضي",
-  quran_teacher: "معلم قرآن",
-  student: "طالب",
-  parent: "ولي أمر",
+  students: "/students",
 };
 
 export const AcademyAside = ({

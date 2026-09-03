@@ -23,7 +23,10 @@ type PermissionContextValue = {
 // only place that translates between the two. A section with no entry (e.g.
 // "dashboard") is always visible to any authenticated user.
 const requiredPermissions: Partial<Record<PermissionKey, string[]>> = {
-  students: ["students.manage"],
+  // students.manage covers managers; parent.children.view covers parents
+  // viewing their own children (/students branches per role, see
+  // app/(dashboard)/students/page.tsx).
+  students: ["students.manage", "parent.children.view"],
   teachers: ["users.manage", "users.view"],
   attendance: ["attendance.record"],
   quran: ["courses.manage"],
@@ -41,6 +44,12 @@ export function PermissionProvider({ children }: { children: React.ReactNode }) 
   const value = useMemo<PermissionContextValue>(
     () => ({
       can: (permission) => {
+        // quran_teacher has no dedicated permission string for "can see own
+        // circle's roster" in the 11-permission matrix — checking the role
+        // directly for this one case (/students' teacher branch).
+        if (permission === "students" && user?.roles?.includes("quran_teacher")) {
+          return true;
+        }
         const required = requiredPermissions[permission];
         if (!required) return true;
         return required.some((p) => user?.permissions?.includes(p));

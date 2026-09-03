@@ -1,0 +1,419 @@
+"use client";
+
+import { useMemo, useTransition } from "react";
+import { Controller, useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { z } from "zod";
+import { Loader2 } from "lucide-react";
+import type { ParentResource } from "@/lib/api/resources/parents";
+import {
+  createStudent,
+  updateStudent,
+  type StoreStudentRequest,
+  type StudentResource,
+  type UpdateStudentRequest,
+} from "@/lib/api/resources/students";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Textarea } from "@/components/ui/textarea";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  Dialog,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+} from "@/components/ui/dialog";
+import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
+import { toast } from "@/components/ui/toast";
+
+function buildSchema(mode: "create" | "edit") {
+  return z
+    .object({
+      parent_profile_id: z.string().min(1, "اختر ولي الأمر."),
+      first_name: z.string().trim().min(1, "الاسم الأول مطلوب."),
+      last_name: z.string().trim().min(1, "اسم العائلة مطلوب."),
+      national_id: z.string().trim().optional(),
+      birth_date: z.string().trim().optional(),
+      gender: z.enum(["male", "female"]),
+      quran_path: z.enum(["general", "special"]),
+      educational_stage: z.enum(["primary", "middle", "secondary"]),
+      medical_notes: z.string().trim().optional(),
+      create_user: z.boolean(),
+      email: z.string().trim().optional(),
+      password: z.string().optional(),
+    })
+    .superRefine((values, ctx) => {
+      if (mode === "create" && values.create_user) {
+        if (!values.email || !z.string().email().safeParse(values.email).success) {
+          ctx.addIssue({
+            code: "custom",
+            path: ["email"],
+            message: "أدخل بريدًا إلكترونيًا صحيحًا لإنشاء حساب الدخول.",
+          });
+        }
+        if (!values.password || values.password.length < 8) {
+          ctx.addIssue({
+            code: "custom",
+            path: ["password"],
+            message: "كلمة المرور يجب ألا تقل عن 8 أحرف.",
+          });
+        }
+      }
+    });
+}
+
+type StudentFormValues = z.infer<ReturnType<typeof buildSchema>>;
+
+const genderLabels: Record<string, string> = { male: "ذكر", female: "أنثى" };
+const quranPathLabels: Record<string, string> = { general: "المسار العام", special: "المسار الخاص" };
+const stageLabels: Record<string, string> = {
+  primary: "ابتدائي",
+  middle: "متوسط",
+  secondary: "ثانوي",
+};
+
+export interface StudentFormDialogProps {
+  mode: "create" | "edit";
+  student?: StudentResource;
+  parents: ParentResource[];
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  onSuccess: () => void;
+}
+
+export function StudentFormDialog({
+  mode,
+  student,
+  parents,
+  open,
+  onOpenChange,
+  onSuccess,
+}: StudentFormDialogProps) {
+  const [isPending, startTransition] = useTransition();
+  const schema = useMemo(() => buildSchema(mode), [mode]);
+
+  const {
+    register,
+    control,
+    handleSubmit,
+    setError,
+    watch,
+    formState: { errors },
+  } = useForm<StudentFormValues>({
+    resolver: zodResolver(schema),
+    defaultValues: {
+      parent_profile_id: student?.parent_profile_id ? String(student.parent_profile_id) : "",
+      first_name: student?.first_name ?? "",
+      last_name: student?.last_name ?? "",
+      national_id: student?.national_id ?? "",
+      birth_date: student?.birth_date ?? "",
+      gender: student?.gender ?? "male",
+      quran_path: student?.quran_path === "special" ? "special" : "general",
+      educational_stage: student?.educational_stage ?? "primary",
+      medical_notes: student?.medical_notes ?? "",
+      create_user: false,
+      email: "",
+      password: "",
+    },
+  });
+
+  const createUserAccount = watch("create_user");
+
+  function onSubmit(values: StudentFormValues) {
+    startTransition(async () => {
+      const result =
+        mode === "create"
+          ? await createStudent({
+              parent_profile_id: Number(values.parent_profile_id),
+              first_name: values.first_name,
+              last_name: values.last_name,
+              national_id: values.national_id || null,
+              birth_date: values.birth_date || null,
+              gender: values.gender,
+              quran_path: values.quran_path,
+              educational_stage: values.educational_stage,
+              medical_notes: values.medical_notes || null,
+              ...(values.create_user
+                ? { create_user: true, email: values.email, password: values.password }
+                : {}),
+            } satisfies StoreStudentRequest)
+          : await updateStudent(student!.id, {
+              parent_profile_id: Number(values.parent_profile_id),
+              first_name: values.first_name,
+              last_name: values.last_name,
+              national_id: values.national_id || null,
+              birth_date: values.birth_date || null,
+              gender: values.gender,
+              quran_path: values.quran_path,
+              educational_stage: values.educational_stage,
+              medical_notes: values.medical_notes || null,
+            } satisfies UpdateStudentRequest);
+
+      if (!result.success) {
+        const knownFields: (keyof StudentFormValues)[] = [
+          "parent_profile_id",
+          "first_name",
+          "last_name",
+          "national_id",
+          "birth_date",
+          "gender",
+          "quran_path",
+          "educational_stage",
+          "medical_notes",
+          "email",
+          "password",
+        ];
+        if (result.errors) {
+          for (const [field, messages] of Object.entries(result.errors)) {
+            if ((knownFields as string[]).includes(field)) {
+              setError(field as keyof StudentFormValues, { message: messages[0] });
+            }
+          }
+        }
+        toast.add({
+          title: mode === "create" ? "تعذر إضافة الطالب" : "تعذر تحديث بيانات الطالب",
+          description: result.message,
+          type: "error",
+        });
+        return;
+      }
+
+      toast.add({
+        title: mode === "create" ? "تمت إضافة الطالب" : "تم تحديث بيانات الطالب",
+        description: result.message,
+        type: "success",
+      });
+      onOpenChange(false);
+      onSuccess();
+    });
+  }
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-lg">
+        <DialogHeader>
+          <DialogTitle>{mode === "create" ? "إضافة طالب" : "تعديل بيانات الطالب"}</DialogTitle>
+          <DialogDescription>
+            {mode === "create"
+              ? "أدخل بيانات الطالب وحدد ولي أمره."
+              : "حدّث بيانات الطالب."}
+          </DialogDescription>
+        </DialogHeader>
+
+        <form onSubmit={handleSubmit(onSubmit)}>
+          <FieldGroup className="gap-4">
+            <Field data-invalid={!!errors.parent_profile_id}>
+              <FieldLabel>ولي الأمر</FieldLabel>
+              <Controller
+                control={control}
+                name="parent_profile_id"
+                render={({ field }) => (
+                  <Select value={field.value} onValueChange={field.onChange}>
+                    <SelectTrigger className="w-full">
+                      <SelectValue placeholder="اختر ولي الأمر" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {parents.map((parent) => (
+                        <SelectItem key={parent.id} value={String(parent.id)}>
+                          {parent.user?.name ?? `ولي أمر #${parent.id}`}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                )}
+              />
+              <FieldError
+                errors={errors.parent_profile_id ? [errors.parent_profile_id] : undefined}
+              />
+            </Field>
+
+            <div className="grid grid-cols-2 gap-3">
+              <Field data-invalid={!!errors.first_name}>
+                <FieldLabel htmlFor="student-first-name">الاسم الأول</FieldLabel>
+                <Input
+                  id="student-first-name"
+                  aria-invalid={!!errors.first_name}
+                  {...register("first_name")}
+                />
+                <FieldError errors={errors.first_name ? [errors.first_name] : undefined} />
+              </Field>
+              <Field data-invalid={!!errors.last_name}>
+                <FieldLabel htmlFor="student-last-name">اسم العائلة</FieldLabel>
+                <Input
+                  id="student-last-name"
+                  aria-invalid={!!errors.last_name}
+                  {...register("last_name")}
+                />
+                <FieldError errors={errors.last_name ? [errors.last_name] : undefined} />
+              </Field>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3">
+              <Field data-invalid={!!errors.national_id}>
+                <FieldLabel htmlFor="student-national-id">رقم الهوية الوطنية</FieldLabel>
+                <Input
+                  id="student-national-id"
+                  aria-invalid={!!errors.national_id}
+                  {...register("national_id")}
+                />
+                <FieldError errors={errors.national_id ? [errors.national_id] : undefined} />
+              </Field>
+              <Field data-invalid={!!errors.birth_date}>
+                <FieldLabel htmlFor="student-birth-date">تاريخ الميلاد</FieldLabel>
+                <Input
+                  id="student-birth-date"
+                  type="date"
+                  aria-invalid={!!errors.birth_date}
+                  {...register("birth_date")}
+                />
+                <FieldError errors={errors.birth_date ? [errors.birth_date] : undefined} />
+              </Field>
+            </div>
+
+            <div className="grid grid-cols-3 gap-3">
+              <Field data-invalid={!!errors.gender}>
+                <FieldLabel>الجنس</FieldLabel>
+                <Controller
+                  control={control}
+                  name="gender"
+                  render={({ field }) => (
+                    <Select value={field.value} onValueChange={field.onChange}>
+                      <SelectTrigger className="w-full">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {Object.entries(genderLabels).map(([value, label]) => (
+                          <SelectItem key={value} value={value}>
+                            {label}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  )}
+                />
+              </Field>
+              <Field data-invalid={!!errors.quran_path}>
+                <FieldLabel>المسار القرآني</FieldLabel>
+                <Controller
+                  control={control}
+                  name="quran_path"
+                  render={({ field }) => (
+                    <Select value={field.value} onValueChange={field.onChange}>
+                      <SelectTrigger className="w-full">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {Object.entries(quranPathLabels).map(([value, label]) => (
+                          <SelectItem key={value} value={value}>
+                            {label}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  )}
+                />
+              </Field>
+              <Field data-invalid={!!errors.educational_stage}>
+                <FieldLabel>المرحلة الدراسية</FieldLabel>
+                <Controller
+                  control={control}
+                  name="educational_stage"
+                  render={({ field }) => (
+                    <Select value={field.value} onValueChange={field.onChange}>
+                      <SelectTrigger className="w-full">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {Object.entries(stageLabels).map(([value, label]) => (
+                          <SelectItem key={value} value={value}>
+                            {label}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  )}
+                />
+              </Field>
+            </div>
+
+            <Field data-invalid={!!errors.medical_notes}>
+              <FieldLabel htmlFor="student-medical-notes">ملاحظات طبية</FieldLabel>
+              <Textarea id="student-medical-notes" rows={2} {...register("medical_notes")} />
+              <FieldError errors={errors.medical_notes ? [errors.medical_notes] : undefined} />
+            </Field>
+
+            {mode === "create" ? (
+              <Field className="rounded-lg border border-border p-3">
+                <label className="flex items-center gap-2 text-sm text-foreground">
+                  <Controller
+                    control={control}
+                    name="create_user"
+                    render={({ field }) => (
+                      <Checkbox
+                        checked={field.value}
+                        onCheckedChange={field.onChange}
+                      />
+                    )}
+                  />
+                  إنشاء حساب دخول للطالب
+                </label>
+                {createUserAccount ? (
+                  <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    <Field data-invalid={!!errors.email}>
+                      <FieldLabel htmlFor="student-email">البريد الإلكتروني</FieldLabel>
+                      <Input
+                        id="student-email"
+                        type="email"
+                        aria-invalid={!!errors.email}
+                        {...register("email")}
+                      />
+                      <FieldError errors={errors.email ? [errors.email] : undefined} />
+                    </Field>
+                    <Field data-invalid={!!errors.password}>
+                      <FieldLabel htmlFor="student-password">كلمة المرور</FieldLabel>
+                      <Input
+                        id="student-password"
+                        type="password"
+                        autoComplete="new-password"
+                        aria-invalid={!!errors.password}
+                        {...register("password")}
+                      />
+                      <FieldError errors={errors.password ? [errors.password] : undefined} />
+                    </Field>
+                  </div>
+                ) : null}
+              </Field>
+            ) : null}
+          </FieldGroup>
+
+          <DialogFooter className="mt-2">
+            <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
+              إلغاء
+            </Button>
+            <Button type="submit" disabled={isPending}>
+              {isPending ? (
+                <>
+                  <Loader2 className="size-4 animate-spin" />
+                  جاري الحفظ...
+                </>
+              ) : mode === "create" ? (
+                "إضافة"
+              ) : (
+                "حفظ التغييرات"
+              )}
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}

@@ -1,0 +1,383 @@
+"use client";
+
+import { useCallback, useEffect, useState } from "react";
+import {
+  AlertCircle,
+  Ban,
+  Check,
+  ChevronLeft,
+  ChevronRight,
+  GraduationCap,
+  Loader2,
+  MoreVertical,
+  Pencil,
+  Plus,
+  Search,
+  Trash2,
+} from "lucide-react";
+import type { PaginationMeta } from "@/lib/api/types";
+import { listParents, type ParentResource } from "@/lib/api/resources/parents";
+import {
+  deleteStudent,
+  listStudents,
+  updateStudent,
+  type EducationalStage,
+  type StudentResource,
+} from "@/lib/api/resources/students";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Badge } from "@/components/ui/badge";
+import { Skeleton } from "@/components/ui/skeleton";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import { toast } from "@/components/ui/toast";
+import { StudentFormDialog } from "./student-form-dialog";
+
+const PER_PAGE = 10;
+
+const stageLabels: Record<string, string> = {
+  primary: "ابتدائي",
+  middle: "متوسط",
+  secondary: "ثانوي",
+  intermediate: "متوسط", // legacy seed data used this label before a rename
+};
+
+const quranPathLabels: Record<string, string> = {
+  general: "المسار العام",
+  special: "المسار الخاص",
+};
+
+type DialogState = { mode: "create" | "edit"; student?: StudentResource } | null;
+
+export function StudentsManagement() {
+  const [students, setStudents] = useState<StudentResource[]>([]);
+  const [meta, setMeta] = useState<PaginationMeta | null>(null);
+  const [parents, setParents] = useState<ParentResource[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  const [searchInput, setSearchInput] = useState("");
+  const [search, setSearch] = useState("");
+  const [stageFilter, setStageFilter] = useState("all");
+  const [page, setPage] = useState(1);
+
+  const [dialogState, setDialogState] = useState<DialogState>(null);
+  const [deleteTarget, setDeleteTarget] = useState<StudentResource | null>(null);
+  const [pendingActionId, setPendingActionId] = useState<number | null>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setSearch(searchInput.trim());
+      setPage(1);
+    }, 400);
+    return () => clearTimeout(timer);
+  }, [searchInput]);
+
+  useEffect(() => {
+    listParents({ per_page: 100 })
+      .then((result) => setParents(result.items))
+      .catch(() => {
+        // parent picker degrades gracefully if this fails
+      });
+  }, []);
+
+  const fetchStudents = useCallback(() => {
+    setLoading(true);
+    setError(null);
+    listStudents({
+      name: search || undefined,
+      educational_stage:
+        stageFilter !== "all" ? (stageFilter as EducationalStage) : undefined,
+      page,
+      per_page: PER_PAGE,
+    })
+      .then((result) => {
+        setStudents(result.items);
+        setMeta(result.meta);
+      })
+      .catch((err: unknown) => {
+        setError(err instanceof Error ? err.message : "تعذر تحميل قائمة الطلاب.");
+      })
+      .finally(() => setLoading(false));
+  }, [search, stageFilter, page]);
+
+  useEffect(() => {
+    fetchStudents();
+  }, [fetchStudents]);
+
+  async function handleToggleStatus(student: StudentResource) {
+    setPendingActionId(student.id);
+    const result = await updateStudent(student.id, { is_active: !student.is_active });
+    setPendingActionId(null);
+    if (!result.success) {
+      toast.add({ title: "تعذر تغيير حالة الطالب", description: result.message, type: "error" });
+      return;
+    }
+    toast.add({
+      title: student.is_active ? "تم تعطيل الطالب" : "تم تفعيل الطالب",
+      type: "success",
+    });
+    fetchStudents();
+  }
+
+  async function handleConfirmDelete() {
+    if (!deleteTarget) return;
+    setIsDeleting(true);
+    const result = await deleteStudent(deleteTarget.id);
+    setIsDeleting(false);
+    if (!result.success) {
+      toast.add({ title: "تعذر حذف الطالب", description: result.message, type: "error" });
+      return;
+    }
+    toast.add({ title: "تم حذف الطالب", type: "success" });
+    setDeleteTarget(null);
+    fetchStudents();
+  }
+
+  return (
+    <div className="space-y-5">
+      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+        <div className="relative w-full sm:max-w-xs">
+          <Search className="pointer-events-none absolute inset-y-0 right-3 my-auto size-4 text-muted-foreground" />
+          <Input
+            value={searchInput}
+            onChange={(e) => setSearchInput(e.target.value)}
+            placeholder="ابحث باسم الطالب..."
+            className="pr-9"
+          />
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <Select
+            value={stageFilter}
+            onValueChange={(value) => {
+              setStageFilter(value as string);
+              setPage(1);
+            }}
+          >
+            <SelectTrigger className="w-40">
+              <SelectValue placeholder="كل المراحل" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">كل المراحل</SelectItem>
+              <SelectItem value="primary">ابتدائي</SelectItem>
+              <SelectItem value="middle">متوسط</SelectItem>
+              <SelectItem value="secondary">ثانوي</SelectItem>
+            </SelectContent>
+          </Select>
+          <Button onClick={() => setDialogState({ mode: "create" })}>
+            <Plus className="size-4" />
+            إضافة طالب
+          </Button>
+        </div>
+      </div>
+
+      <div className="overflow-hidden rounded-2xl border border-border bg-card shadow-sm">
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>الاسم</TableHead>
+              <TableHead>ولي الأمر</TableHead>
+              <TableHead>المرحلة الدراسية</TableHead>
+              <TableHead>المسار القرآني</TableHead>
+              <TableHead>الحالة</TableHead>
+              <TableHead>تاريخ الإضافة</TableHead>
+              <TableHead className="text-left">الإجراءات</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {loading ? (
+              Array.from({ length: 5 }).map((_, i) => (
+                <TableRow key={i}>
+                  {Array.from({ length: 7 }).map((__, j) => (
+                    <TableCell key={j}>
+                      <Skeleton className="h-4 w-full max-w-32" />
+                    </TableCell>
+                  ))}
+                </TableRow>
+              ))
+            ) : error ? (
+              <TableRow>
+                <TableCell colSpan={7} className="py-10 text-center">
+                  <div className="flex flex-col items-center gap-3 text-sm text-muted-foreground">
+                    <AlertCircle className="size-6 text-destructive" />
+                    {error}
+                    <Button variant="outline" size="sm" onClick={fetchStudents}>
+                      إعادة المحاولة
+                    </Button>
+                  </div>
+                </TableCell>
+              </TableRow>
+            ) : students.length === 0 ? (
+              <TableRow>
+                <TableCell colSpan={7} className="py-10 text-center">
+                  <div className="flex flex-col items-center gap-2 text-sm text-muted-foreground">
+                    <GraduationCap className="size-6" />
+                    لا يوجد طلاب مطابقون.
+                  </div>
+                </TableCell>
+              </TableRow>
+            ) : (
+              students.map((student) => (
+                <TableRow key={student.id}>
+                  <TableCell className="whitespace-normal">
+                    <p className="font-semibold text-foreground">{student.full_name}</p>
+                    {student.national_id ? (
+                      <p className="text-xs text-muted-foreground">{student.national_id}</p>
+                    ) : null}
+                  </TableCell>
+                  <TableCell>{student.parent?.user?.name ?? "—"}</TableCell>
+                  <TableCell>
+                    {stageLabels[student.educational_stage] ?? student.educational_stage}
+                  </TableCell>
+                  <TableCell>
+                    {quranPathLabels[student.quran_path] ?? student.quran_path}
+                  </TableCell>
+                  <TableCell>
+                    <Badge variant={student.is_active ? "default" : "outline"}>
+                      {student.is_active ? "نشط" : "موقوف"}
+                    </Badge>
+                  </TableCell>
+                  <TableCell>
+                    {student.created_at
+                      ? new Date(student.created_at).toLocaleDateString("ar")
+                      : "—"}
+                  </TableCell>
+                  <TableCell className="text-left">
+                    <DropdownMenu>
+                      <DropdownMenuTrigger render={<Button variant="ghost" size="icon-sm" />}>
+                        <MoreVertical className="size-4" />
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="end">
+                        <DropdownMenuItem
+                          onClick={() => setDialogState({ mode: "edit", student })}
+                        >
+                          <Pencil className="size-4" />
+                          تعديل
+                        </DropdownMenuItem>
+                        <DropdownMenuItem
+                          disabled={pendingActionId === student.id}
+                          onClick={() => handleToggleStatus(student)}
+                        >
+                          {pendingActionId === student.id ? (
+                            <Loader2 className="size-4 animate-spin" />
+                          ) : student.is_active ? (
+                            <Ban className="size-4" />
+                          ) : (
+                            <Check className="size-4" />
+                          )}
+                          {student.is_active ? "تعطيل" : "تفعيل"}
+                        </DropdownMenuItem>
+                        <DropdownMenuSeparator />
+                        <DropdownMenuItem
+                          variant="destructive"
+                          onClick={() => setDeleteTarget(student)}
+                        >
+                          <Trash2 className="size-4" />
+                          حذف
+                        </DropdownMenuItem>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                  </TableCell>
+                </TableRow>
+              ))
+            )}
+          </TableBody>
+        </Table>
+      </div>
+
+      {meta && meta.lastPage > 1 ? (
+        <div className="flex items-center justify-between text-sm text-muted-foreground">
+          <p>
+            {meta.total} طالب — صفحة {meta.currentPage} من {meta.lastPage}
+          </p>
+          <div className="flex items-center gap-2">
+            <Button
+              variant="outline"
+              size="icon-sm"
+              disabled={meta.currentPage <= 1}
+              onClick={() => setPage((p) => p - 1)}
+              aria-label="الصفحة السابقة"
+            >
+              <ChevronRight className="size-4" />
+            </Button>
+            <Button
+              variant="outline"
+              size="icon-sm"
+              disabled={meta.currentPage >= meta.lastPage}
+              onClick={() => setPage((p) => p + 1)}
+              aria-label="الصفحة التالية"
+            >
+              <ChevronLeft className="size-4" />
+            </Button>
+          </div>
+        </div>
+      ) : null}
+
+      <StudentFormDialog
+        key={dialogState?.mode === "edit" ? `edit-${dialogState.student?.id}` : "create"}
+        mode={dialogState?.mode ?? "create"}
+        student={dialogState?.student}
+        parents={parents}
+        open={dialogState !== null}
+        onOpenChange={(open) => !open && setDialogState(null)}
+        onSuccess={fetchStudents}
+      />
+
+      <AlertDialog
+        open={deleteTarget !== null}
+        onOpenChange={(open) => !open && setDeleteTarget(null)}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>حذف الطالب</AlertDialogTitle>
+            <AlertDialogDescription>
+              هل أنت متأكد من حذف {deleteTarget?.full_name}؟ لا يمكن التراجع عن هذا الإجراء.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>إلغاء</AlertDialogCancel>
+            <AlertDialogAction
+              variant="destructive"
+              disabled={isDeleting}
+              onClick={handleConfirmDelete}
+            >
+              {isDeleting ? <Loader2 className="size-4 animate-spin" /> : null}
+              حذف
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </div>
+  );
+}
