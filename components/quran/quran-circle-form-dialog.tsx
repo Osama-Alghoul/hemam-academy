@@ -1,0 +1,286 @@
+"use client";
+
+import { useEffect, useState, useTransition } from "react";
+import { Controller, useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { z } from "zod";
+import { Loader2 } from "lucide-react";
+import {
+  createQuranCircle,
+  updateQuranCircle,
+  type QuranCircleResource,
+  type StoreQuranCircleRequest,
+  type UpdateQuranCircleRequest,
+} from "@/lib/api/resources/quran-circles";
+import { listQuranPaths, type QuranPathResource } from "@/lib/api/resources/quran-paths";
+import { listTerms, type AcademicTermResource } from "@/lib/api/resources/terms";
+import { listUsers } from "@/lib/api/resources/users";
+import type { UserResource } from "@/lib/auth";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Switch } from "@/components/ui/switch";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  Dialog,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+} from "@/components/ui/dialog";
+import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
+import { toast } from "@/components/ui/toast";
+
+const schema = z.object({
+  academic_term_id: z.string().trim().min(1, "الفصل الدراسي مطلوب."),
+  teacher_id: z.string().trim().optional(),
+  name: z.string().trim().min(1, "اسم الحلقة مطلوب."),
+  quran_path: z.string().trim().optional(),
+  description: z.string().trim().optional(),
+  max_capacity: z
+    .string()
+    .trim()
+    .optional()
+    .refine((v) => !v || (/^\d+$/.test(v) && Number(v) >= 1), "السعة يجب أن تكون رقمًا صحيحًا 1 أو أكثر."),
+  is_active: z.boolean(),
+});
+
+type FormValues = z.infer<typeof schema>;
+
+export interface QuranCircleFormDialogProps {
+  mode: "create" | "edit";
+  circle?: QuranCircleResource;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  onSuccess: () => void;
+}
+
+export function QuranCircleFormDialog({
+  mode,
+  circle,
+  open,
+  onOpenChange,
+  onSuccess,
+}: QuranCircleFormDialogProps) {
+  const [isPending, startTransition] = useTransition();
+  const [terms, setTerms] = useState<AcademicTermResource[]>([]);
+  const [paths, setPaths] = useState<QuranPathResource[]>([]);
+  const [teachers, setTeachers] = useState<UserResource[]>([]);
+
+  useEffect(() => {
+    if (!open) return;
+    listTerms({ per_page: 50 }).then((r) => setTerms(r.items));
+    listQuranPaths().then(setPaths).catch(() => setPaths([]));
+    listUsers({ role: "quran_teacher", per_page: 100 })
+      .then((r) => setTeachers(r.items))
+      .catch(() => setTeachers([]));
+  }, [open]);
+
+  const {
+    register,
+    control,
+    handleSubmit,
+    setError,
+    formState: { errors },
+  } = useForm<FormValues>({
+    resolver: zodResolver(schema),
+    defaultValues: {
+      academic_term_id: circle?.academic_term_id ? String(circle.academic_term_id) : "",
+      teacher_id: circle?.teacher_id ? String(circle.teacher_id) : "",
+      name: circle?.name ?? "",
+      quran_path: circle?.quran_path ?? "",
+      description: circle?.description ?? "",
+      max_capacity: circle?.max_capacity ? String(circle.max_capacity) : "",
+      is_active: circle?.is_active ?? true,
+    },
+  });
+
+  function onSubmit(values: FormValues) {
+    startTransition(async () => {
+      const payload = {
+        academic_term_id: Number(values.academic_term_id),
+        teacher_id: values.teacher_id ? Number(values.teacher_id) : null,
+        name: values.name,
+        quran_path: values.quran_path || null,
+        description: values.description || null,
+        max_capacity: values.max_capacity ? Number(values.max_capacity) : undefined,
+        is_active: values.is_active,
+      };
+
+      const result =
+        mode === "create"
+          ? await createQuranCircle(payload satisfies StoreQuranCircleRequest)
+          : await updateQuranCircle(circle!.id, payload satisfies UpdateQuranCircleRequest);
+
+      if (!result.success) {
+        const knownFields: (keyof FormValues)[] = ["academic_term_id", "teacher_id", "name", "quran_path", "max_capacity"];
+        if (result.errors) {
+          for (const [field, messages] of Object.entries(result.errors)) {
+            if ((knownFields as string[]).includes(field)) {
+              setError(field as keyof FormValues, { message: messages[0] });
+            }
+          }
+        }
+        toast.add({
+          title: mode === "create" ? "تعذر إضافة الحلقة" : "تعذر تحديث الحلقة",
+          description: result.message,
+          type: "error",
+        });
+        return;
+      }
+
+      toast.add({
+        title: mode === "create" ? "تمت إضافة الحلقة" : "تم تحديث الحلقة",
+        description: result.message,
+        type: "success",
+      });
+      onOpenChange(false);
+      onSuccess();
+    });
+  }
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-md">
+        <DialogHeader>
+          <DialogTitle>{mode === "create" ? "إضافة حلقة قرآنية" : "تعديل الحلقة القرآنية"}</DialogTitle>
+          <DialogDescription>
+            {mode === "create" ? "أدخل بيانات الحلقة الجديدة." : "حدّث بيانات الحلقة."}
+          </DialogDescription>
+        </DialogHeader>
+
+        <form onSubmit={handleSubmit(onSubmit)}>
+          <FieldGroup className="gap-4">
+            <Field data-invalid={!!errors.name}>
+              <FieldLabel htmlFor="circle-name">اسم الحلقة</FieldLabel>
+              <Input id="circle-name" aria-invalid={!!errors.name} {...register("name")} />
+              <FieldError errors={errors.name ? [errors.name] : undefined} />
+            </Field>
+
+            <div className="grid grid-cols-2 gap-3">
+              <Field data-invalid={!!errors.academic_term_id}>
+                <FieldLabel>الفصل الدراسي</FieldLabel>
+                <Controller
+                  control={control}
+                  name="academic_term_id"
+                  render={({ field }) => (
+                    <Select value={field.value} onValueChange={(v) => field.onChange(v ?? "")}>
+                      <SelectTrigger className="w-full">
+                        <SelectValue placeholder="اختر الفصل" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {terms.map((t) => (
+                          <SelectItem key={t.id} value={String(t.id)}>
+                            {t.name}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  )}
+                />
+                <FieldError errors={errors.academic_term_id ? [errors.academic_term_id] : undefined} />
+              </Field>
+              <Field>
+                <FieldLabel>المعلم</FieldLabel>
+                <Controller
+                  control={control}
+                  name="teacher_id"
+                  render={({ field }) => (
+                    <Select value={field.value} onValueChange={(v) => field.onChange(v ?? "")}>
+                      <SelectTrigger className="w-full">
+                        <SelectValue placeholder="بدون معلم" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {teachers.map((t) => (
+                          <SelectItem key={t.id} value={String(t.id)}>
+                            {t.name}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  )}
+                />
+              </Field>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3">
+              <Field>
+                <FieldLabel>المسار القرآني</FieldLabel>
+                <Controller
+                  control={control}
+                  name="quran_path"
+                  render={({ field }) => (
+                    <Select value={field.value} onValueChange={(v) => field.onChange(v ?? "")}>
+                      <SelectTrigger className="w-full">
+                        <SelectValue placeholder="اختر المسار" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {paths.map((p) => (
+                          <SelectItem key={p.id} value={p.key}>
+                            {p.name}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  )}
+                />
+              </Field>
+              <Field data-invalid={!!errors.max_capacity}>
+                <FieldLabel htmlFor="circle-capacity">السعة القصوى</FieldLabel>
+                <Input
+                  id="circle-capacity"
+                  type="number"
+                  min={1}
+                  aria-invalid={!!errors.max_capacity}
+                  {...register("max_capacity")}
+                />
+                <FieldError errors={errors.max_capacity ? [errors.max_capacity] : undefined} />
+              </Field>
+            </div>
+
+            <Field>
+              <FieldLabel htmlFor="circle-description">الوصف</FieldLabel>
+              <Textarea id="circle-description" rows={3} {...register("description")} />
+            </Field>
+
+            <Field orientation="horizontal" className="items-center justify-between">
+              <FieldLabel htmlFor="circle-is-active">مفعّلة</FieldLabel>
+              <Controller
+                control={control}
+                name="is_active"
+                render={({ field }) => (
+                  <Switch id="circle-is-active" checked={field.value} onCheckedChange={field.onChange} />
+                )}
+              />
+            </Field>
+          </FieldGroup>
+
+          <DialogFooter className="mt-2">
+            <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
+              إلغاء
+            </Button>
+            <Button type="submit" disabled={isPending}>
+              {isPending ? (
+                <>
+                  <Loader2 className="size-4 animate-spin" />
+                  جاري الحفظ...
+                </>
+              ) : mode === "create" ? (
+                "إضافة"
+              ) : (
+                "حفظ التغييرات"
+              )}
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}

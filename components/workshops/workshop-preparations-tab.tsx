@@ -1,0 +1,407 @@
+"use client";
+
+import { useCallback, useEffect, useState } from "react";
+import {
+  AlertCircle,
+  Check,
+  ChevronLeft,
+  ChevronRight,
+  ClipboardList,
+  Loader2,
+  MoreVertical,
+  Pencil,
+  Send,
+  Trash2,
+  X,
+} from "lucide-react";
+import type { PaginationMeta } from "@/lib/api/types";
+import {
+  approveWorkshopPreparation,
+  deleteWorkshopPreparation,
+  listWorkshopPreparations,
+  submitWorkshopPreparation,
+  type WorkshopPreparationResource,
+  type WorkshopPreparationStatus,
+} from "@/lib/api/resources/workshop-preparations";
+import { listGroups, type GroupResource } from "@/lib/api/resources/groups";
+import { listTerms, type AcademicTermResource } from "@/lib/api/resources/terms";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Skeleton } from "@/components/ui/skeleton";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import { toast } from "@/components/ui/toast";
+import { WorkshopPreparationFormDialog } from "./workshop-preparation-form-dialog";
+import { RejectPreparationDialog } from "./reject-preparation-dialog";
+
+const PER_PAGE = 10;
+
+const statusLabels: Record<WorkshopPreparationStatus, string> = {
+  draft: "مسودة",
+  submitted: "قيد المراجعة",
+  approved: "معتمد",
+  rejected: "مرفوض",
+};
+
+type DialogState = { mode: "create" | "edit"; preparation?: WorkshopPreparationResource } | null;
+
+export function WorkshopPreparationsTab() {
+  const [preparations, setPreparations] = useState<WorkshopPreparationResource[]>([]);
+  const [meta, setMeta] = useState<PaginationMeta | null>(null);
+  const [terms, setTerms] = useState<AcademicTermResource[]>([]);
+  const [groups, setGroups] = useState<GroupResource[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  const [termFilter, setTermFilter] = useState("all");
+  const [groupFilter, setGroupFilter] = useState("all");
+  const [statusFilter, setStatusFilter] = useState("all");
+  const [page, setPage] = useState(1);
+
+  const [dialogState, setDialogState] = useState<DialogState>(null);
+  const [deleteTarget, setDeleteTarget] = useState<WorkshopPreparationResource | null>(null);
+  const [rejectTarget, setRejectTarget] = useState<number | null>(null);
+  const [pendingActionId, setPendingActionId] = useState<number | null>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
+
+  useEffect(() => {
+    listTerms({ per_page: 50 }).then((r) => setTerms(r.items));
+    listGroups({ per_page: 100 }).then((r) => setGroups(r.items));
+  }, []);
+
+  const fetchPreparations = useCallback(() => {
+    setLoading(true);
+    setError(null);
+    listWorkshopPreparations({
+      academic_term_id: termFilter !== "all" ? Number(termFilter) : undefined,
+      group_id: groupFilter !== "all" ? Number(groupFilter) : undefined,
+      status: statusFilter !== "all" ? (statusFilter as WorkshopPreparationStatus) : undefined,
+      page,
+      per_page: PER_PAGE,
+    })
+      .then((result) => {
+        setPreparations(result.items);
+        setMeta(result.meta);
+      })
+      .catch((err: unknown) => {
+        setError(err instanceof Error ? err.message : "تعذر تحميل تحضيرات الجلسات.");
+      })
+      .finally(() => setLoading(false));
+  }, [termFilter, groupFilter, statusFilter, page]);
+
+  useEffect(() => {
+    fetchPreparations();
+  }, [fetchPreparations]);
+
+  async function handleSubmit(preparation: WorkshopPreparationResource) {
+    setPendingActionId(preparation.id);
+    const result = await submitWorkshopPreparation(preparation.id);
+    setPendingActionId(null);
+    if (!result.success) {
+      toast.add({ title: "تعذر إرسال التحضير", description: result.message, type: "error" });
+      return;
+    }
+    toast.add({ title: "تم إرسال التحضير للمراجعة", type: "success" });
+    fetchPreparations();
+  }
+
+  async function handleApprove(preparation: WorkshopPreparationResource) {
+    setPendingActionId(preparation.id);
+    const result = await approveWorkshopPreparation(preparation.id);
+    setPendingActionId(null);
+    if (!result.success) {
+      toast.add({ title: "تعذر اعتماد التحضير", description: result.message, type: "error" });
+      return;
+    }
+    toast.add({ title: "تم اعتماد التحضير", type: "success" });
+    fetchPreparations();
+  }
+
+  async function handleConfirmDelete() {
+    if (!deleteTarget) return;
+    setIsDeleting(true);
+    const result = await deleteWorkshopPreparation(deleteTarget.id);
+    setIsDeleting(false);
+    if (!result.success) {
+      toast.add({ title: "تعذر حذف التحضير", description: result.message, type: "error" });
+      return;
+    }
+    toast.add({ title: "تم حذف التحضير", type: "success" });
+    setDeleteTarget(null);
+    fetchPreparations();
+  }
+
+  return (
+    <div className="space-y-5">
+      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+        <div className="flex flex-wrap items-center gap-2">
+          <Select
+            value={termFilter}
+            onValueChange={(value) => {
+              setTermFilter(value as string);
+              setPage(1);
+            }}
+          >
+            <SelectTrigger className="w-36">
+              <SelectValue placeholder="كل الفصول" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">كل الفصول</SelectItem>
+              {terms.map((t) => (
+                <SelectItem key={t.id} value={String(t.id)}>
+                  {t.name}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <Select
+            value={groupFilter}
+            onValueChange={(value) => {
+              setGroupFilter(value as string);
+              setPage(1);
+            }}
+          >
+            <SelectTrigger className="w-36">
+              <SelectValue placeholder="كل المجموعات" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">كل المجموعات</SelectItem>
+              {groups.map((g) => (
+                <SelectItem key={g.id} value={String(g.id)}>
+                  {g.name}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <Select
+            value={statusFilter}
+            onValueChange={(value) => {
+              setStatusFilter(value as string);
+              setPage(1);
+            }}
+          >
+            <SelectTrigger className="w-32">
+              <SelectValue placeholder="كل الحالات" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">كل الحالات</SelectItem>
+              {Object.entries(statusLabels).map(([value, label]) => (
+                <SelectItem key={value} value={value}>
+                  {label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+        <Button onClick={() => setDialogState({ mode: "create" })}>إضافة تحضير</Button>
+      </div>
+
+      <div className="overflow-hidden rounded-2xl border border-border bg-card shadow-sm">
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>المجموعة</TableHead>
+              <TableHead>الجلسة</TableHead>
+              <TableHead>الموضوع</TableHead>
+              <TableHead>التاريخ</TableHead>
+              <TableHead>الحالة</TableHead>
+              <TableHead className="text-left">الإجراءات</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {loading ? (
+              Array.from({ length: 4 }).map((_, i) => (
+                <TableRow key={i}>
+                  {Array.from({ length: 6 }).map((__, j) => (
+                    <TableCell key={j}>
+                      <Skeleton className="h-4 w-full max-w-28" />
+                    </TableCell>
+                  ))}
+                </TableRow>
+              ))
+            ) : error ? (
+              <TableRow>
+                <TableCell colSpan={6} className="py-10 text-center">
+                  <div className="flex flex-col items-center gap-3 text-sm text-muted-foreground">
+                    <AlertCircle className="size-6 text-destructive" />
+                    {error}
+                    <Button variant="outline" size="sm" onClick={fetchPreparations}>
+                      إعادة المحاولة
+                    </Button>
+                  </div>
+                </TableCell>
+              </TableRow>
+            ) : preparations.length === 0 ? (
+              <TableRow>
+                <TableCell colSpan={6} className="py-10 text-center">
+                  <div className="flex flex-col items-center gap-2 text-sm text-muted-foreground">
+                    <ClipboardList className="size-6" />
+                    لا يوجد تحضيرات مطابقة.
+                  </div>
+                </TableCell>
+              </TableRow>
+            ) : (
+              preparations.map((preparation) => (
+                <TableRow key={preparation.id}>
+                  <TableCell>{preparation.group?.name ?? `#${preparation.group_id}`}</TableCell>
+                  <TableCell>{preparation.session_number}</TableCell>
+                  <TableCell className="whitespace-normal">{preparation.topic}</TableCell>
+                  <TableCell>{preparation.date}</TableCell>
+                  <TableCell>
+                    <Badge variant={preparation.status === "approved" ? "default" : "outline"}>
+                      {statusLabels[preparation.status] ?? preparation.status}
+                    </Badge>
+                  </TableCell>
+                  <TableCell className="text-left">
+                    <DropdownMenu>
+                      <DropdownMenuTrigger render={<Button variant="ghost" size="icon-sm" />}>
+                        <MoreVertical className="size-4" />
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="end">
+                        {preparation.status === "draft" ? (
+                          <DropdownMenuItem
+                            onClick={() => setDialogState({ mode: "edit", preparation })}
+                          >
+                            <Pencil className="size-4" />
+                            تعديل
+                          </DropdownMenuItem>
+                        ) : null}
+                        {preparation.status === "draft" ? (
+                          <DropdownMenuItem
+                            disabled={pendingActionId === preparation.id}
+                            onClick={() => handleSubmit(preparation)}
+                          >
+                            {pendingActionId === preparation.id ? (
+                              <Loader2 className="size-4 animate-spin" />
+                            ) : (
+                              <Send className="size-4" />
+                            )}
+                            إرسال للمراجعة
+                          </DropdownMenuItem>
+                        ) : null}
+                        {preparation.status === "submitted" ? (
+                          <>
+                            <DropdownMenuItem
+                              disabled={pendingActionId === preparation.id}
+                              onClick={() => handleApprove(preparation)}
+                            >
+                              {pendingActionId === preparation.id ? (
+                                <Loader2 className="size-4 animate-spin" />
+                              ) : (
+                                <Check className="size-4" />
+                              )}
+                              اعتماد
+                            </DropdownMenuItem>
+                            <DropdownMenuItem onClick={() => setRejectTarget(preparation.id)}>
+                              <X className="size-4" />
+                              رفض
+                            </DropdownMenuItem>
+                          </>
+                        ) : null}
+                        <DropdownMenuSeparator />
+                        <DropdownMenuItem variant="destructive" onClick={() => setDeleteTarget(preparation)}>
+                          <Trash2 className="size-4" />
+                          حذف
+                        </DropdownMenuItem>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                  </TableCell>
+                </TableRow>
+              ))
+            )}
+          </TableBody>
+        </Table>
+      </div>
+
+      {meta && meta.lastPage > 1 ? (
+        <div className="flex items-center justify-between text-sm text-muted-foreground">
+          <p>
+            {meta.total} تحضير — صفحة {meta.currentPage} من {meta.lastPage}
+          </p>
+          <div className="flex items-center gap-2">
+            <Button
+              variant="outline"
+              size="icon-sm"
+              disabled={meta.currentPage <= 1}
+              onClick={() => setPage((p) => p - 1)}
+              aria-label="الصفحة السابقة"
+            >
+              <ChevronRight className="size-4" />
+            </Button>
+            <Button
+              variant="outline"
+              size="icon-sm"
+              disabled={meta.currentPage >= meta.lastPage}
+              onClick={() => setPage((p) => p + 1)}
+              aria-label="الصفحة التالية"
+            >
+              <ChevronLeft className="size-4" />
+            </Button>
+          </div>
+        </div>
+      ) : null}
+
+      <WorkshopPreparationFormDialog
+        key={dialogState?.mode === "edit" ? `edit-${dialogState.preparation?.id}` : "create"}
+        mode={dialogState?.mode ?? "create"}
+        preparation={dialogState?.preparation}
+        open={dialogState !== null}
+        onOpenChange={(open) => !open && setDialogState(null)}
+        onSuccess={fetchPreparations}
+      />
+
+      <RejectPreparationDialog
+        preparationId={rejectTarget}
+        onOpenChange={(open) => !open && setRejectTarget(null)}
+        onSuccess={fetchPreparations}
+      />
+
+      <AlertDialog open={deleteTarget !== null} onOpenChange={(open) => !open && setDeleteTarget(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>حذف التحضير</AlertDialogTitle>
+            <AlertDialogDescription>
+              هل أنت متأكد من حذف تحضير هذه الجلسة؟ لا يمكن التراجع عن هذا الإجراء.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>إلغاء</AlertDialogCancel>
+            <AlertDialogAction variant="destructive" disabled={isDeleting} onClick={handleConfirmDelete}>
+              حذف
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </div>
+  );
+}

@@ -1,0 +1,328 @@
+"use client";
+
+import { useEffect, useState, useTransition } from "react";
+import { Controller, useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { z } from "zod";
+import { Loader2 } from "lucide-react";
+import {
+  createWorkshopPreparation,
+  updateWorkshopPreparation,
+  type StoreWorkshopPreparationRequest,
+  type UpdateWorkshopPreparationRequest,
+  type WorkshopPreparationResource,
+} from "@/lib/api/resources/workshop-preparations";
+import { listGroups, type GroupResource } from "@/lib/api/resources/groups";
+import { listTerms, type AcademicTermResource } from "@/lib/api/resources/terms";
+import { listWorkshops, type WorkshopResource } from "@/lib/api/resources/workshops";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  Dialog,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+} from "@/components/ui/dialog";
+import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
+import { toast } from "@/components/ui/toast";
+
+const schema = z.object({
+  academic_term_id: z.string().trim().min(1, "الفصل الدراسي مطلوب."),
+  group_id: z.string().trim().min(1, "المجموعة مطلوبة."),
+  workshop_id: z.string().trim().optional(),
+  session_number: z
+    .string()
+    .trim()
+    .min(1, "رقم الجلسة مطلوب.")
+    .refine((v) => /^\d+$/.test(v) && Number(v) >= 1, "رقم الجلسة يجب أن يكون رقمًا صحيحًا 1 أو أكثر."),
+  date: z.string().trim().min(1, "التاريخ مطلوب."),
+  topic: z.string().trim().min(1, "موضوع الجلسة مطلوب."),
+  preparation_stage: z.string().trim().min(1, "مرحلة التحضير مطلوبة."),
+  deepening_stage: z.string().trim().min(1, "مرحلة التعميق مطلوبة."),
+  application_stage: z.string().trim().min(1, "مرحلة التطبيق مطلوبة."),
+  notes: z.string().trim().optional(),
+});
+
+type FormValues = z.infer<typeof schema>;
+
+export interface WorkshopPreparationFormDialogProps {
+  mode: "create" | "edit";
+  preparation?: WorkshopPreparationResource;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  onSuccess: () => void;
+}
+
+export function WorkshopPreparationFormDialog({
+  mode,
+  preparation,
+  open,
+  onOpenChange,
+  onSuccess,
+}: WorkshopPreparationFormDialogProps) {
+  const [isPending, startTransition] = useTransition();
+  const [terms, setTerms] = useState<AcademicTermResource[]>([]);
+  const [groups, setGroups] = useState<GroupResource[]>([]);
+  const [workshops, setWorkshops] = useState<WorkshopResource[]>([]);
+
+  useEffect(() => {
+    if (!open) return;
+    listTerms({ per_page: 50 }).then((r) => setTerms(r.items));
+    listGroups({ per_page: 100 }).then((r) => setGroups(r.items));
+    listWorkshops({ per_page: 100 }).then((r) => setWorkshops(r.items));
+  }, [open]);
+
+  const {
+    register,
+    control,
+    handleSubmit,
+    setError,
+    formState: { errors },
+  } = useForm<FormValues>({
+    resolver: zodResolver(schema),
+    defaultValues: {
+      academic_term_id: preparation?.academic_term_id ? String(preparation.academic_term_id) : "",
+      group_id: preparation?.group_id ? String(preparation.group_id) : "",
+      workshop_id: preparation?.workshop_id ? String(preparation.workshop_id) : "",
+      session_number: preparation?.session_number ? String(preparation.session_number) : "",
+      date: preparation?.date ?? "",
+      topic: preparation?.topic ?? "",
+      preparation_stage: preparation?.preparation_stage ?? "",
+      deepening_stage: preparation?.deepening_stage ?? "",
+      application_stage: preparation?.application_stage ?? "",
+      notes: preparation?.notes ?? "",
+    },
+  });
+
+  function onSubmit(values: FormValues) {
+    startTransition(async () => {
+      const payload = {
+        academic_term_id: Number(values.academic_term_id),
+        group_id: Number(values.group_id),
+        workshop_id: values.workshop_id ? Number(values.workshop_id) : null,
+        session_number: Number(values.session_number),
+        date: values.date,
+        topic: values.topic,
+        preparation_stage: values.preparation_stage,
+        deepening_stage: values.deepening_stage,
+        application_stage: values.application_stage,
+        notes: values.notes || null,
+      };
+
+      const result =
+        mode === "create"
+          ? await createWorkshopPreparation(payload satisfies StoreWorkshopPreparationRequest)
+          : await updateWorkshopPreparation(preparation!.id, payload satisfies UpdateWorkshopPreparationRequest);
+
+      if (!result.success) {
+        const knownFields: (keyof FormValues)[] = [
+          "academic_term_id",
+          "group_id",
+          "workshop_id",
+          "session_number",
+          "date",
+          "topic",
+        ];
+        if (result.errors) {
+          for (const [field, messages] of Object.entries(result.errors)) {
+            if ((knownFields as string[]).includes(field)) {
+              setError(field as keyof FormValues, { message: messages[0] });
+            }
+          }
+        }
+        toast.add({
+          title: mode === "create" ? "تعذر إضافة التحضير" : "تعذر تحديث التحضير",
+          description: result.message,
+          type: "error",
+        });
+        return;
+      }
+
+      toast.add({
+        title: mode === "create" ? "تمت إضافة التحضير" : "تم تحديث التحضير",
+        description: result.message,
+        type: "success",
+      });
+      onOpenChange(false);
+      onSuccess();
+    });
+  }
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-lg">
+        <DialogHeader>
+          <DialogTitle>{mode === "create" ? "إضافة تحضير جلسة" : "تعديل تحضير الجلسة"}</DialogTitle>
+          <DialogDescription>
+            {mode === "create" ? "أدخل بيانات تحضير الجلسة الجديدة." : "حدّث بيانات تحضير الجلسة."}
+          </DialogDescription>
+        </DialogHeader>
+
+        <form onSubmit={handleSubmit(onSubmit)}>
+          <FieldGroup className="gap-4">
+            <div className="grid grid-cols-2 gap-3">
+              <Field data-invalid={!!errors.academic_term_id}>
+                <FieldLabel>الفصل الدراسي</FieldLabel>
+                <Controller
+                  control={control}
+                  name="academic_term_id"
+                  render={({ field }) => (
+                    <Select value={field.value} onValueChange={(v) => field.onChange(v ?? "")}>
+                      <SelectTrigger className="w-full">
+                        <SelectValue placeholder="اختر الفصل" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {terms.map((t) => (
+                          <SelectItem key={t.id} value={String(t.id)}>
+                            {t.name}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  )}
+                />
+                <FieldError errors={errors.academic_term_id ? [errors.academic_term_id] : undefined} />
+              </Field>
+              <Field data-invalid={!!errors.group_id}>
+                <FieldLabel>المجموعة</FieldLabel>
+                <Controller
+                  control={control}
+                  name="group_id"
+                  render={({ field }) => (
+                    <Select value={field.value} onValueChange={(v) => field.onChange(v ?? "")}>
+                      <SelectTrigger className="w-full">
+                        <SelectValue placeholder="اختر المجموعة" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {groups.map((g) => (
+                          <SelectItem key={g.id} value={String(g.id)}>
+                            {g.name}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  )}
+                />
+                <FieldError errors={errors.group_id ? [errors.group_id] : undefined} />
+              </Field>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3">
+              <Field>
+                <FieldLabel>الدورة/الورشة</FieldLabel>
+                <Controller
+                  control={control}
+                  name="workshop_id"
+                  render={({ field }) => (
+                    <Select value={field.value} onValueChange={(v) => field.onChange(v ?? "")}>
+                      <SelectTrigger className="w-full">
+                        <SelectValue placeholder="بدون دورة محددة" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {workshops.map((w) => (
+                          <SelectItem key={w.id} value={String(w.id)}>
+                            {w.name}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  )}
+                />
+              </Field>
+              <Field data-invalid={!!errors.session_number}>
+                <FieldLabel htmlFor="prep-session-number">رقم الجلسة</FieldLabel>
+                <Input
+                  id="prep-session-number"
+                  type="number"
+                  min={1}
+                  aria-invalid={!!errors.session_number}
+                  {...register("session_number")}
+                />
+                <FieldError errors={errors.session_number ? [errors.session_number] : undefined} />
+              </Field>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3">
+              <Field data-invalid={!!errors.date}>
+                <FieldLabel htmlFor="prep-date">التاريخ</FieldLabel>
+                <Input id="prep-date" type="date" aria-invalid={!!errors.date} {...register("date")} />
+                <FieldError errors={errors.date ? [errors.date] : undefined} />
+              </Field>
+              <Field data-invalid={!!errors.topic}>
+                <FieldLabel htmlFor="prep-topic">موضوع الجلسة</FieldLabel>
+                <Input id="prep-topic" aria-invalid={!!errors.topic} {...register("topic")} />
+                <FieldError errors={errors.topic ? [errors.topic] : undefined} />
+              </Field>
+            </div>
+
+            <Field data-invalid={!!errors.preparation_stage}>
+              <FieldLabel htmlFor="prep-preparation-stage">مرحلة التحضير</FieldLabel>
+              <Textarea
+                id="prep-preparation-stage"
+                rows={2}
+                aria-invalid={!!errors.preparation_stage}
+                {...register("preparation_stage")}
+              />
+              <FieldError errors={errors.preparation_stage ? [errors.preparation_stage] : undefined} />
+            </Field>
+
+            <Field data-invalid={!!errors.deepening_stage}>
+              <FieldLabel htmlFor="prep-deepening-stage">مرحلة التعميق</FieldLabel>
+              <Textarea
+                id="prep-deepening-stage"
+                rows={2}
+                aria-invalid={!!errors.deepening_stage}
+                {...register("deepening_stage")}
+              />
+              <FieldError errors={errors.deepening_stage ? [errors.deepening_stage] : undefined} />
+            </Field>
+
+            <Field data-invalid={!!errors.application_stage}>
+              <FieldLabel htmlFor="prep-application-stage">مرحلة التطبيق</FieldLabel>
+              <Textarea
+                id="prep-application-stage"
+                rows={2}
+                aria-invalid={!!errors.application_stage}
+                {...register("application_stage")}
+              />
+              <FieldError errors={errors.application_stage ? [errors.application_stage] : undefined} />
+            </Field>
+
+            <Field>
+              <FieldLabel htmlFor="prep-notes">ملاحظات</FieldLabel>
+              <Textarea id="prep-notes" rows={2} {...register("notes")} />
+            </Field>
+          </FieldGroup>
+
+          <DialogFooter className="mt-2">
+            <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
+              إلغاء
+            </Button>
+            <Button type="submit" disabled={isPending}>
+              {isPending ? (
+                <>
+                  <Loader2 className="size-4 animate-spin" />
+                  جاري الحفظ...
+                </>
+              ) : mode === "create" ? (
+                "إضافة"
+              ) : (
+                "حفظ التغييرات"
+              )}
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}

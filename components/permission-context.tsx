@@ -27,11 +27,14 @@ const requiredPermissions: Partial<Record<PermissionKey, string[]>> = {
   // viewing their own children (/students branches per role, see
   // app/(dashboard)/students/page.tsx).
   students: ["students.manage", "parent.children.view"],
-  teachers: ["users.manage", "users.view"],
   attendance: ["attendance.record"],
   quran: ["courses.manage"],
   workshops: ["courses.manage"],
-  reports: ["reports.view"],
+  // reports.view is "Yes" for every single role in the live matrix (including
+  // student/parent), so it can't be what gates this page — it's a full
+  // enrollment-management CRUD screen. Gate on students.manage instead, same
+  // as who's allowed to manage the students the enrollments belong to.
+  reports: ["students.manage"],
   users: ["users.manage"],
   settings: ["system.admin"],
 };
@@ -49,6 +52,18 @@ export function PermissionProvider({ children }: { children: React.ReactNode }) 
         // directly for this one case (/students' teacher branch).
         if (permission === "students" && user?.roles?.includes("quran_teacher")) {
           return true;
+        }
+        // /teachers is a read-only, role-filtered view of the Users page.
+        // It only makes sense for roles that can see users.view but can't
+        // reach the full /users management page (which needs users.manage):
+        // educational_supervisor and quran_supervisor. Anyone who already
+        // holds users.manage (super_admin, general_manager) has the exact
+        // same data one click away in /users, so hide the duplicate there.
+        if (permission === "teachers") {
+          return (
+            !!user?.permissions?.includes("users.view") &&
+            !user?.permissions?.includes("users.manage")
+          );
         }
         const required = requiredPermissions[permission];
         if (!required) return true;

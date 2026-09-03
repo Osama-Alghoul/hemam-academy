@@ -1,0 +1,306 @@
+"use client";
+
+import { useCallback, useEffect, useState } from "react";
+import {
+  AlertCircle,
+  CalendarDays,
+  ChevronLeft,
+  ChevronRight,
+  MoreVertical,
+  Pencil,
+  Plus,
+  Search,
+  Trash2,
+} from "lucide-react";
+import type { PaginationMeta } from "@/lib/api/types";
+import {
+  deleteWorkshop,
+  listWorkshops,
+  type WorkshopResource,
+} from "@/lib/api/resources/workshops";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Badge } from "@/components/ui/badge";
+import { Skeleton } from "@/components/ui/skeleton";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import { toast } from "@/components/ui/toast";
+import { WorkshopFormDialog } from "./workshop-form-dialog";
+
+const PER_PAGE = 10;
+
+const stageLabels: Record<string, string> = {
+  primary: "ابتدائي",
+  middle: "متوسط",
+  secondary: "ثانوي",
+  all: "كل المراحل",
+};
+
+type DialogState = { mode: "create" | "edit"; workshop?: WorkshopResource } | null;
+
+export function WorkshopsTab() {
+  const [workshops, setWorkshops] = useState<WorkshopResource[]>([]);
+  const [meta, setMeta] = useState<PaginationMeta | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  const [searchInput, setSearchInput] = useState("");
+  const [search, setSearch] = useState("");
+  const [stageFilter, setStageFilter] = useState("all");
+  const [page, setPage] = useState(1);
+
+  const [dialogState, setDialogState] = useState<DialogState>(null);
+  const [deleteTarget, setDeleteTarget] = useState<WorkshopResource | null>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setSearch(searchInput.trim());
+      setPage(1);
+    }, 400);
+    return () => clearTimeout(timer);
+  }, [searchInput]);
+
+  const fetchWorkshops = useCallback(() => {
+    setLoading(true);
+    setError(null);
+    listWorkshops({
+      search: search || undefined,
+      target_stage: stageFilter !== "all" ? (stageFilter as WorkshopResource["target_stage"]) : undefined,
+      page,
+      per_page: PER_PAGE,
+    })
+      .then((result) => {
+        setWorkshops(result.items);
+        setMeta(result.meta);
+      })
+      .catch((err: unknown) => {
+        setError(err instanceof Error ? err.message : "تعذر تحميل الدورات.");
+      })
+      .finally(() => setLoading(false));
+  }, [search, stageFilter, page]);
+
+  useEffect(() => {
+    fetchWorkshops();
+  }, [fetchWorkshops]);
+
+  async function handleConfirmDelete() {
+    if (!deleteTarget) return;
+    setIsDeleting(true);
+    const result = await deleteWorkshop(deleteTarget.id);
+    setIsDeleting(false);
+    if (!result.success) {
+      toast.add({ title: "تعذر حذف الدورة", description: result.message, type: "error" });
+      return;
+    }
+    toast.add({ title: "تم حذف الدورة", type: "success" });
+    setDeleteTarget(null);
+    fetchWorkshops();
+  }
+
+  return (
+    <div className="space-y-5">
+      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+        <div className="relative w-full sm:max-w-xs">
+          <Search className="pointer-events-none absolute inset-y-0 right-3 my-auto size-4 text-muted-foreground" />
+          <Input
+            value={searchInput}
+            onChange={(e) => setSearchInput(e.target.value)}
+            placeholder="ابحث باسم الدورة..."
+            className="pr-9"
+          />
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <Select
+            value={stageFilter}
+            onValueChange={(value) => {
+              setStageFilter(value as string);
+              setPage(1);
+            }}
+          >
+            <SelectTrigger className="w-40">
+              <SelectValue placeholder="كل المراحل" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">كل المراحل</SelectItem>
+              {Object.entries(stageLabels).map(([value, label]) => (
+                <SelectItem key={value} value={value}>
+                  {label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <Button onClick={() => setDialogState({ mode: "create" })}>
+            <Plus className="size-4" />
+            إضافة دورة
+          </Button>
+        </div>
+      </div>
+
+      <div className="overflow-hidden rounded-2xl border border-border bg-card shadow-sm">
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>الاسم</TableHead>
+              <TableHead>الموضوع</TableHead>
+              <TableHead>الفئة المستهدفة</TableHead>
+              <TableHead>الحالة</TableHead>
+              <TableHead className="text-left">الإجراءات</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {loading ? (
+              Array.from({ length: 4 }).map((_, i) => (
+                <TableRow key={i}>
+                  {Array.from({ length: 5 }).map((__, j) => (
+                    <TableCell key={j}>
+                      <Skeleton className="h-4 w-full max-w-28" />
+                    </TableCell>
+                  ))}
+                </TableRow>
+              ))
+            ) : error ? (
+              <TableRow>
+                <TableCell colSpan={5} className="py-10 text-center">
+                  <div className="flex flex-col items-center gap-3 text-sm text-muted-foreground">
+                    <AlertCircle className="size-6 text-destructive" />
+                    {error}
+                    <Button variant="outline" size="sm" onClick={fetchWorkshops}>
+                      إعادة المحاولة
+                    </Button>
+                  </div>
+                </TableCell>
+              </TableRow>
+            ) : workshops.length === 0 ? (
+              <TableRow>
+                <TableCell colSpan={5} className="py-10 text-center">
+                  <div className="flex flex-col items-center gap-2 text-sm text-muted-foreground">
+                    <CalendarDays className="size-6" />
+                    لا يوجد دورات مطابقة.
+                  </div>
+                </TableCell>
+              </TableRow>
+            ) : (
+              workshops.map((workshop) => (
+                <TableRow key={workshop.id}>
+                  <TableCell className="whitespace-normal font-semibold text-foreground">
+                    {workshop.name}
+                  </TableCell>
+                  <TableCell>{workshop.topic ?? "—"}</TableCell>
+                  <TableCell>{stageLabels[workshop.target_stage] ?? workshop.target_stage}</TableCell>
+                  <TableCell>
+                    <Badge variant={workshop.is_active ? "default" : "outline"}>
+                      {workshop.is_active ? "مفعّلة" : "معطّلة"}
+                    </Badge>
+                  </TableCell>
+                  <TableCell className="text-left">
+                    <DropdownMenu>
+                      <DropdownMenuTrigger render={<Button variant="ghost" size="icon-sm" />}>
+                        <MoreVertical className="size-4" />
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="end">
+                        <DropdownMenuItem onClick={() => setDialogState({ mode: "edit", workshop })}>
+                          <Pencil className="size-4" />
+                          تعديل
+                        </DropdownMenuItem>
+                        <DropdownMenuSeparator />
+                        <DropdownMenuItem variant="destructive" onClick={() => setDeleteTarget(workshop)}>
+                          <Trash2 className="size-4" />
+                          حذف
+                        </DropdownMenuItem>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                  </TableCell>
+                </TableRow>
+              ))
+            )}
+          </TableBody>
+        </Table>
+      </div>
+
+      {meta && meta.lastPage > 1 ? (
+        <div className="flex items-center justify-between text-sm text-muted-foreground">
+          <p>
+            {meta.total} دورة — صفحة {meta.currentPage} من {meta.lastPage}
+          </p>
+          <div className="flex items-center gap-2">
+            <Button
+              variant="outline"
+              size="icon-sm"
+              disabled={meta.currentPage <= 1}
+              onClick={() => setPage((p) => p - 1)}
+              aria-label="الصفحة السابقة"
+            >
+              <ChevronRight className="size-4" />
+            </Button>
+            <Button
+              variant="outline"
+              size="icon-sm"
+              disabled={meta.currentPage >= meta.lastPage}
+              onClick={() => setPage((p) => p + 1)}
+              aria-label="الصفحة التالية"
+            >
+              <ChevronLeft className="size-4" />
+            </Button>
+          </div>
+        </div>
+      ) : null}
+
+      <WorkshopFormDialog
+        key={dialogState?.mode === "edit" ? `edit-${dialogState.workshop?.id}` : "create"}
+        mode={dialogState?.mode ?? "create"}
+        workshop={dialogState?.workshop}
+        open={dialogState !== null}
+        onOpenChange={(open) => !open && setDialogState(null)}
+        onSuccess={fetchWorkshops}
+      />
+
+      <AlertDialog open={deleteTarget !== null} onOpenChange={(open) => !open && setDeleteTarget(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>حذف الدورة</AlertDialogTitle>
+            <AlertDialogDescription>
+              هل أنت متأكد من حذف &quot;{deleteTarget?.name}&quot;؟ لا يمكن التراجع عن هذا الإجراء.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>إلغاء</AlertDialogCancel>
+            <AlertDialogAction variant="destructive" disabled={isDeleting} onClick={handleConfirmDelete}>
+              حذف
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </div>
+  );
+}

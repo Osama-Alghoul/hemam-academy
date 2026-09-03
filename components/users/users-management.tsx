@@ -62,7 +62,14 @@ const PER_PAGE = 10;
 
 type DialogState = { mode: "create" | "edit"; user?: UserResource } | null;
 
-export function UsersManagement() {
+export interface UsersManagementProps {
+  /** Pre-applies a role filter and locks the role selector (used by /teachers). */
+  initialRoleFilter?: string;
+  /** Hides create/edit/delete/status actions (used by /teachers for users.view-only roles). */
+  readOnly?: boolean;
+}
+
+export function UsersManagement({ initialRoleFilter, readOnly }: UsersManagementProps = {}) {
   const [users, setUsers] = useState<UserResource[]>([]);
   const [meta, setMeta] = useState<PaginationMeta | null>(null);
   const [roles, setRoles] = useState<RoleResource[]>([]);
@@ -71,7 +78,7 @@ export function UsersManagement() {
 
   const [searchInput, setSearchInput] = useState("");
   const [search, setSearch] = useState("");
-  const [roleFilter, setRoleFilter] = useState("all");
+  const [roleFilter, setRoleFilter] = useState(initialRoleFilter ?? "all");
   const [statusFilter, setStatusFilter] = useState("all");
   const [page, setPage] = useState(1);
 
@@ -169,25 +176,27 @@ export function UsersManagement() {
           />
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <Select
-            value={roleFilter}
-            onValueChange={(value) => {
-              setRoleFilter(value as string);
-              setPage(1);
-            }}
-          >
-            <SelectTrigger className="w-40">
-              <SelectValue placeholder="كل الأدوار" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">كل الأدوار</SelectItem>
-              {roles.map((role) => (
-                <SelectItem key={role.id} value={role.name}>
-                  {role.label}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          {initialRoleFilter ? null : (
+            <Select
+              value={roleFilter}
+              onValueChange={(value) => {
+                setRoleFilter(value as string);
+                setPage(1);
+              }}
+            >
+              <SelectTrigger className="w-40">
+                <SelectValue placeholder="كل الأدوار" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">كل الأدوار</SelectItem>
+                {roles.map((role) => (
+                  <SelectItem key={role.id} value={role.name}>
+                    {role.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          )}
           <Select
             value={statusFilter}
             onValueChange={(value) => {
@@ -204,10 +213,12 @@ export function UsersManagement() {
               <SelectItem value="inactive">موقوف</SelectItem>
             </SelectContent>
           </Select>
-          <Button onClick={() => setDialogState({ mode: "create" })}>
-            <Plus className="size-4" />
-            إضافة مستخدم
-          </Button>
+          {readOnly ? null : (
+            <Button onClick={() => setDialogState({ mode: "create" })}>
+              <Plus className="size-4" />
+              إضافة مستخدم
+            </Button>
+          )}
         </div>
       </div>
 
@@ -220,14 +231,14 @@ export function UsersManagement() {
               <TableHead>الأدوار</TableHead>
               <TableHead>الحالة</TableHead>
               <TableHead>تاريخ الإنشاء</TableHead>
-              <TableHead className="text-left">الإجراءات</TableHead>
+              {readOnly ? null : <TableHead className="text-left">الإجراءات</TableHead>}
             </TableRow>
           </TableHeader>
           <TableBody>
             {loading ? (
               Array.from({ length: 5 }).map((_, i) => (
                 <TableRow key={i}>
-                  {Array.from({ length: 6 }).map((__, j) => (
+                  {Array.from({ length: readOnly ? 5 : 6 }).map((__, j) => (
                     <TableCell key={j}>
                       <Skeleton className="h-4 w-full max-w-32" />
                     </TableCell>
@@ -236,7 +247,7 @@ export function UsersManagement() {
               ))
             ) : error ? (
               <TableRow>
-                <TableCell colSpan={6} className="py-10 text-center">
+                <TableCell colSpan={readOnly ? 5 : 6} className="py-10 text-center">
                   <div className="flex flex-col items-center gap-3 text-sm text-muted-foreground">
                     <AlertCircle className="size-6 text-destructive" />
                     {error}
@@ -248,7 +259,7 @@ export function UsersManagement() {
               </TableRow>
             ) : users.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={6} className="py-10 text-center">
+                <TableCell colSpan={readOnly ? 5 : 6} className="py-10 text-center">
                   <div className="flex flex-col items-center gap-2 text-sm text-muted-foreground">
                     <UsersIcon className="size-6" />
                     لا يوجد مستخدمون مطابقون.
@@ -286,40 +297,42 @@ export function UsersManagement() {
                       ? new Date(user.created_at).toLocaleDateString("ar")
                       : "—"}
                   </TableCell>
-                  <TableCell className="text-left">
-                    <DropdownMenu>
-                      <DropdownMenuTrigger render={<Button variant="ghost" size="icon-sm" />}>
-                        <MoreVertical className="size-4" />
-                      </DropdownMenuTrigger>
-                      <DropdownMenuContent align="end">
-                        <DropdownMenuItem onClick={() => setDialogState({ mode: "edit", user })}>
-                          <Pencil className="size-4" />
-                          تعديل
-                        </DropdownMenuItem>
-                        <DropdownMenuItem
-                          disabled={pendingActionId === user.id}
-                          onClick={() => handleToggleStatus(user)}
-                        >
-                          {pendingActionId === user.id ? (
-                            <Loader2 className="size-4 animate-spin" />
-                          ) : user.is_active ? (
-                            <Ban className="size-4" />
-                          ) : (
-                            <Check className="size-4" />
-                          )}
-                          {user.is_active ? "تعطيل" : "تفعيل"}
-                        </DropdownMenuItem>
-                        <DropdownMenuSeparator />
-                        <DropdownMenuItem
-                          variant="destructive"
-                          onClick={() => setDeleteTarget(user)}
-                        >
-                          <Trash2 className="size-4" />
-                          حذف
-                        </DropdownMenuItem>
-                      </DropdownMenuContent>
-                    </DropdownMenu>
-                  </TableCell>
+                  {readOnly ? null : (
+                    <TableCell className="text-left">
+                      <DropdownMenu>
+                        <DropdownMenuTrigger render={<Button variant="ghost" size="icon-sm" />}>
+                          <MoreVertical className="size-4" />
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end">
+                          <DropdownMenuItem onClick={() => setDialogState({ mode: "edit", user })}>
+                            <Pencil className="size-4" />
+                            تعديل
+                          </DropdownMenuItem>
+                          <DropdownMenuItem
+                            disabled={pendingActionId === user.id}
+                            onClick={() => handleToggleStatus(user)}
+                          >
+                            {pendingActionId === user.id ? (
+                              <Loader2 className="size-4 animate-spin" />
+                            ) : user.is_active ? (
+                              <Ban className="size-4" />
+                            ) : (
+                              <Check className="size-4" />
+                            )}
+                            {user.is_active ? "تعطيل" : "تفعيل"}
+                          </DropdownMenuItem>
+                          <DropdownMenuSeparator />
+                          <DropdownMenuItem
+                            variant="destructive"
+                            onClick={() => setDeleteTarget(user)}
+                          >
+                            <Trash2 className="size-4" />
+                            حذف
+                          </DropdownMenuItem>
+                        </DropdownMenuContent>
+                      </DropdownMenu>
+                    </TableCell>
+                  )}
                 </TableRow>
               ))
             )}
