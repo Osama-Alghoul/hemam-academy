@@ -1,8 +1,29 @@
 import { LogOut, ShieldCheck, X } from "lucide-react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { logoutAction } from "@/app/actions/auth";
 import type { PermissionKey } from "./permission-context";
 import { usePermission } from "./permission-context";
+import { useUser } from "./user-context";
 import { navLinks } from "./layout/navLinks";
+
+// Sections with a real route of their own. Everything else is still a
+// client-state "tab" rendered inside the "/" dashboard page.
+const sectionRoutes: Partial<Record<PermissionKey, string>> = {
+  users: "/users",
+};
+
+const roleLabels: Record<string, string> = {
+  super_admin: "مدير عام النظام",
+  general_manager: "المدير التنفيذي",
+  educational_supervisor: "مشرف تعليمي",
+  quran_supervisor: "مشرف قرآني",
+  group_guide: "موجه مجموعة",
+  sports_officer: "مسؤول النشاط الرياضي",
+  quran_teacher: "معلم قرآن",
+  student: "طالب",
+  parent: "ولي أمر",
+};
 
 export const AcademyAside = ({
   mobileOpen,
@@ -15,8 +36,11 @@ export const AcademyAside = ({
   active: PermissionKey;
   setActive: (value: PermissionKey) => void;
 }) => {
-  const { role, setRole, can } = usePermission();
+  const { can } = usePermission();
+  const { user } = useUser();
+  const pathname = usePathname();
   const visibleNav = navLinks.filter((item) => can(item.key));
+  const roleLabel = user?.roles?.[0] ? (roleLabels[user.roles[0]] ?? user.roles[0]) : null;
   return (
     <aside
       className={`fixed inset-y-0 right-0 z-40 flex w-72 flex-col border-l border-border bg-sidebar p-5 shadow-sm transition-transform lg:translate-x-0 ${mobileOpen ? "translate-x-0" : "translate-x-full"}`}
@@ -42,41 +66,37 @@ export const AcademyAside = ({
         </button>
       </div>
       <nav className="flex flex-1 flex-col gap-1">
-        {visibleNav.map(({ key, label, icon: Icon }) => (
-          <button
-            key={key}
-            onClick={() => {
-              setActive(key);
-              setMobileOpen(false);
-            }}
-            className={`flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-medium transition ${active === key ? "bg-primary text-primary-foreground shadow-sm" : "text-sidebar-foreground hover:bg-sidebar-accent"}`}
-          >
-            <Icon className="size-4.5" />
-            {label}
-          </button>
-        ))}
+        {visibleNav.map(({ key, label, icon: Icon }) => {
+          const route = sectionRoutes[key];
+          const isActive = route ? pathname === route : pathname === "/" && active === key;
+          return (
+            <Link
+              key={key}
+              href={route ?? "/"}
+              onClick={() => {
+                setActive(key);
+                setMobileOpen(false);
+              }}
+              className={`flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-medium transition ${isActive ? "bg-primary text-primary-foreground shadow-sm" : "text-sidebar-foreground hover:bg-sidebar-accent"}`}
+            >
+              <Icon className="size-4.5" />
+              {label}
+            </Link>
+          );
+        })}
       </nav>
       <div className="space-y-3">
-        <div className="rounded-2xl bg-primary/5 p-4">
-          <div className="mb-3 flex items-center gap-2">
-            <ShieldCheck className="size-5 text-accent" />
-            <span className="text-xs font-bold text-primary">
-              وضع العرض التجريبي
-            </span>
+        {user ? (
+          <div className="rounded-2xl bg-primary/5 p-4">
+            <div className="mb-3 flex items-center gap-2">
+              <ShieldCheck className="size-5 text-accent" />
+              <span className="text-xs font-bold text-primary">{user.name}</span>
+            </div>
+            <p className="text-xs leading-5 text-muted-foreground">
+              {roleLabel ?? user.email}
+            </p>
           </div>
-          <p className="text-xs leading-5 text-muted-foreground">
-            غيّر الدور لرؤية الصلاحيات المختلفة في الواجهة.
-          </p>
-          <select
-            value={role}
-            onChange={(e) => setRole(e.target.value as typeof role)}
-            className="mt-3 w-full rounded-lg border border-border bg-background px-2 py-2 text-xs"
-          >
-            <option value="admin">مدير النظام</option>
-            <option value="supervisor">مشرف أكاديمي</option>
-            <option value="teacher">معلم</option>
-          </select>
-        </div>
+        ) : null}
         <form action={logoutAction}>
           <button
             type="submit"

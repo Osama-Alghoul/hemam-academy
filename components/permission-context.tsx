@@ -1,6 +1,7 @@
 "use client";
 
-import { createContext, useContext, useMemo, useState } from "react";
+import { createContext, useContext, useMemo } from "react";
+import { useUser } from "./user-context";
 
 type PermissionKey =
   | "dashboard"
@@ -12,53 +13,42 @@ type PermissionKey =
   | "reports"
   | "users"
   | "settings";
+
 type PermissionContextValue = {
-  role: "admin" | "supervisor" | "teacher";
-  setRole: (role: PermissionContextValue["role"]) => void;
   can: (permission: PermissionKey) => boolean;
 };
 
-const permissions: Record<PermissionContextValue["role"], PermissionKey[]> = {
-  admin: [
-    "dashboard",
-    "students",
-    "teachers",
-    "attendance",
-    "quran",
-    "workshops",
-    "reports",
-    "users",
-    "settings",
-  ],
-  supervisor: [
-    "dashboard",
-    "students",
-    "teachers",
-    "attendance",
-    "quran",
-    "workshops",
-    "reports",
-  ],
-  teacher: ["dashboard", "students", "attendance", "quran", "workshops"],
+// The real RBAC model (confirmed live against /system/permissions-matrix) has
+// 11 domain permission strings, not these nav-section keys — this map is the
+// only place that translates between the two. A section with no entry (e.g.
+// "dashboard") is always visible to any authenticated user.
+const requiredPermissions: Partial<Record<PermissionKey, string[]>> = {
+  students: ["students.manage"],
+  teachers: ["users.manage", "users.view"],
+  attendance: ["attendance.record"],
+  quran: ["courses.manage"],
+  workshops: ["courses.manage"],
+  reports: ["reports.view"],
+  users: ["users.manage"],
+  settings: ["system.admin"],
 };
 
 const PermissionContext = createContext<PermissionContextValue | null>(null);
 
-export function PermissionProvider({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
-  const [role, setRole] = useState<PermissionContextValue["role"]>("admin");
-  const value = useMemo(
+export function PermissionProvider({ children }: { children: React.ReactNode }) {
+  const { user } = useUser();
+
+  const value = useMemo<PermissionContextValue>(
     () => ({
-      role,
-      setRole,
-      can: (permission: PermissionKey) =>
-        permissions[role].includes(permission),
+      can: (permission) => {
+        const required = requiredPermissions[permission];
+        if (!required) return true;
+        return required.some((p) => user?.permissions?.includes(p));
+      },
     }),
-    [role],
+    [user],
   );
+
   return (
     <PermissionContext.Provider value={value}>
       {children}

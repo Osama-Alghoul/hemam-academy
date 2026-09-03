@@ -24,7 +24,7 @@ export const AppNav = ({
         <div>
           <p className="text-sm text-muted-foreground">الأحد، ٢٤ أغسطس ٢٠٢٦</p>
           <h1 className="text-xl font-bold tracking-tight md:text-2xl">
-            صباح الخير، أحمد
+            صباح الخير {user?.name}
           </h1>
         </div>
       </div>

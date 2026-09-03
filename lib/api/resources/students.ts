@@ -1,0 +1,150 @@
+"use server";
+
+import type { UserResource } from "@/lib/auth";
+import { apiFetch, apiFetchPaginated, buildQuery, performAction } from "../http";
+import type { ActionResponse, PaginatedResult } from "../types";
+import type { ParentResource } from "./parents";
+import type { QuranCircleResource } from "./quran-circles";
+
+export type Gender = "male" | "female";
+export type QuranPathKey = "general" | "special";
+export type EducationalStage = "primary" | "middle" | "secondary";
+
+export interface StudentResource {
+  id: number;
+  first_name: string;
+  last_name: string;
+  full_name: string;
+  national_id: string | null;
+  birth_date: string | null;
+  gender: Gender;
+  quran_path: string;
+  educational_stage: EducationalStage;
+  medical_notes: string | null;
+  is_active: boolean;
+  parent_profile_id: number;
+  parent?: ParentResource;
+  user?: UserResource | null;
+  created_at: string | null;
+}
+
+export interface QuranStudentProfileResource {
+  id: number;
+  student_id: number;
+  student?: StudentResource;
+  quran_circle_id: number | null;
+  quran_circle?: QuranCircleResource | null;
+  quran_path: string;
+  current_juz: number;
+  current_surah: string | null;
+  target_daily_pages: number;
+  total_memorized_juz: number;
+  notes: string | null;
+  created_at: string | null;
+  updated_at: string | null;
+}
+
+export interface StudentFilters {
+  name?: string;
+  national_id?: string;
+  quran_path?: string;
+  educational_stage?: EducationalStage;
+  parent_id?: number;
+  per_page?: number;
+  page?: number;
+}
+
+export interface StoreStudentRequest {
+  parent_profile_id: number;
+  first_name: string;
+  last_name: string;
+  national_id?: string | null;
+  birth_date?: string | null;
+  gender: Gender;
+  quran_path: QuranPathKey;
+  educational_stage: EducationalStage;
+  medical_notes?: string | null;
+  email?: string | null;
+  password?: string | null;
+  create_user?: boolean;
+}
+
+export interface UpdateStudentRequest {
+  parent_profile_id?: number;
+  first_name?: string;
+  last_name?: string;
+  national_id?: string | null;
+  birth_date?: string | null;
+  gender?: Gender;
+  quran_path?: QuranPathKey;
+  educational_stage?: EducationalStage;
+  medical_notes?: string | null;
+  is_active?: boolean;
+}
+
+export interface UpdateQuranStudentProfileRequest {
+  quran_circle_id?: number | null;
+  quran_path?: "general" | "special" | "full_quran" | "half_quran" | null;
+  current_juz?: number | null;
+  current_surah?: string | null;
+  target_daily_pages?: number | null;
+  total_memorized_juz?: number | null;
+  notes?: string | null;
+}
+
+export async function listStudents(
+  filters?: StudentFilters,
+): Promise<PaginatedResult<StudentResource>> {
+  return apiFetchPaginated<StudentResource>(`/students${buildQuery(filters)}`);
+}
+
+export async function getStudent(id: number): Promise<StudentResource> {
+  return apiFetch<StudentResource>(`/students/${id}`);
+}
+
+export async function createStudent(
+  input: StoreStudentRequest,
+): Promise<ActionResponse<StudentResource>> {
+  return performAction<StudentResource>("/students", {
+    method: "POST",
+    body: JSON.stringify(input),
+  });
+}
+
+export async function updateStudent(
+  id: number,
+  input: UpdateStudentRequest,
+): Promise<ActionResponse<StudentResource>> {
+  return performAction<StudentResource>(`/students/${id}`, {
+    method: "PUT",
+    body: JSON.stringify(input),
+  });
+}
+
+export async function deleteStudent(id: number): Promise<ActionResponse> {
+  return performAction(`/students/${id}`, { method: "DELETE" });
+}
+
+export async function getStudentQuranProfile(
+  studentId: number,
+): Promise<QuranStudentProfileResource> {
+  return apiFetch<QuranStudentProfileResource>(`/students/${studentId}/quran-profile`);
+}
+
+export async function updateStudentQuranProfile(
+  studentId: number,
+  input: UpdateQuranStudentProfileRequest,
+): Promise<ActionResponse<QuranStudentProfileResource>> {
+  return performAction<QuranStudentProfileResource>(
+    `/students/${studentId}/quran-profile`,
+    { method: "PUT", body: JSON.stringify(input) },
+  );
+}
+
+export async function getStudentBehavior(studentId: number) {
+  return apiFetch(`/students/${studentId}/behavior`);
+}
+
+export async function getStudentSportsEvaluations(studentId: number) {
+  return apiFetch(`/students/${studentId}/sports-evaluations`);
+}

@@ -1,0 +1,336 @@
+"use client";
+
+import { useMemo, useState, useTransition } from "react";
+import { Controller, useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { z } from "zod";
+import { Info, Loader2 } from "lucide-react";
+import type { UserResource } from "@/lib/auth";
+import type { RoleResource } from "@/lib/api/resources/roles";
+import {
+  createUser,
+  updateUser,
+  type StoreUserRequest,
+  type UpdateUserRequest,
+} from "@/lib/api/resources/users";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Switch } from "@/components/ui/switch";
+import {
+  Dialog,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+} from "@/components/ui/dialog";
+import {
+  Field,
+  FieldError,
+  FieldGroup,
+  FieldLabel,
+} from "@/components/ui/field";
+import { toast } from "@/components/ui/toast";
+import { PermissionsInfoDialog } from "./permissions-info-dialog";
+
+function buildSchema(mode: "create" | "edit") {
+  return z
+    .object({
+      name: z.string().trim().min(1, "الاسم مطلوب."),
+      email: z
+        .string()
+        .trim()
+        .min(1, "البريد الإلكتروني مطلوب.")
+        .email("صيغة البريد الإلكتروني غير صحيحة."),
+      phone: z.string().trim().optional(),
+      password: z.string().optional(),
+      is_active: z.boolean(),
+      roles: z.array(z.string()).min(1, "اختر دوراً واحداً على الأقل."),
+    })
+    .superRefine((values, ctx) => {
+      const password = values.password?.trim() ?? "";
+      if (mode === "create" && password.length < 8) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["password"],
+          message: "كلمة المرور يجب ألا تقل عن 8 أحرف.",
+        });
+      }
+      if (mode === "edit" && password.length > 0 && password.length < 8) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["password"],
+          message: "كلمة المرور يجب ألا تقل عن 8 أحرف.",
+        });
+      }
+    });
+}
+
+type UserFormValues = z.infer<ReturnType<typeof buildSchema>>;
+
+export interface UserFormDialogProps {
+  mode: "create" | "edit";
+  user?: UserResource;
+  roles: RoleResource[];
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  onSuccess: () => void;
+}
+
+export function UserFormDialog({
+  mode,
+  user,
+  roles,
+  open,
+  onOpenChange,
+  onSuccess,
+}: UserFormDialogProps) {
+  const [isPending, startTransition] = useTransition();
+  const [showPermissionsInfo, setShowPermissionsInfo] = useState(false);
+  const schema = useMemo(() => buildSchema(mode), [mode]);
+
+  const {
+    register,
+    control,
+    handleSubmit,
+    setError,
+    formState: { errors },
+  } = useForm<UserFormValues>({
+    resolver: zodResolver(schema),
+    defaultValues: {
+      name: user?.name ?? "",
+      email: user?.email ?? "",
+      phone: user?.phone ?? "",
+      password: "",
+      is_active: user?.is_active ?? true,
+      roles: user?.roles ?? [],
+    },
+  });
+
+  function onSubmit(values: UserFormValues) {
+    startTransition(async () => {
+      const result =
+        mode === "create"
+          ? await createUser({
+              name: values.name,
+              email: values.email,
+              phone: values.phone || null,
+              password: values.password ?? "",
+              is_active: values.is_active,
+              roles: values.roles,
+            } satisfies StoreUserRequest)
+          : await updateUser(user!.id, {
+              name: values.name,
+              email: values.email,
+              phone: values.phone || null,
+              ...(values.password ? { password: values.password } : {}),
+              is_active: values.is_active,
+              roles: values.roles,
+            } satisfies UpdateUserRequest);
+
+      if (!result.success) {
+        const knownFields: (keyof UserFormValues)[] = [
+          "name",
+          "email",
+          "phone",
+          "password",
+          "roles",
+        ];
+        if (result.errors) {
+          for (const [field, messages] of Object.entries(result.errors)) {
+            if ((knownFields as string[]).includes(field)) {
+              setError(field as keyof UserFormValues, { message: messages[0] });
+            }
+          }
+        }
+        toast.add({
+          title:
+            mode === "create" ? "تعذر إنشاء المستخدم" : "تعذر تحديث المستخدم",
+          description: result.message,
+          type: "error",
+        });
+        return;
+      }
+
+      toast.add({
+        title: mode === "create" ? "تم إنشاء المستخدم" : "تم تحديث المستخدم",
+        description: result.message,
+        type: "success",
+      });
+      onOpenChange(false);
+      onSuccess();
+    });
+  }
+
+  return (
+    <>
+      <Dialog open={open} onOpenChange={onOpenChange}>
+        <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>
+              {mode === "create" ? "إضافة مستخدم" : "تعديل المستخدم"}
+            </DialogTitle>
+            <DialogDescription>
+              {mode === "create"
+                ? "أدخل بيانات المستخدم الجديد وحدد أدواره."
+                : "حدّث بيانات المستخدم. اترك كلمة المرور فارغة للإبقاء عليها كما هي."}
+            </DialogDescription>
+          </DialogHeader>
+
+          <form onSubmit={handleSubmit(onSubmit)}>
+            <FieldGroup className="gap-4">
+              <Field data-invalid={!!errors.name}>
+                <FieldLabel htmlFor="user-name">الاسم</FieldLabel>
+                <Input
+                  id="user-name"
+                  aria-invalid={!!errors.name}
+                  {...register("name")}
+                />
+                <FieldError errors={errors.name ? [errors.name] : undefined} />
+              </Field>
+
+              <Field data-invalid={!!errors.email}>
+                <FieldLabel htmlFor="user-email">البريد الإلكتروني</FieldLabel>
+                <Input
+                  id="user-email"
+                  type="email"
+                  aria-invalid={!!errors.email}
+                  {...register("email")}
+                />
+                <FieldError
+                  errors={errors.email ? [errors.email] : undefined}
+                />
+              </Field>
+
+              <Field data-invalid={!!errors.phone}>
+                <FieldLabel htmlFor="user-phone">الجوال</FieldLabel>
+                <Input
+                  id="user-phone"
+                  aria-invalid={!!errors.phone}
+                  {...register("phone")}
+                />
+                <FieldError
+                  errors={errors.phone ? [errors.phone] : undefined}
+                />
+              </Field>
+
+              <Field data-invalid={!!errors.password}>
+                <FieldLabel htmlFor="user-password">
+                  {mode === "create"
+                    ? "كلمة المرور"
+                    : "كلمة المرور الجديدة (اختياري)"}
+                </FieldLabel>
+                <Input
+                  id="user-password"
+                  type="password"
+                  autoComplete="new-password"
+                  aria-invalid={!!errors.password}
+                  {...register("password")}
+                />
+                <FieldError
+                  errors={errors.password ? [errors.password] : undefined}
+                />
+              </Field>
+
+              <Field data-invalid={!!errors.roles}>
+                <div className="flex">
+                  <FieldLabel>الأدوار</FieldLabel>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon-sm"
+                    // className="absolute top-2 left-2"
+                    aria-label="شرح الصلاحيات"
+                    title="شرح الصلاحيات"
+                    onClick={() => setShowPermissionsInfo(true)}
+                  >
+                    <Info />
+                  </Button>
+                </div>
+
+                <Controller
+                  control={control}
+                  name="roles"
+                  render={({ field }) => (
+                    <div className="grid grid-cols-1 gap-2 rounded-lg border border-border p-3">
+                      {roles.map((role) => (
+                        <label
+                          key={role.id}
+                          className="flex items-start gap-2 text-sm text-foreground"
+                        >
+                          <Checkbox
+                            className="mt-0.5"
+                            checked={field.value.includes(role.name)}
+                            onCheckedChange={(checked) => {
+                              field.onChange(
+                                checked
+                                  ? [...field.value, role.name]
+                                  : field.value.filter((r) => r !== role.name),
+                              );
+                            }}
+                          />
+                          <span className="flex flex-col">
+                            <span>{role.label}</span>
+                          </span>
+                        </label>
+                      ))}
+                    </div>
+                  )}
+                />
+                <FieldError
+                  errors={errors.roles ? [errors.roles] : undefined}
+                />
+              </Field>
+
+              <Field
+                orientation="horizontal"
+                className="items-center justify-between"
+              >
+                <FieldLabel htmlFor="user-active">الحساب نشط</FieldLabel>
+                <Controller
+                  control={control}
+                  name="is_active"
+                  render={({ field }) => (
+                    <Switch
+                      id="user-active"
+                      checked={field.value}
+                      onCheckedChange={field.onChange}
+                    />
+                  )}
+                />
+              </Field>
+            </FieldGroup>
+
+            <DialogFooter className="mt-2">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => onOpenChange(false)}
+              >
+                إلغاء
+              </Button>
+              <Button type="submit" disabled={isPending}>
+                {isPending ? (
+                  <>
+                    <Loader2 className="size-4 animate-spin" />
+                    جاري الحفظ...
+                  </>
+                ) : mode === "create" ? (
+                  "إنشاء"
+                ) : (
+                  "حفظ التغييرات"
+                )}
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+      <PermissionsInfoDialog
+        roles={roles}
+        open={showPermissionsInfo}
+        onOpenChange={setShowPermissionsInfo}
+      />
+    </>
+  );
+}

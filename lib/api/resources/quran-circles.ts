@@ -1,0 +1,125 @@
+"use server";
+
+import type { UserResource } from "@/lib/auth";
+import { apiFetch, apiFetchPaginated, buildQuery, performAction } from "../http";
+import type { ActionResponse, PaginatedResult } from "../types";
+import type { StudentResource, QuranStudentProfileResource } from "./students";
+import type { AcademicTermResource } from "./terms";
+
+export interface QuranCircleResource {
+  id: number;
+  academic_term_id: number;
+  academic_term?: AcademicTermResource;
+  teacher_id: number | null;
+  teacher?: UserResource | null;
+  name: string;
+  quran_path: string;
+  description: string | null;
+  max_capacity: number;
+  is_active: boolean;
+  students_count?: number;
+  students?: StudentResource[];
+  student_profiles?: QuranStudentProfileResource[];
+  created_at: string | null;
+  updated_at: string | null;
+}
+
+export interface QuranCircleFilters {
+  academic_term_id?: number;
+  quran_path?: string;
+  teacher_id?: number;
+  is_active?: boolean;
+  per_page?: number;
+  page?: number;
+}
+
+export interface StoreQuranCircleRequest {
+  academic_term_id: number;
+  teacher_id?: number | null;
+  name: string;
+  quran_path?: string | null;
+  description?: string | null;
+  max_capacity?: number | null;
+  is_active?: boolean | null;
+}
+
+export interface UpdateQuranCircleRequest {
+  academic_term_id?: number;
+  teacher_id?: number | null;
+  name?: string;
+  quran_path?: string | null;
+  description?: string | null;
+  max_capacity?: number | null;
+  is_active?: boolean | null;
+}
+
+export async function listQuranCircles(
+  filters?: QuranCircleFilters,
+): Promise<PaginatedResult<QuranCircleResource>> {
+  return apiFetchPaginated<QuranCircleResource>(`/quran-circles${buildQuery(filters)}`);
+}
+
+/** For a logged-in Quran teacher: the circle they lead. */
+export async function getMyQuranCircle(): Promise<QuranCircleResource> {
+  return apiFetch<QuranCircleResource>("/quran-circles/my");
+}
+
+export async function getQuranCircle(id: number): Promise<QuranCircleResource> {
+  return apiFetch<QuranCircleResource>(`/quran-circles/${id}`);
+}
+
+export async function createQuranCircle(
+  input: StoreQuranCircleRequest,
+): Promise<ActionResponse<QuranCircleResource>> {
+  return performAction<QuranCircleResource>("/quran-circles", {
+    method: "POST",
+    body: JSON.stringify(input),
+  });
+}
+
+export async function updateQuranCircle(
+  id: number,
+  input: UpdateQuranCircleRequest,
+): Promise<ActionResponse<QuranCircleResource>> {
+  return performAction<QuranCircleResource>(`/quran-circles/${id}`, {
+    method: "PUT",
+    body: JSON.stringify(input),
+  });
+}
+
+export async function deleteQuranCircle(id: number): Promise<ActionResponse> {
+  return performAction(`/quran-circles/${id}`, { method: "DELETE" });
+}
+
+export async function getQuranCircleStudents(
+  circleId: number,
+  perPage?: number,
+): Promise<PaginatedResult<StudentResource>> {
+  return apiFetchPaginated<StudentResource>(
+    `/quran-circles/${circleId}/students${buildQuery({ per_page: perPage })}`,
+  );
+}
+
+export async function assignStudentsToQuranCircle(
+  circleId: number,
+  studentIds: number[],
+): Promise<ActionResponse> {
+  return performAction(`/quran-circles/${circleId}/students`, {
+    method: "POST",
+    body: JSON.stringify({ student_ids: studentIds }),
+  });
+}
+
+export async function removeStudentFromQuranCircle(
+  circleId: number,
+  studentId: number,
+): Promise<ActionResponse> {
+  return performAction(`/quran-circles/${circleId}/students/${studentId}`, {
+    method: "DELETE",
+  });
+}
+
+// A student's Quran memorization profile (GET/PUT /students/{student}/quran-profile)
+// lives in ./students.ts (getStudentQuranProfile / updateStudentQuranProfile) —
+// it's keyed by student, not by circle, even though the API groups it under the
+// QuranCircle controller.

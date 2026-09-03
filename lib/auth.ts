@@ -5,9 +5,12 @@ export interface UserResource {
   phone: string | null;
   avatar: string | null;
   is_active: boolean;
-  roles?: Array<Record<string, unknown>>;
-  permissions?: Array<unknown>;
-  created_at?: string | null;
+  // Confirmed live (spec mistypes these as `object`/untyped array):
+  // both are plain string arrays, e.g. roles: ["super_admin"],
+  // permissions: ["system.admin", "users.manage", ...].
+  roles: string[];
+  permissions: string[];
+  created_at: string | null;
 }
 
 export interface LoginResponse {

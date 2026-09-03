@@ -1,0 +1,146 @@
+"use server";
+
+import type { UserResource } from "@/lib/auth";
+import { apiFetch, apiFetchPaginated, buildQuery, performAction } from "../http";
+import type { ActionResponse, PaginatedResult } from "../types";
+import type { GroupResource } from "./groups";
+import type { AcademicTermResource } from "./terms";
+import type { WorkshopResource } from "./workshops";
+
+// The spec leaves `status` untyped (just `string`); these values are inferred
+// from the submit/approve/reject actions below — verify against a live record
+// before relying on this set.
+export type WorkshopPreparationStatus =
+  | "draft"
+  | "submitted"
+  | "approved"
+  | "rejected";
+
+export interface WorkshopPreparationResource {
+  id: number;
+  academic_term_id: number;
+  academic_term?: AcademicTermResource;
+  group_id: number;
+  group?: GroupResource;
+  workshop_id: number | null;
+  workshop?: WorkshopResource | null;
+  session_number: number;
+  date: string;
+  topic: string;
+  preparation_stage: string;
+  deepening_stage: string;
+  application_stage: string;
+  status: WorkshopPreparationStatus;
+  rejection_reason: string | null;
+  submitted_at: string | null;
+  reviewed_at: string | null;
+  reviewed_by: number | null;
+  reviewed_by_user?: UserResource | null;
+  notes: string | null;
+  prepared_by: number | null;
+  prepared_by_user?: UserResource | null;
+  created_at: string | null;
+  updated_at: string | null;
+}
+
+export interface WorkshopPreparationFilters {
+  academic_term_id?: number;
+  group_id?: number;
+  workshop_id?: number;
+  session_number?: number;
+  status?: WorkshopPreparationStatus;
+  date?: string;
+  per_page?: number;
+  page?: number;
+}
+
+export interface StoreWorkshopPreparationRequest {
+  academic_term_id: number;
+  group_id: number;
+  workshop_id?: number | null;
+  session_number: number;
+  date: string;
+  topic: string;
+  preparation_stage: string;
+  deepening_stage: string;
+  application_stage: string;
+  notes?: string | null;
+}
+
+export interface UpdateWorkshopPreparationRequest {
+  academic_term_id?: number;
+  group_id?: number;
+  workshop_id?: number | null;
+  session_number?: number;
+  date?: string;
+  topic?: string;
+  preparation_stage?: string;
+  deepening_stage?: string;
+  application_stage?: string;
+  notes?: string | null;
+}
+
+export async function listWorkshopPreparations(
+  filters?: WorkshopPreparationFilters,
+): Promise<PaginatedResult<WorkshopPreparationResource>> {
+  return apiFetchPaginated<WorkshopPreparationResource>(
+    `/workshop-preparations${buildQuery(filters)}`,
+  );
+}
+
+export async function getWorkshopPreparation(
+  id: number,
+): Promise<WorkshopPreparationResource> {
+  return apiFetch<WorkshopPreparationResource>(`/workshop-preparations/${id}`);
+}
+
+export async function createWorkshopPreparation(
+  input: StoreWorkshopPreparationRequest,
+): Promise<ActionResponse<WorkshopPreparationResource>> {
+  return performAction<WorkshopPreparationResource>("/workshop-preparations", {
+    method: "POST",
+    body: JSON.stringify(input),
+  });
+}
+
+export async function updateWorkshopPreparation(
+  id: number,
+  input: UpdateWorkshopPreparationRequest,
+): Promise<ActionResponse<WorkshopPreparationResource>> {
+  return performAction<WorkshopPreparationResource>(`/workshop-preparations/${id}`, {
+    method: "PUT",
+    body: JSON.stringify(input),
+  });
+}
+
+export async function deleteWorkshopPreparation(id: number): Promise<ActionResponse> {
+  return performAction(`/workshop-preparations/${id}`, { method: "DELETE" });
+}
+
+export async function submitWorkshopPreparation(
+  id: number,
+): Promise<ActionResponse<WorkshopPreparationResource>> {
+  return performAction<WorkshopPreparationResource>(
+    `/workshop-preparations/${id}/submit`,
+    { method: "POST" },
+  );
+}
+
+export async function approveWorkshopPreparation(
+  id: number,
+): Promise<ActionResponse<WorkshopPreparationResource>> {
+  return performAction<WorkshopPreparationResource>(
+    `/workshop-preparations/${id}/approve`,
+    { method: "POST" },
+  );
+}
+
+export async function rejectWorkshopPreparation(
+  id: number,
+  rejectionReason: string,
+): Promise<ActionResponse<WorkshopPreparationResource>> {
+  return performAction<WorkshopPreparationResource>(
+    `/workshop-preparations/${id}/reject`,
+    { method: "POST", body: JSON.stringify({ rejection_reason: rejectionReason }) },
+  );
+}

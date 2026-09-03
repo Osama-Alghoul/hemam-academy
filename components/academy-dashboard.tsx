@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { type PermissionKey } from "./permission-context";
 import {
   BookOpen,
@@ -12,80 +12,64 @@ import {
   Users,
 } from "lucide-react";
 import { navLinks } from "./layout/navLinks";
+import type { AdminDashboardResource } from "@/lib/api/resources/dashboard";
 
-const stats = [
-  {
-    label: "إجمالي الطلاب",
-    value: "248",
-    note: "+12 هذا الشهر",
-    icon: GraduationCap,
-    tone: "blue",
-  },
-  {
-    label: "نسبة الحضور اليوم",
-    value: "94%",
-    note: "+3.2% من الأمس",
-    icon: ClipboardCheck,
-    tone: "green",
-  },
-  {
-    label: "الحلقات النشطة",
-    value: "32",
-    note: "8 حلقات تبدأ اليوم",
-    icon: BookOpen,
-    tone: "gold",
-  },
-  {
-    label: "المعلمون",
-    value: "46",
-    note: "3 طلبات انضمام",
-    icon: Users,
-    tone: "navy",
-  },
-];
-const sessions = [
-  {
-    name: "حلقة النور",
-    teacher: "أ. محمد العتيبي",
-    time: "04:00 م",
-    progress: "88%",
-    color: "bg-primary",
-  },
-  {
-    name: "حلقة الإتقان",
-    teacher: "أ. سارة القحطاني",
-    time: "05:30 م",
-    progress: "72%",
-    color: "bg-emerald-500",
-  },
-  {
-    name: "حلقة التلاوة",
-    teacher: "أ. خالد الشهري",
-    time: "07:00 م",
-    progress: "64%",
-    color: "bg-accent",
-  },
-];
+const TEACHER_ROLES = new Set(["quran_teacher", "group_guide", "sports_officer"]);
 
-export default function AcademyDashboard() {
+export interface AcademyDashboardProps {
+  dashboard: AdminDashboardResource;
+  attendanceRatePct: number | null;
+  weeklyAttendance: { day: string; pct: number }[];
+}
+
+export default function AcademyDashboard({
+  dashboard,
+  attendanceRatePct,
+  weeklyAttendance,
+}: AcademyDashboardProps) {
   const [active, setActive] = useState<PermissionKey>("dashboard");
-
-  useEffect(() => {
-    try {
-      const match = document.cookie
-        .split("; ")
-        .find((row) => row.startsWith("user_data="));
-      if (match) {
-        decodeURIComponent(match.split("=")[1]);
-      }
-    } catch {
-      // ignore
-    }
-  }, []);
 
   const activeLabel =
     navLinks.find((item) => item.key === active)?.label ?? "لوحة التحكم";
   const isDashboard = active === "dashboard";
+
+  const teacherCount = dashboard.users_summary.by_role
+    .filter((r) => TEACHER_ROLES.has(r.role))
+    .reduce((sum, r) => sum + r.count, 0);
+
+  const stats = [
+    {
+      label: "إجمالي الطلاب",
+      value: String(dashboard.students_summary.total),
+      note: `${dashboard.students_summary.active} نشط`,
+      icon: GraduationCap,
+      tone: "blue",
+    },
+    {
+      label: "نسبة الحضور اليوم",
+      value: attendanceRatePct !== null ? `${attendanceRatePct.toFixed(0)}%` : "—",
+      note: `${dashboard.educational_groups_summary.total_students_in_groups} طالب مسجل بالمجموعات`,
+      icon: ClipboardCheck,
+      tone: "green",
+    },
+    {
+      label: "الحلقات النشطة",
+      value: String(dashboard.quran_circles_summary.active_circles),
+      note: `من إجمالي ${dashboard.quran_circles_summary.total_circles} حلقة`,
+      icon: BookOpen,
+      tone: "gold",
+    },
+    {
+      label: "المعلمون",
+      value: String(teacherCount),
+      note: `من إجمالي ${dashboard.users_summary.total} مستخدم`,
+      icon: Users,
+      tone: "navy",
+    },
+  ];
+
+  const maxWeeklyPct = Math.max(1, ...weeklyAttendance.map((d) => d.pct));
+
   return (
     <main className="mx-auto max-w-375 space-y-7 p-5 md:p-9">
       <section className="flex flex-col justify-between gap-4 md:flex-row md:items-end">
@@ -141,7 +125,7 @@ export default function AcademyDashboard() {
                 <div>
                   <h3 className="font-bold text-primary">الحضور هذا الأسبوع</h3>
                   <p className="mt-1 text-xs text-muted-foreground">
-                    متوسط الحضور اليومي للطلاب
+                    نسبة الحضور اليومية للطلاب
                   </p>
                 </div>
                 <button className="text-xs font-bold text-primary hover:underline">
@@ -149,36 +133,24 @@ export default function AcademyDashboard() {
                 </button>
               </div>
               <div className="flex h-52 items-end justify-between gap-2 px-2">
-                {[
-                  "السبت",
-                  "الأحد",
-                  "الإثنين",
-                  "الثلاثاء",
-                  "الأربعاء",
-                  "الخميس",
-                  "الجمعة",
-                ].map((day, i) => (
+                {weeklyAttendance.map(({ day, pct }, i) => (
                   <div
-                    key={day}
+                    key={`${day}-${i}`}
                     className="flex h-full flex-1 flex-col items-center justify-end gap-2"
                   >
                     <span className="text-[10px] font-bold text-primary">
-                      {[88, 94, 91, 96, 89, 93, 95][i]}%
+                      {pct.toFixed(0)}%
                     </span>
                     <div
                       className="w-full max-w-10 rounded-t-lg bg-primary/10"
-                      style={{
-                        height: `${[68, 84, 76, 90, 70, 80, 86][i]}%`,
-                      }}
+                      style={{ height: `${(pct / maxWeeklyPct) * 100}%` }}
                     >
                       <div
                         className="h-full w-full rounded-t-lg bg-primary"
-                        style={{ opacity: i === 3 ? 1 : 0.72 }}
+                        style={{ opacity: i === weeklyAttendance.length - 1 ? 1 : 0.72 }}
                       />
                     </div>
-                    <span className="text-[10px] text-muted-foreground">
-                      {day}
-                    </span>
+                    <span className="text-[10px] text-muted-foreground">{day}</span>
                   </div>
                 ))}
               </div>
@@ -186,35 +158,36 @@ export default function AcademyDashboard() {
             <div className="rounded-2xl border border-border bg-card p-5 shadow-sm md:p-6">
               <div className="mb-5 flex items-center justify-between">
                 <div>
-                  <h3 className="font-bold text-primary">الحلقات اليوم</h3>
+                  <h3 className="font-bold text-primary">أحدث الطلاب المسجلين</h3>
                   <p className="mt-1 text-xs text-muted-foreground">
-                    تقدم الحلقات النشطة
+                    آخر الطلاب المضافين للأكاديمية
                   </p>
                 </div>
                 <BookOpen className="size-5 text-accent" />
               </div>
-              <div className="space-y-5">
-                {sessions.map((session) => (
-                  <div key={session.name}>
-                    <div className="mb-2 flex items-center justify-between text-sm">
+              <div className="space-y-4">
+                {dashboard.recent_activity.recent_students.length === 0 ? (
+                  <p className="text-xs text-muted-foreground">
+                    لا يوجد طلاب مضافون مؤخراً.
+                  </p>
+                ) : (
+                  dashboard.recent_activity.recent_students.map((student) => (
+                    <div
+                      key={student.id}
+                      className="flex items-center justify-between text-sm"
+                    >
                       <div>
-                        <p className="font-semibold">{session.name}</p>
+                        <p className="font-semibold">{student.full_name}</p>
                         <p className="mt-1 text-[11px] text-muted-foreground">
-                          {session.teacher} · {session.time}
+                          {new Date(student.created_at).toLocaleDateString("ar")}
                         </p>
                       </div>
-                      <span className="font-bold text-primary">
-                        {session.progress}
+                      <span className="rounded-full bg-primary/10 px-2.5 py-1 text-[11px] font-bold text-primary">
+                        {student.quran_path}
                       </span>
                     </div>
-                    <div className="h-2 overflow-hidden rounded-full bg-muted">
-                      <div
-                        className={`h-full rounded-full ${session.color}`}
-                        style={{ width: session.progress }}
-                      />
-                    </div>
-                  </div>
-                ))}
+                  ))
+                )}
               </div>
             </div>
           </section>
@@ -223,12 +196,18 @@ export default function AcademyDashboard() {
               <div className="flex flex-col justify-between gap-5 sm:flex-row sm:items-center">
                 <div>
                   <p className="mb-2 text-sm text-primary-foreground/70">
-                    تذكير اليوم
+                    الفصل الدراسي الحالي
                   </p>
-                  <h3 className="text-xl font-bold">اجتماع المعلمين الشهري</h3>
-                  <p className="mt-2 text-sm text-primary-foreground/75">
-                    قاعة الاجتماعات الرئيسية · ٠٨:٠٠ مساءً
-                  </p>
+                  <h3 className="text-xl font-bold">
+                    {dashboard.academic_terms_summary.current_term?.name ??
+                      "لا يوجد فصل نشط"}
+                  </h3>
+                  {dashboard.academic_terms_summary.current_term ? (
+                    <p className="mt-2 text-sm text-primary-foreground/75">
+                      {dashboard.academic_terms_summary.current_term.start_date} —{" "}
+                      {dashboard.academic_terms_summary.current_term.end_date}
+                    </p>
+                  ) : null}
                 </div>
                 <button className="flex w-fit items-center gap-2 rounded-xl bg-accent px-4 py-2.5 text-sm font-bold text-primary hover:brightness-105">
                   <CalendarDays className="size-4" />
@@ -238,21 +217,15 @@ export default function AcademyDashboard() {
             </div>
             <div className="rounded-2xl border border-border bg-card p-6 shadow-sm">
               <p className="text-sm font-semibold text-muted-foreground">
-                رسائل معلقة
+                إجمالي أولياء الأمور
               </p>
               <p className="mt-2 text-3xl font-bold text-primary">
-                {/* {notice ? "4" : "3"} */}
+                {dashboard.parents_summary.total}
               </p>
               <p className="mt-3 text-xs text-muted-foreground">
-                طلبات تحتاج إلى مراجعتك
+                ولي أمر مسجل في الأكاديمية
               </p>
-              <button
-                // onClick={() => setNotice(true)}
-                className="mt-4 text-xs font-bold text-primary hover:underline"
-              >
-                مراجعة الطلبات ←
-              </button>
-            </div>{" "}
+            </div>
           </section>
         </>
       ) : (
@@ -266,7 +239,7 @@ export default function AcademyDashboard() {
             </h3>
             <p className="mt-2 max-w-md text-sm leading-6 text-muted-foreground">
               هذه شاشة عرض تجريبية لقسم {activeLabel}. يمكنك التنقل بين الأقسام
-              من القائمة الجانبية وتغيير الدور لرؤية الصلاحيات المختلفة.
+              من القائمة الجانبية.
             </p>
             <button
               onClick={() => setActive("dashboard")}

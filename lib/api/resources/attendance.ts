@@ -1,0 +1,136 @@
+"use server";
+
+import { apiFetch, apiFetchPaginated, buildQuery, performAction } from "../http";
+import type { ActionResponse, PaginatedResult } from "../types";
+
+export type AttendanceType = "educational" | "quranic" | "sports" | "general";
+export type AttendanceStatus = "present" | "absent" | "late" | "excused";
+
+export interface AttendanceResource {
+  id: number;
+  academic_term_id: number;
+  academic_term?: { id: number; name: string; code: string };
+  student_id: number;
+  student?: { id: number; full_name: string; gender: string; quran_path: string };
+  group_id: number | null;
+  group?: { id: number; name: string };
+  quran_circle_id: number | null;
+  quran_circle?: { id: number; name: string };
+  type: AttendanceType;
+  date: string;
+  status: AttendanceStatus;
+  notes: string | null;
+  recorded_by: number | null;
+  recorder?: { id: number; name: string };
+  created_at: string | null;
+  updated_at: string | null;
+}
+
+export interface AttendanceFilters {
+  academic_term_id?: number;
+  student_id?: number;
+  group_id?: number;
+  quran_circle_id?: number;
+  type?: AttendanceType;
+  status?: AttendanceStatus;
+  date?: string;
+  start_date?: string;
+  end_date?: string;
+  per_page?: number;
+  page?: number;
+}
+
+export interface AttendanceSummaryFilters {
+  academic_term_id?: number;
+  group_id?: number;
+  quran_circle_id?: number;
+  student_id?: number;
+  type?: AttendanceType;
+  date?: string;
+  start_date?: string;
+  end_date?: string;
+}
+
+export interface AttendanceSummary {
+  totalRecords: number;
+  presentCount: number;
+  absentCount: number;
+  lateCount: number;
+  excusedCount: number;
+  attendanceRatePct: number;
+}
+
+export interface StoreAttendanceRequest {
+  academic_term_id: number;
+  date: string;
+  type: AttendanceType;
+  group_id?: number | null;
+  quran_circle_id?: number | null;
+  attendances: {
+    student_id: number;
+    status: AttendanceStatus;
+    notes?: string | null;
+  }[];
+}
+
+export interface UpdateAttendanceRequest {
+  status?: AttendanceStatus;
+  type?: AttendanceType;
+  notes?: string | null;
+}
+
+export async function listAttendance(
+  filters?: AttendanceFilters,
+): Promise<PaginatedResult<AttendanceResource>> {
+  return apiFetchPaginated<AttendanceResource>(`/attendance${buildQuery(filters)}`);
+}
+
+export async function getAttendance(id: number): Promise<AttendanceResource> {
+  return apiFetch<AttendanceResource>(`/attendance/${id}`);
+}
+
+/** Bulk-records attendance for a group/circle session in one call. */
+export async function recordAttendance(
+  input: StoreAttendanceRequest,
+): Promise<ActionResponse<AttendanceResource[]>> {
+  return performAction<AttendanceResource[]>("/attendance", {
+    method: "POST",
+    body: JSON.stringify(input),
+  });
+}
+
+export async function updateAttendance(
+  id: number,
+  input: UpdateAttendanceRequest,
+): Promise<ActionResponse<AttendanceResource>> {
+  return performAction<AttendanceResource>(`/attendance/${id}`, {
+    method: "PUT",
+    body: JSON.stringify(input),
+  });
+}
+
+export async function deleteAttendance(id: number): Promise<ActionResponse> {
+  return performAction(`/attendance/${id}`, { method: "DELETE" });
+}
+
+export async function getAttendanceSummary(
+  filters?: AttendanceSummaryFilters,
+): Promise<AttendanceSummary> {
+  const raw = await apiFetch<{
+    total_records: string | number;
+    present_count: string | number;
+    absent_count: string | number;
+    late_count: string | number;
+    excused_count: string | number;
+    attendance_rate_pct: number;
+  }>(`/attendance/summary${buildQuery(filters)}`);
+
+  return {
+    totalRecords: Number(raw.total_records),
+    presentCount: Number(raw.present_count),
+    absentCount: Number(raw.absent_count),
+    lateCount: Number(raw.late_count),
+    excusedCount: Number(raw.excused_count),
+    attendanceRatePct: raw.attendance_rate_pct,
+  };
+}

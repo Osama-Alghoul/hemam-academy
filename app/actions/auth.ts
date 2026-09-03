@@ -7,6 +7,7 @@ import {
   type LoginResponse,
   type UserResource,
 } from "@/lib/auth";
+import { performAction } from "@/lib/api/http";
 
 export interface ActionResponse {
   success: boolean;
@@ -105,4 +106,88 @@ export async function getCurrentUser(): Promise<UserResource | null> {
   } catch {
     return null;
   }
+}
+
+export interface RegisterInput {
+  name: string;
+  email: string;
+  phone?: string | null;
+  password: string;
+  password_confirmation: string;
+}
+
+/** Registers a new account and, like loginAction, logs the user straight in. */
+export async function registerAction(
+  input: RegisterInput,
+): Promise<ActionResponse> {
+  try {
+    const res = await fetch(`${getApiBaseUrl()}/auth/register`, {
+      method: "POST",
+      headers: { Accept: "application/json", "Content-Type": "application/json" },
+      body: JSON.stringify(input),
+      cache: "no-store",
+    });
+
+    const data: LoginResponse = await res.json();
+
+    if (!res.ok || !data.success || !data.data?.access_token) {
+      return {
+        success: false,
+        message: data.message || "فشل إنشاء الحساب. يرجى التحقق من بياناتك.",
+        errors: data.errors,
+      };
+    }
+
+    const cookieStore = await cookies();
+    cookieStore.set("auth_token", data.data.access_token, {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === "production",
+      sameSite: "lax",
+      path: "/",
+      maxAge: 60 * 60 * 24 * 7,
+    });
+    cookieStore.set("user_data", JSON.stringify(data.data.user), {
+      httpOnly: false,
+      secure: process.env.NODE_ENV === "production",
+      sameSite: "lax",
+      path: "/",
+      maxAge: 60 * 60 * 24 * 7,
+    });
+
+    return { success: true, message: data.message, user: data.data.user };
+  } catch (err: unknown) {
+    console.error("Register action error:", err);
+    return {
+      success: false,
+      message: "حدث خطأ أثناء الاتصال بالخادم. يرجى المحاولة مرة أخرى.",
+    };
+  }
+}
+
+export async function forgotPasswordAction(email: string) {
+  return performAction("/auth/forgot-password", {
+    method: "POST",
+    body: JSON.stringify({ email }),
+  });
+}
+
+export async function verifyResetCodeAction(email: string, token: string) {
+  return performAction("/auth/verify-reset-code", {
+    method: "POST",
+    body: JSON.stringify({ email, token }),
+  });
+}
+
+export interface ResetPasswordInput {
+  email: string;
+  token: string;
+  password: string;
+  password_confirmation: string;
+}
+
+export async function resetPasswordAction(input: ResetPasswordInput) {
+  return performAction("/auth/reset-password", {
+    method: "POST",
+    body: JSON.stringify(input),
+  });
 }
