@@ -13,6 +13,8 @@ import { navLinks } from "./layout/navLinks";
 const sectionRoutes: Partial<Record<PermissionKey, string>> = {
   users: "/users",
   students: "/students",
+  settings: "/settings",
+  attendance: "/attendance",
 };
 
 export const AcademyAside = ({

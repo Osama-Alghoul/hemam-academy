@@ -1,0 +1,371 @@
+"use client";
+
+import { useEffect, useState, useTransition } from "react";
+import { Loader2, Users } from "lucide-react";
+import {
+  recordAttendance,
+  type AttendanceStatus,
+  type AttendanceType,
+} from "@/lib/api/resources/attendance";
+import { listGroups, type GroupResource } from "@/lib/api/resources/groups";
+import { getQuranCircleStudents, listQuranCircles, type QuranCircleResource } from "@/lib/api/resources/quran-circles";
+import { getGroupStudents } from "@/lib/api/resources/groups";
+import { listStudents, type StudentResource } from "@/lib/api/resources/students";
+import { listTerms, type AcademicTermResource } from "@/lib/api/resources/terms";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Checkbox } from "@/components/ui/checkbox";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  Dialog,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+} from "@/components/ui/dialog";
+import { Field, FieldLabel } from "@/components/ui/field";
+import { toast } from "@/components/ui/toast";
+
+const typeLabels: Record<AttendanceType, string> = {
+  educational: "تعليمي (مجموعة)",
+  quranic: "قرآني (حلقة)",
+  sports: "رياضي",
+  general: "عام",
+};
+
+const statusLabels: Record<AttendanceStatus, string> = {
+  present: "حاضر",
+  absent: "غائب",
+  late: "متأخر",
+  excused: "معذور",
+};
+
+interface RosterRow {
+  student_id: number;
+  full_name: string;
+  status: AttendanceStatus;
+  notes: string;
+}
+
+export interface RecordAttendanceDialogProps {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  onSuccess: () => void;
+}
+
+function todayIso(): string {
+  return new Date().toISOString().slice(0, 10);
+}
+
+export function RecordAttendanceDialog({
+  open,
+  onOpenChange,
+  onSuccess,
+}: RecordAttendanceDialogProps) {
+  const [isPending, startTransition] = useTransition();
+
+  const [terms, setTerms] = useState<AcademicTermResource[]>([]);
+  const [groups, setGroups] = useState<GroupResource[]>([]);
+  const [circles, setCircles] = useState<QuranCircleResource[]>([]);
+  const [allStudents, setAllStudents] = useState<StudentResource[]>([]);
+
+  const [termId, setTermId] = useState("");
+  const [type, setType] = useState<AttendanceType>("educational");
+  const [date, setDate] = useState(todayIso());
+  const [groupId, setGroupId] = useState("");
+  const [circleId, setCircleId] = useState("");
+  const [manualStudentIds, setManualStudentIds] = useState<number[]>([]);
+
+  const [roster, setRoster] = useState<RosterRow[]>([]);
+  const [loadingRoster, setLoadingRoster] = useState(false);
+
+  useEffect(() => {
+    if (!open) return;
+    listTerms({ per_page: 50 }).then((r) => {
+      setTerms(r.items);
+      const current = r.items.find((t) => t.is_current);
+      if (current) setTermId(String(current.id));
+    });
+    listGroups({ per_page: 100 }).then((r) => setGroups(r.items));
+    listQuranCircles({ per_page: 100 }).then((r) => setCircles(r.items));
+    listStudents({ per_page: 100 }).then((r) => setAllStudents(r.items));
+  }, [open]);
+
+  // Reset target selection + roster when switching type
+  useEffect(() => {
+    setGroupId("");
+    setCircleId("");
+    setManualStudentIds([]);
+    setRoster([]);
+  }, [type]);
+
+  useEffect(() => {
+    if (type === "educational" && groupId) {
+      setLoadingRoster(true);
+      getGroupStudents(Number(groupId))
+        .then((students) => {
+          setRoster(
+            students.map((s) => ({ student_id: s.id, full_name: s.full_name, status: "present", notes: "" })),
+          );
+        })
+        .catch(() => setRoster([]))
+        .finally(() => setLoadingRoster(false));
+    }
+  }, [type, groupId]);
+
+  useEffect(() => {
+    if (type === "quranic" && circleId) {
+      setLoadingRoster(true);
+      getQuranCircleStudents(Number(circleId), 100)
+        .then((result) => {
+          setRoster(
+            result.items.map((s) => ({
+              student_id: s.id,
+              full_name: s.full_name,
+              status: "present",
+              notes: "",
+            })),
+          );
+        })
+        .catch(() => setRoster([]))
+        .finally(() => setLoadingRoster(false));
+    }
+  }, [type, circleId]);
+
+  useEffect(() => {
+    if (type === "sports" || type === "general") {
+      setRoster((prev) => {
+        const byId = new Map(prev.map((r) => [r.student_id, r]));
+        return manualStudentIds.map(
+          (id) =>
+            byId.get(id) ?? {
+              student_id: id,
+              full_name: allStudents.find((s) => s.id === id)?.full_name ?? `#${id}`,
+              status: "present",
+              notes: "",
+            },
+        );
+      });
+    }
+  }, [type, manualStudentIds, allStudents]);
+
+  function updateRosterRow(studentId: number, patch: Partial<RosterRow>) {
+    setRoster((prev) => prev.map((r) => (r.student_id === studentId ? { ...r, ...patch } : r)));
+  }
+
+  function handleSubmit() {
+    if (!termId) {
+      toast.add({ title: "اختر الفصل الدراسي", type: "error" });
+      return;
+    }
+    if (type === "educational" && !groupId) {
+      toast.add({ title: "اختر المجموعة", type: "error" });
+      return;
+    }
+    if (type === "quranic" && !circleId) {
+      toast.add({ title: "اختر الحلقة", type: "error" });
+      return;
+    }
+    if (roster.length === 0) {
+      toast.add({ title: "لا يوجد طلاب لتسجيل حضورهم", type: "error" });
+      return;
+    }
+
+    startTransition(async () => {
+      const result = await recordAttendance({
+        academic_term_id: Number(termId),
+        date,
+        type,
+        group_id: type === "educational" ? Number(groupId) : null,
+        quran_circle_id: type === "quranic" ? Number(circleId) : null,
+        attendances: roster.map((r) => ({
+          student_id: r.student_id,
+          status: r.status,
+          notes: r.notes || undefined,
+        })),
+      });
+
+      if (!result.success) {
+        toast.add({ title: "تعذر تسجيل الحضور", description: result.message, type: "error" });
+        return;
+      }
+
+      toast.add({ title: "تم تسجيل الحضور", description: result.message, type: "success" });
+      onOpenChange(false);
+      onSuccess();
+    });
+  }
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-lg">
+        <DialogHeader>
+          <DialogTitle>تسجيل حضور</DialogTitle>
+          <DialogDescription>
+            اختر الفصل والنوع والتاريخ، ثم سجّل حالة كل طالب في القائمة.
+          </DialogDescription>
+        </DialogHeader>
+
+        <div className="space-y-4">
+          <div className="grid grid-cols-2 gap-3">
+            <Field>
+              <FieldLabel>الفصل الدراسي</FieldLabel>
+              <Select value={termId} onValueChange={(v) => setTermId(v ?? "")}>
+                <SelectTrigger className="w-full">
+                  <SelectValue placeholder="اختر الفصل" />
+                </SelectTrigger>
+                <SelectContent>
+                  {terms.map((t) => (
+                    <SelectItem key={t.id} value={String(t.id)}>
+                      {t.name}
+                      {t.is_current ? " (الحالي)" : ""}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </Field>
+            <Field>
+              <FieldLabel>التاريخ</FieldLabel>
+              <Input type="date" value={date} onChange={(e) => setDate(e.target.value)} />
+            </Field>
+          </div>
+
+          <Field>
+            <FieldLabel>النوع</FieldLabel>
+            <Select value={type} onValueChange={(v) => setType(v as AttendanceType)}>
+              <SelectTrigger className="w-full">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {Object.entries(typeLabels).map(([value, label]) => (
+                  <SelectItem key={value} value={value}>
+                    {label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </Field>
+
+          {type === "educational" ? (
+            <Field>
+              <FieldLabel>المجموعة</FieldLabel>
+              <Select value={groupId} onValueChange={(v) => setGroupId(v ?? "")}>
+                <SelectTrigger className="w-full">
+                  <SelectValue placeholder="اختر المجموعة" />
+                </SelectTrigger>
+                <SelectContent>
+                  {groups.map((g) => (
+                    <SelectItem key={g.id} value={String(g.id)}>
+                      {g.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </Field>
+          ) : type === "quranic" ? (
+            <Field>
+              <FieldLabel>الحلقة القرآنية</FieldLabel>
+              <Select value={circleId} onValueChange={(v) => setCircleId(v ?? "")}>
+                <SelectTrigger className="w-full">
+                  <SelectValue placeholder="اختر الحلقة" />
+                </SelectTrigger>
+                <SelectContent>
+                  {circles.map((c) => (
+                    <SelectItem key={c.id} value={String(c.id)}>
+                      {c.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </Field>
+          ) : (
+            <Field>
+              <FieldLabel>الطلاب</FieldLabel>
+              <div className="grid max-h-40 grid-cols-1 gap-1.5 overflow-y-auto rounded-lg border border-border p-3 sm:grid-cols-2">
+                {allStudents.map((s) => (
+                  <label key={s.id} className="flex items-center gap-2 text-sm">
+                    <Checkbox
+                      checked={manualStudentIds.includes(s.id)}
+                      onCheckedChange={(checked) => {
+                        setManualStudentIds((prev) =>
+                          checked ? [...prev, s.id] : prev.filter((id) => id !== s.id),
+                        );
+                      }}
+                    />
+                    {s.full_name}
+                  </label>
+                ))}
+              </div>
+            </Field>
+          )}
+
+          <div>
+            <p className="mb-2 text-sm font-semibold text-foreground">قائمة الحضور</p>
+            {loadingRoster ? (
+              <p className="py-4 text-center text-sm text-muted-foreground">جاري تحميل الطلاب...</p>
+            ) : roster.length === 0 ? (
+              <div className="flex flex-col items-center gap-2 rounded-lg border border-dashed border-border py-8 text-sm text-muted-foreground">
+                <Users className="size-6" />
+                لا يوجد طلاب بعد — اختر المجموعة/الحلقة أو الطلاب أعلاه.
+              </div>
+            ) : (
+              <div className="space-y-2 rounded-lg border border-border p-3">
+                {roster.map((row) => (
+                  <div key={row.student_id} className="flex items-center gap-2">
+                    <p className="flex-1 truncate text-sm">{row.full_name}</p>
+                    <Select
+                      value={row.status}
+                      onValueChange={(v) =>
+                        updateRosterRow(row.student_id, { status: v as AttendanceStatus })
+                      }
+                    >
+                      <SelectTrigger className="w-28" size="sm">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {Object.entries(statusLabels).map(([value, label]) => (
+                          <SelectItem key={value} value={value}>
+                            {label}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    <Input
+                      placeholder="ملاحظات"
+                      value={row.notes}
+                      onChange={(e) => updateRosterRow(row.student_id, { notes: e.target.value })}
+                      className="w-32"
+                    />
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+
+        <DialogFooter className="mt-2">
+          <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
+            إلغاء
+          </Button>
+          <Button type="button" disabled={isPending} onClick={handleSubmit}>
+            {isPending ? (
+              <>
+                <Loader2 className="size-4 animate-spin" />
+                جاري الحفظ...
+              </>
+            ) : (
+              "تسجيل الحضور"
+            )}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
