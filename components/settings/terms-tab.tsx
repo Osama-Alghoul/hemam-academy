@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import {
   AlertCircle,
   CalendarDays,
@@ -61,7 +62,7 @@ import { TermFormDialog } from "./term-form-dialog";
 
 const PER_PAGE = 10;
 
-const statusLabels: Record<string, string> = {
+export const statusLabels: Record<string, string> = {
   draft: "مسودة",
   active: "نشط",
   completed: "منتهي",
@@ -69,7 +70,25 @@ const statusLabels: Record<string, string> = {
 
 type DialogState = { mode: "create" | "edit"; term?: AcademicTermResource } | null;
 
-export function TermsTab() {
+export interface TermsTabProps {
+  /** terms.create */
+  canCreate?: boolean;
+  /** terms.edit */
+  canEdit?: boolean;
+  /** terms.delete */
+  canDelete?: boolean;
+  /** terms.set_current */
+  canSetCurrent?: boolean;
+}
+
+export function TermsTab({
+  canCreate = false,
+  canEdit = false,
+  canDelete = false,
+  canSetCurrent = false,
+}: TermsTabProps = {}) {
+  const router = useRouter();
+  const hasRowActions = canEdit || canDelete || canSetCurrent;
   const [terms, setTerms] = useState<AcademicTermResource[]>([]);
   const [meta, setMeta] = useState<PaginationMeta | null>(null);
   const [loading, setLoading] = useState(true);
@@ -153,10 +172,12 @@ export function TermsTab() {
             ))}
           </SelectContent>
         </Select>
-        <Button onClick={() => setDialogState({ mode: "create" })}>
-          <Plus className="size-4" />
-          إضافة فصل دراسي
-        </Button>
+        {canCreate ? (
+          <Button onClick={() => setDialogState({ mode: "create" })}>
+            <Plus className="size-4" />
+            إضافة فصل دراسي
+          </Button>
+        ) : null}
       </div>
 
       <div className="overflow-hidden rounded-2xl border border-border bg-card shadow-sm">
@@ -168,14 +189,14 @@ export function TermsTab() {
               <TableHead>البداية — النهاية</TableHead>
               <TableHead>عدد الجلسات</TableHead>
               <TableHead>الحالة</TableHead>
-              <TableHead className="text-left">الإجراءات</TableHead>
+              {hasRowActions ? <TableHead className="text-left">الإجراءات</TableHead> : null}
             </TableRow>
           </TableHeader>
           <TableBody>
             {loading ? (
               Array.from({ length: 4 }).map((_, i) => (
                 <TableRow key={i}>
-                  {Array.from({ length: 6 }).map((__, j) => (
+                  {Array.from({ length: hasRowActions ? 6 : 5 }).map((__, j) => (
                     <TableCell key={j}>
                       <Skeleton className="h-4 w-full max-w-28" />
                     </TableCell>
@@ -184,7 +205,7 @@ export function TermsTab() {
               ))
             ) : error ? (
               <TableRow>
-                <TableCell colSpan={6} className="py-10 text-center">
+                <TableCell colSpan={hasRowActions ? 6 : 5} className="py-10 text-center">
                   <div className="flex flex-col items-center gap-3 text-sm text-muted-foreground">
                     <AlertCircle className="size-6 text-destructive" />
                     {error}
@@ -196,7 +217,7 @@ export function TermsTab() {
               </TableRow>
             ) : terms.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={6} className="py-10 text-center">
+                <TableCell colSpan={hasRowActions ? 6 : 5} className="py-10 text-center">
                   <div className="flex flex-col items-center gap-2 text-sm text-muted-foreground">
                     <CalendarDays className="size-6" />
                     لا يوجد فصول دراسية مطابقة.
@@ -205,7 +226,11 @@ export function TermsTab() {
               </TableRow>
             ) : (
               terms.map((term) => (
-                <TableRow key={term.id}>
+                <TableRow
+                  key={term.id}
+                  className="cursor-pointer hover:bg-muted/50"
+                  onClick={() => router.push(`/terms/${term.id}`)}
+                >
                   <TableCell className="whitespace-normal">
                     <div className="flex items-center gap-1.5">
                       <p className="font-semibold text-foreground">{term.name}</p>
@@ -224,40 +249,48 @@ export function TermsTab() {
                       {statusLabels[term.status] ?? term.status}
                     </Badge>
                   </TableCell>
-                  <TableCell className="text-left">
-                    <DropdownMenu>
-                      <DropdownMenuTrigger render={<Button variant="ghost" size="icon-sm" />}>
-                        <MoreVertical className="size-4" />
-                      </DropdownMenuTrigger>
-                      <DropdownMenuContent align="end">
-                        <DropdownMenuItem onClick={() => setDialogState({ mode: "edit", term })}>
-                          <Pencil className="size-4" />
-                          تعديل
-                        </DropdownMenuItem>
-                        {!term.is_current ? (
-                          <DropdownMenuItem
-                            disabled={pendingActionId === term.id}
-                            onClick={() => handleSetCurrent(term)}
-                          >
-                            {pendingActionId === term.id ? (
-                              <Loader2 className="size-4 animate-spin" />
-                            ) : (
-                              <Star className="size-4" />
-                            )}
-                            تعيين كفصل حالي
-                          </DropdownMenuItem>
-                        ) : null}
-                        <DropdownMenuSeparator />
-                        <DropdownMenuItem
-                          variant="destructive"
-                          onClick={() => setDeleteTarget(term)}
-                        >
-                          <Trash2 className="size-4" />
-                          حذف
-                        </DropdownMenuItem>
-                      </DropdownMenuContent>
-                    </DropdownMenu>
-                  </TableCell>
+                  {hasRowActions ? (
+                    <TableCell className="text-left" onClick={(e) => e.stopPropagation()}>
+                      <DropdownMenu>
+                        <DropdownMenuTrigger render={<Button variant="ghost" size="icon-sm" />}>
+                          <MoreVertical className="size-4" />
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end">
+                          {canEdit ? (
+                            <DropdownMenuItem onClick={() => setDialogState({ mode: "edit", term })}>
+                              <Pencil className="size-4" />
+                              تعديل
+                            </DropdownMenuItem>
+                          ) : null}
+                          {canSetCurrent && !term.is_current ? (
+                            <DropdownMenuItem
+                              disabled={pendingActionId === term.id}
+                              onClick={() => handleSetCurrent(term)}
+                            >
+                              {pendingActionId === term.id ? (
+                                <Loader2 className="size-4 animate-spin" />
+                              ) : (
+                                <Star className="size-4" />
+                              )}
+                              تعيين كفصل حالي
+                            </DropdownMenuItem>
+                          ) : null}
+                          {canDelete ? (
+                            <>
+                              <DropdownMenuSeparator />
+                              <DropdownMenuItem
+                                variant="destructive"
+                                onClick={() => setDeleteTarget(term)}
+                              >
+                                <Trash2 className="size-4" />
+                                حذف
+                              </DropdownMenuItem>
+                            </>
+                          ) : null}
+                        </DropdownMenuContent>
+                      </DropdownMenu>
+                    </TableCell>
+                  ) : null}
                 </TableRow>
               ))
             )}

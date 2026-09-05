@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import {
   AlertCircle,
   ChevronLeft,
@@ -62,14 +63,14 @@ import { EditAttendanceDialog } from "./edit-attendance-dialog";
 
 const PER_PAGE = 10;
 
-const typeLabels: Record<string, string> = {
+export const typeLabels: Record<string, string> = {
   educational: "تعليمي",
   quranic: "قرآني",
   sports: "رياضي",
   general: "عام",
 };
 
-const statusLabels: Record<string, string> = {
+export const statusLabels: Record<string, string> = {
   present: "حاضر",
   absent: "غائب",
   late: "متأخر",
@@ -77,6 +78,7 @@ const statusLabels: Record<string, string> = {
 };
 
 export function AttendanceTab() {
+  const router = useRouter();
   const [records, setRecords] = useState<AttendanceResource[]>([]);
   const [meta, setMeta] = useState<PaginationMeta | null>(null);
   const [terms, setTerms] = useState<AcademicTermResource[]>([]);
@@ -249,7 +251,11 @@ export function AttendanceTab() {
               </TableRow>
             ) : (
               records.map((record) => (
-                <TableRow key={record.id}>
+                <TableRow
+                  key={record.id}
+                  className="cursor-pointer hover:bg-muted/50"
+                  onClick={() => router.push(`/attendance/${record.id}`)}
+                >
                   <TableCell className="font-semibold text-foreground">
                     {record.student?.full_name ?? `#${record.student_id}`}
                   </TableCell>
@@ -261,7 +267,7 @@ export function AttendanceTab() {
                       {statusLabels[record.status] ?? record.status}
                     </Badge>
                   </TableCell>
-                  <TableCell className="text-left">
+                  <TableCell className="text-left" onClick={(e) => e.stopPropagation()}>
                     <DropdownMenu>
                       <DropdownMenuTrigger render={<Button variant="ghost" size="icon-sm" />}>
                         <MoreVertical className="size-4" />

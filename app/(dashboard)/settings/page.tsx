@@ -17,7 +17,7 @@ export default async function SettingsPage() {
           الإعدادات
         </h2>
         <p className="mt-2 text-sm text-muted-foreground">
-          إدارة الفصول الدراسية والأدوار والصلاحيات.
+          إدارة الأدوار والصلاحيات.
         </p>
       </section>
       <SettingsManagement />

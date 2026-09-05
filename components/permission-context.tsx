@@ -12,6 +12,7 @@ type PermissionKey =
   | "quran"
   | "workshops"
   | "reports"
+  | "terms"
   | "users"
   | "settings";
 

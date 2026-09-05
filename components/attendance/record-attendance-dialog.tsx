@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useTransition } from "react";
+import { useEffect, useMemo, useState, useTransition } from "react";
 import { Loader2, Users } from "lucide-react";
 import {
   recordAttendance,
@@ -86,6 +86,10 @@ export function RecordAttendanceDialog({
   const [roster, setRoster] = useState<RosterRow[]>([]);
   const [loadingRoster, setLoadingRoster] = useState(false);
 
+  // student_id -> group name, used to bucket the sports/general picker below
+  // so it reads as "students by group" instead of one long alphabetic list.
+  const [studentGroupNames, setStudentGroupNames] = useState<Map<number, string>>(new Map());
+
   useEffect(() => {
     if (!open) return;
     listTerms({ per_page: 50 }).then((r) => {
@@ -97,6 +101,30 @@ export function RecordAttendanceDialog({
     listQuranCircles({ per_page: 100 }).then((r) => setCircles(r.items));
     listStudents({ per_page: 100 }).then((r) => setAllStudents(r.items));
   }, [open]);
+
+  useEffect(() => {
+    if (!open || groups.length === 0) return;
+    Promise.all(
+      groups.map((g) =>
+        getGroupStudents(g.id)
+          .then((students) => students.map((s) => [s.id, g.name] as const))
+          .catch(() => []),
+      ),
+    ).then((perGroup) => setStudentGroupNames(new Map(perGroup.flat())));
+  }, [open, groups]);
+
+  const groupedStudents = useMemo(() => {
+    const buckets = new Map<string, StudentResource[]>();
+    for (const student of allStudents) {
+      const groupName = studentGroupNames.get(student.id) ?? "بدون مجموعة";
+      const bucket = buckets.get(groupName);
+      if (bucket) bucket.push(student);
+      else buckets.set(groupName, [student]);
+    }
+    return [...buckets.entries()].sort(([a], [b]) =>
+      a === "بدون مجموعة" ? 1 : b === "بدون مجموعة" ? -1 : a.localeCompare(b, "ar"),
+    );
+  }, [allStudents, studentGroupNames]);
 
   // Reset target selection + roster when switching type
   useEffect(() => {
@@ -287,20 +315,29 @@ export function RecordAttendanceDialog({
             </Field>
           ) : (
             <Field>
-              <FieldLabel>الطلاب</FieldLabel>
-              <div className="grid max-h-40 grid-cols-1 gap-1.5 overflow-y-auto rounded-lg border border-border p-3 sm:grid-cols-2">
-                {allStudents.map((s) => (
-                  <label key={s.id} className="flex items-center gap-2 text-sm">
-                    <Checkbox
-                      checked={manualStudentIds.includes(s.id)}
-                      onCheckedChange={(checked) => {
-                        setManualStudentIds((prev) =>
-                          checked ? [...prev, s.id] : prev.filter((id) => id !== s.id),
-                        );
-                      }}
-                    />
-                    {s.full_name}
-                  </label>
+              <FieldLabel>الطلاب (مرتّبون حسب المجموعة)</FieldLabel>
+              <div className="max-h-56 space-y-3 overflow-y-auto rounded-lg border border-border p-3">
+                {groupedStudents.map(([groupName, students]) => (
+                  <div key={groupName}>
+                    <p className="mb-1.5 text-xs font-semibold text-muted-foreground">
+                      {groupName}
+                    </p>
+                    <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
+                      {students.map((s) => (
+                        <label key={s.id} className="flex items-center gap-2 text-sm">
+                          <Checkbox
+                            checked={manualStudentIds.includes(s.id)}
+                            onCheckedChange={(checked) => {
+                              setManualStudentIds((prev) =>
+                                checked ? [...prev, s.id] : prev.filter((id) => id !== s.id),
+                              );
+                            }}
+                          />
+                          {s.full_name}
+                        </label>
+                      ))}
+                    </div>
+                  </div>
                 ))}
               </div>
             </Field>

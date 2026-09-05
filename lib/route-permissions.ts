@@ -49,8 +49,14 @@ export const routeGuards: Record<string, (user: PermissionUser) => boolean> = {
   // granted to every single role) matches this page's real audience: whoever
   // manages the enrollments it lists.
   reports: (user) => has(user, "enrollments.view"),
+  // Broader audience than /settings — educational_supervisor and
+  // quran_supervisor hold terms.view (read the term list) without
+  // roles.view, so they get this dedicated page instead of full Settings.
+  terms: (user) => has(user, "terms.view"),
   users: canManageUsers,
-  settings: (user) => hasAny(user, ["terms.view", "roles.view"]),
+  // Settings is Roles & Permissions management only now — terms.view holders
+  // without roles.view get /terms instead (see above).
+  settings: (user) => has(user, "roles.view"),
 };
 
 // Dynamic routes that don't fit the first-segment lookup above.
@@ -63,6 +69,13 @@ const dynamicGuards: Array<{
     // Full student detail page merges the student record with its linked
     // login account (StudentResource.user), so it needs both permissions.
     guard: (user) => has(user, "students.view") && has(user, "users.view"),
+  },
+  {
+    test: (pathname) => /^\/attendance\/\d+$/.test(pathname),
+    // GET /attendance/{id} is gated on attendance.view (not .record) —
+    // broader than the list page's guard (also grants parent), but every
+    // attendance.record holder already has attendance.view too.
+    guard: (user) => has(user, "attendance.view"),
   },
 ];
 

@@ -1,6 +1,7 @@
 import {
   BookOpen,
   CalendarDays,
+  CalendarRange,
   ClipboardCheck,
   FileBarChart,
   GraduationCap,
@@ -23,6 +24,7 @@ export const navLinks: {
   { key: "quran", label: "الحلقات القرآنية", icon: BookOpen },
   { key: "workshops", label: "الدورات والورش", icon: CalendarDays },
   { key: "reports", label: "التقارير", icon: FileBarChart },
+  { key: "terms", label: "الفصول الدراسية", icon: CalendarRange },
   { key: "users", label: "المستخدمون والصلاحيات", icon: Users },
   { key: "settings", label: "الإعدادات", icon: Settings },
 ];
