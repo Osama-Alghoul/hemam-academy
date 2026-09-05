@@ -1,8 +1,18 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
+import { getRouteGuard, type PermissionUser } from "@/lib/route-permissions";
 
 // List of public route paths that do not require authentication
 const PUBLIC_PATHS = ["/login"];
+
+function parseUserCookie(raw: string | undefined): PermissionUser | null {
+  if (!raw) return null;
+  try {
+    return JSON.parse(raw) as PermissionUser;
+  } catch {
+    return null;
+  }
+}
 
 export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
@@ -29,6 +39,20 @@ export function proxy(request: NextRequest) {
       loginUrl.searchParams.set("from", pathname);
     }
     return NextResponse.redirect(loginUrl);
+  }
+
+  // Beyond "is there a token", check the route actually matches what the
+  // BE's live permission matrix grants this user (see
+  // lib/route-permissions.ts — the same guards each page.tsx and the nav
+  // re-check server/client-side, kept in one place here).
+  if (!isPublicPath) {
+    const guard = getRouteGuard(pathname);
+    if (guard) {
+      const user = parseUserCookie(request.cookies.get("user_data")?.value);
+      if (!user || !guard(user)) {
+        return NextResponse.redirect(new URL("/", request.url));
+      }
+    }
   }
 
   return NextResponse.next();

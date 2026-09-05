@@ -1,10 +1,11 @@
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/app/actions/auth";
+import { getRouteGuard } from "@/lib/route-permissions";
 import { QuranManagement } from "@/components/quran/quran-management";
 
 export default async function QuranPage() {
   const user = await getCurrentUser();
-  if (!user?.permissions?.includes("courses.manage")) {
+  if (!user || !getRouteGuard("/quran")!(user)) {
     redirect("/");
   }
 

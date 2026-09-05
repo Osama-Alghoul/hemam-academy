@@ -5,6 +5,8 @@ import { apiFetch, apiFetchPaginated, buildQuery, performAction } from "../http"
 import type { ActionResponse, PaginatedResult } from "../types";
 import type { ParentResource } from "./parents";
 import type { QuranCircleResource } from "./quran-circles";
+import type { BehaviorIncidentResource } from "./behavior-incidents";
+import type { SportsEvaluationResource } from "./sports-activities";
 
 export type Gender = "male" | "female";
 export type QuranPathKey = "general" | "special";
@@ -141,10 +143,36 @@ export async function updateStudentQuranProfile(
   );
 }
 
-export async function getStudentBehavior(studentId: number) {
-  return apiFetch(`/students/${studentId}/behavior`);
+export interface StudentBehaviorReport {
+  summary: {
+    total_records: number;
+    positive_count: number;
+    negative_count: number;
+    minor_count: number;
+    moderate_count: number;
+    severe_count: number;
+    resolved_count: number;
+  };
+  incidents: BehaviorIncidentResource[];
 }
 
-export async function getStudentSportsEvaluations(studentId: number) {
-  return apiFetch(`/students/${studentId}/sports-evaluations`);
+export async function getStudentBehavior(studentId: number): Promise<StudentBehaviorReport> {
+  return apiFetch<StudentBehaviorReport>(`/students/${studentId}/behavior`);
+}
+
+export interface StudentSportsReport {
+  summary: {
+    total_activities_evaluated: number;
+    avg_fitness_score: number;
+    avg_skill_score: number;
+    avg_sportsmanship_score: number;
+    overall_average: number;
+  };
+  evaluations: SportsEvaluationResource[];
+}
+
+export async function getStudentSportsEvaluations(
+  studentId: number,
+): Promise<StudentSportsReport> {
+  return apiFetch<StudentSportsReport>(`/students/${studentId}/sports-evaluations`);
 }

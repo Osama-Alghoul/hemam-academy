@@ -156,7 +156,3 @@ export async function addSportsPreparation(
     { method: "POST", body: JSON.stringify(input) },
   );
 }
-
-export async function getStudentSportsEvaluations(studentId: number) {
-  return apiFetch(`/students/${studentId}/sports-evaluations`);
-}

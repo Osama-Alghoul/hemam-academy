@@ -1,0 +1,75 @@
+/**
+ * Single source of truth for "which dashboard route needs which BE
+ * permission", derived from the live permission matrix at
+ * academy-api.rowwadhimam.org/docs/api (confirmed against a real
+ * GET /system/permissions-matrix response). Used by middleware.ts (edge
+ * auth gate), each protected page.tsx (server-side redirect), and
+ * components/permission-context.tsx (client nav visibility) so all three
+ * layers stay in sync with the backend instead of drifting independently.
+ *
+ * No "use server"/next dependency here on purpose — this file must be
+ * importable from the edge middleware runtime as well as regular
+ * server/client components.
+ */
+
+export interface PermissionUser {
+  permissions?: string[] | null;
+  roles?: string[] | null;
+}
+
+function has(user: PermissionUser, permission: string): boolean {
+  return !!user.permissions?.includes(permission);
+}
+
+function hasAny(user: PermissionUser, permissions: string[]): boolean {
+  return permissions.some((p) => has(user, p));
+}
+
+// No coarse "users.manage" permission exists in the new matrix (only
+// super_admin holds it, and only as a legacy leftover) — super_admin and
+// general_manager are instead the only two roles holding any of the
+// granular user-mutation permissions, so that's the real "can manage users"
+// signal now.
+export function canManageUsers(user: PermissionUser): boolean {
+  return has(user, "users.create");
+}
+
+// Static routes, keyed by the pathname's first segment.
+export const routeGuards: Record<string, (user: PermissionUser) => boolean> = {
+  students: (user) => hasAny(user, ["students.view", "parent.children.view"]),
+  // Read-only, role-filtered view of the Users page (quran teachers only) —
+  // for roles that can see accounts but hold no user-management permission.
+  // Anyone who can manage users already has the same data at /users.
+  teachers: (user) => has(user, "users.view") && !canManageUsers(user),
+  attendance: (user) => has(user, "attendance.record"),
+  quran: (user) => hasAny(user, ["quran_circles.view", "quran_paths.view", "groups.view"]),
+  workshops: (user) =>
+    hasAny(user, ["workshops.view", "workshop_preparations.view", "sports.create"]),
+  // enrollments.view (not the near-universal reports.view — see docs, it's
+  // granted to every single role) matches this page's real audience: whoever
+  // manages the enrollments it lists.
+  reports: (user) => has(user, "enrollments.view"),
+  users: canManageUsers,
+  settings: (user) => hasAny(user, ["terms.view", "roles.view"]),
+};
+
+// Dynamic routes that don't fit the first-segment lookup above.
+const dynamicGuards: Array<{
+  test: (pathname: string) => boolean;
+  guard: (user: PermissionUser) => boolean;
+}> = [
+  {
+    test: (pathname) => /^\/students\/\d+$/.test(pathname),
+    // Full student detail page merges the student record with its linked
+    // login account (StudentResource.user), so it needs both permissions.
+    guard: (user) => has(user, "students.view") && has(user, "users.view"),
+  },
+];
+
+/** Returns the guard for a pathname, or null if the route has no permission requirement (e.g. "/"). */
+export function getRouteGuard(pathname: string): ((user: PermissionUser) => boolean) | null {
+  const dynamic = dynamicGuards.find((d) => d.test(pathname));
+  if (dynamic) return dynamic.guard;
+  const base = pathname.split("/")[1] ?? "";
+  return routeGuards[base] ?? null;
+}

@@ -1,15 +1,11 @@
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/app/actions/auth";
+import { getRouteGuard } from "@/lib/route-permissions";
 import { UsersManagement } from "@/components/users/users-management";
 
 export default async function TeachersPage() {
   const user = await getCurrentUser();
-  // Read-only view for roles that hold users.view but not users.manage
-  // (educational_supervisor, quran_supervisor). Anyone with users.manage
-  // already has the same data, plus full CRUD, at /users.
-  const canView =
-    !!user?.permissions?.includes("users.view") && !user?.permissions?.includes("users.manage");
-  if (!canView) {
+  if (!user || !getRouteGuard("/teachers")!(user)) {
     redirect("/");
   }
 

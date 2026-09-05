@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import {
   AlertCircle,
   Ban,
@@ -79,7 +80,25 @@ const quranPathLabels: Record<string, string> = {
 
 type DialogState = { mode: "create" | "edit"; student?: StudentResource } | null;
 
-export function StudentsManagement() {
+export interface StudentsManagementProps {
+  /** students.create */
+  canCreate?: boolean;
+  /** students.edit (also gates the status toggle, which goes through the same PUT endpoint) */
+  canEdit?: boolean;
+  /** students.delete */
+  canDelete?: boolean;
+  /** users.view — required in addition to students.view to open the full detail page (it includes the linked login account) */
+  canViewDetails?: boolean;
+}
+
+export function StudentsManagement({
+  canCreate = false,
+  canEdit = false,
+  canDelete = false,
+  canViewDetails = false,
+}: StudentsManagementProps = {}) {
+  const router = useRouter();
+  const hasRowActions = canEdit || canDelete;
   const [students, setStudents] = useState<StudentResource[]>([]);
   const [meta, setMeta] = useState<PaginationMeta | null>(null);
   const [parents, setParents] = useState<ParentResource[]>([]);
@@ -195,10 +214,12 @@ export function StudentsManagement() {
               <SelectItem value="secondary">ثانوي</SelectItem>
             </SelectContent>
           </Select>
-          <Button onClick={() => setDialogState({ mode: "create" })}>
-            <Plus className="size-4" />
-            إضافة طالب
-          </Button>
+          {canCreate ? (
+            <Button onClick={() => setDialogState({ mode: "create" })}>
+              <Plus className="size-4" />
+              إضافة طالب
+            </Button>
+          ) : null}
         </div>
       </div>
 
@@ -212,14 +233,14 @@ export function StudentsManagement() {
               <TableHead>المسار القرآني</TableHead>
               <TableHead>الحالة</TableHead>
               <TableHead>تاريخ الإضافة</TableHead>
-              <TableHead className="text-left">الإجراءات</TableHead>
+              {hasRowActions ? <TableHead className="text-left">الإجراءات</TableHead> : null}
             </TableRow>
           </TableHeader>
           <TableBody>
             {loading ? (
               Array.from({ length: 5 }).map((_, i) => (
                 <TableRow key={i}>
-                  {Array.from({ length: 7 }).map((__, j) => (
+                  {Array.from({ length: hasRowActions ? 7 : 6 }).map((__, j) => (
                     <TableCell key={j}>
                       <Skeleton className="h-4 w-full max-w-32" />
                     </TableCell>
@@ -228,7 +249,7 @@ export function StudentsManagement() {
               ))
             ) : error ? (
               <TableRow>
-                <TableCell colSpan={7} className="py-10 text-center">
+                <TableCell colSpan={hasRowActions ? 7 : 6} className="py-10 text-center">
                   <div className="flex flex-col items-center gap-3 text-sm text-muted-foreground">
                     <AlertCircle className="size-6 text-destructive" />
                     {error}
@@ -240,7 +261,7 @@ export function StudentsManagement() {
               </TableRow>
             ) : students.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={7} className="py-10 text-center">
+                <TableCell colSpan={hasRowActions ? 7 : 6} className="py-10 text-center">
                   <div className="flex flex-col items-center gap-2 text-sm text-muted-foreground">
                     <GraduationCap className="size-6" />
                     لا يوجد طلاب مطابقون.
@@ -249,7 +270,11 @@ export function StudentsManagement() {
               </TableRow>
             ) : (
               students.map((student) => (
-                <TableRow key={student.id}>
+                <TableRow
+                  key={student.id}
+                  className={canViewDetails ? "cursor-pointer hover:bg-muted/50" : undefined}
+                  onClick={canViewDetails ? () => router.push(`/students/${student.id}`) : undefined}
+                >
                   <TableCell className="whitespace-normal">
                     <p className="font-semibold text-foreground">{student.full_name}</p>
                     {student.national_id ? (
@@ -273,42 +298,52 @@ export function StudentsManagement() {
                       ? new Date(student.created_at).toLocaleDateString("ar")
                       : "—"}
                   </TableCell>
-                  <TableCell className="text-left">
-                    <DropdownMenu>
-                      <DropdownMenuTrigger render={<Button variant="ghost" size="icon-sm" />}>
-                        <MoreVertical className="size-4" />
-                      </DropdownMenuTrigger>
-                      <DropdownMenuContent align="end">
-                        <DropdownMenuItem
-                          onClick={() => setDialogState({ mode: "edit", student })}
-                        >
-                          <Pencil className="size-4" />
-                          تعديل
-                        </DropdownMenuItem>
-                        <DropdownMenuItem
-                          disabled={pendingActionId === student.id}
-                          onClick={() => handleToggleStatus(student)}
-                        >
-                          {pendingActionId === student.id ? (
-                            <Loader2 className="size-4 animate-spin" />
-                          ) : student.is_active ? (
-                            <Ban className="size-4" />
-                          ) : (
-                            <Check className="size-4" />
-                          )}
-                          {student.is_active ? "تعطيل" : "تفعيل"}
-                        </DropdownMenuItem>
-                        <DropdownMenuSeparator />
-                        <DropdownMenuItem
-                          variant="destructive"
-                          onClick={() => setDeleteTarget(student)}
-                        >
-                          <Trash2 className="size-4" />
-                          حذف
-                        </DropdownMenuItem>
-                      </DropdownMenuContent>
-                    </DropdownMenu>
-                  </TableCell>
+                  {hasRowActions ? (
+                    <TableCell className="text-left" onClick={(e) => e.stopPropagation()}>
+                      <DropdownMenu>
+                        <DropdownMenuTrigger render={<Button variant="ghost" size="icon-sm" />}>
+                          <MoreVertical className="size-4" />
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end">
+                          {canEdit ? (
+                            <DropdownMenuItem
+                              onClick={() => setDialogState({ mode: "edit", student })}
+                            >
+                              <Pencil className="size-4" />
+                              تعديل
+                            </DropdownMenuItem>
+                          ) : null}
+                          {canEdit ? (
+                            <DropdownMenuItem
+                              disabled={pendingActionId === student.id}
+                              onClick={() => handleToggleStatus(student)}
+                            >
+                              {pendingActionId === student.id ? (
+                                <Loader2 className="size-4 animate-spin" />
+                              ) : student.is_active ? (
+                                <Ban className="size-4" />
+                              ) : (
+                                <Check className="size-4" />
+                              )}
+                              {student.is_active ? "تعطيل" : "تفعيل"}
+                            </DropdownMenuItem>
+                          ) : null}
+                          {canDelete ? (
+                            <>
+                              <DropdownMenuSeparator />
+                              <DropdownMenuItem
+                                variant="destructive"
+                                onClick={() => setDeleteTarget(student)}
+                              >
+                                <Trash2 className="size-4" />
+                                حذف
+                              </DropdownMenuItem>
+                            </>
+                          ) : null}
+                        </DropdownMenuContent>
+                      </DropdownMenu>
+                    </TableCell>
+                  ) : null}
                 </TableRow>
               ))
             )}

@@ -1,14 +1,11 @@
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/app/actions/auth";
+import { getRouteGuard } from "@/lib/route-permissions";
 import { EnrollmentsManagement } from "@/components/reports/enrollments-management";
 
 export default async function ReportsPage() {
   const user = await getCurrentUser();
-  // reports.view is granted to every role in the live matrix (including
-  // student/parent), so it can't gate this page — it's a full enrollment-
-  // management CRUD screen. Gate on students.manage instead, matching
-  // components/permission-context.tsx's "reports" nav-visibility rule.
-  if (!user?.permissions?.includes("students.manage")) {
+  if (!user || !getRouteGuard("/reports")!(user)) {
     redirect("/");
   }
 

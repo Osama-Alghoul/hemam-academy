@@ -1,10 +1,11 @@
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/app/actions/auth";
+import { getRouteGuard } from "@/lib/route-permissions";
 import { WorkshopsManagement } from "@/components/workshops/workshops-management";
 
 export default async function WorkshopsPage() {
   const user = await getCurrentUser();
-  if (!user?.permissions?.includes("courses.manage")) {
+  if (!user || !getRouteGuard("/workshops")!(user)) {
     redirect("/");
   }
 

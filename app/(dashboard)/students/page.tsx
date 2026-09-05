@@ -1,27 +1,32 @@
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/app/actions/auth";
+import { getRouteGuard } from "@/lib/route-permissions";
 import { StudentsManagement } from "@/components/students/students-management";
 import { MyChildren } from "@/components/students/my-children";
 import { MyCircleStudents } from "@/components/students/my-circle-students";
 
 export default async function StudentsPage() {
   const user = await getCurrentUser();
-  const permissions = user?.permissions ?? [];
-  const roles = user?.roles ?? [];
-
-  const canManage = permissions.includes("students.manage");
-  const isParent = permissions.includes("parent.children.view");
-  const isQuranTeacher = roles.includes("quran_teacher");
-
-  if (!canManage && !isParent && !isQuranTeacher) {
+  if (!user || !getRouteGuard("/students")!(user)) {
     redirect("/");
   }
 
-  const subtitle = canManage
-    ? "أضف الطلاب وحدّث بياناتهم وتابع حالاتهم."
-    : isParent
-      ? "تابع بيانات ونتائج أبنائك."
-      : "تابع طلاب حلقتك وتقدمهم في الحفظ.";
+  const permissions = user.permissions ?? [];
+  const roles = user.roles ?? [];
+
+  // Role-based, not permission-based: super_admin also holds
+  // parent.children.view (it holds every permission in the live matrix), so
+  // checking the permission here would wrongly route real staff accounts
+  // into the parent-only "my children" view instead of the students list.
+  const isParent = roles.includes("parent");
+  const isQuranTeacher = roles.includes("quran_teacher");
+  const canView = permissions.includes("students.view");
+
+  const subtitle = isParent
+    ? "تابع بيانات ونتائج أبنائك."
+    : isQuranTeacher
+      ? "تابع طلاب حلقتك وتقدمهم في الحفظ."
+      : "أضف الطلاب وحدّث بياناتهم وتابع حالاتهم.";
 
   return (
     <main className="mx-auto max-w-375 space-y-7 p-5 md:p-9">
@@ -32,13 +37,18 @@ export default async function StudentsPage() {
         </h2>
         <p className="mt-2 text-sm text-muted-foreground">{subtitle}</p>
       </section>
-      {canManage ? (
-        <StudentsManagement />
-      ) : isParent ? (
+      {isParent ? (
         <MyChildren />
-      ) : (
+      ) : isQuranTeacher ? (
         <MyCircleStudents />
-      )}
+      ) : canView ? (
+        <StudentsManagement
+          canCreate={permissions.includes("students.create")}
+          canEdit={permissions.includes("students.edit")}
+          canDelete={permissions.includes("students.delete")}
+          canViewDetails={permissions.includes("users.view")}
+        />
+      ) : null}
     </main>
   );
 }

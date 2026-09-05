@@ -122,8 +122,3 @@ export async function addBehaviorAction(
     { method: "POST", body: JSON.stringify(input) },
   );
 }
-
-/** A student's full behavior history (incidents + actions). */
-export async function getStudentBehaviorHistory(studentId: number) {
-  return apiFetch(`/students/${studentId}/behavior`);
-}

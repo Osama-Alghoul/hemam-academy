@@ -17,7 +17,11 @@ export default async function Page() {
   const permissions = user?.permissions ?? [];
   const roles = user?.roles ?? [];
 
-  if (permissions.includes("students.manage")) {
+  // dashboard.admin matches GET /dashboard/admin's own documented permission
+  // exactly (super_admin, general_manager) — students.manage now only holds
+  // for super_admin, which silently dropped general_manager to the generic
+  // dashboard.
+  if (permissions.includes("dashboard.admin")) {
     const dashboard = await getAdminDashboard();
 
     const today = new Date();
@@ -49,7 +53,11 @@ export default async function Page() {
     );
   }
 
-  const isParent = permissions.includes("parent.children.view");
+  // Role-based, not permission-based: super_admin also holds
+  // parent.children.view (it holds every permission in the live matrix),
+  // which would otherwise misroute it here — but this branch only runs for
+  // roles without dashboard.admin anyway, so super_admin never reaches it.
+  const isParent = roles.includes("parent");
   const isQuranTeacher = roles.includes("quran_teacher");
 
   const subtitle = isParent

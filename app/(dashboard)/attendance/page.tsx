@@ -1,10 +1,11 @@
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/app/actions/auth";
+import { getRouteGuard } from "@/lib/route-permissions";
 import { AttendanceManagement } from "@/components/attendance/attendance-management";
 
 export default async function AttendancePage() {
   const user = await getCurrentUser();
-  if (!user?.permissions?.includes("attendance.record")) {
+  if (!user || !getRouteGuard("/attendance")!(user)) {
     redirect("/");
   }
 

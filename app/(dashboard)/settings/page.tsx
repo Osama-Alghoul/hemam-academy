@@ -1,10 +1,11 @@
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/app/actions/auth";
+import { getRouteGuard } from "@/lib/route-permissions";
 import { SettingsManagement } from "@/components/settings/settings-management";
 
 export default async function SettingsPage() {
   const user = await getCurrentUser();
-  if (!user?.permissions?.includes("system.admin")) {
+  if (!user || !getRouteGuard("/settings")!(user)) {
     redirect("/");
   }
 
