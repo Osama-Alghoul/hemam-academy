@@ -177,7 +177,11 @@ export function WorkshopPreparationFormDialog({
                   control={control}
                   name="academic_term_id"
                   render={({ field }) => (
-                    <Select value={field.value} onValueChange={(v) => field.onChange(v ?? "")}>
+                    <Select
+                      items={Object.fromEntries(terms.map((t) => [String(t.id), t.name]))}
+                      value={field.value}
+                      onValueChange={(v) => field.onChange(v ?? "")}
+                    >
                       <SelectTrigger className="w-full">
                         <SelectValue placeholder="اختر الفصل" />
                       </SelectTrigger>
@@ -199,7 +203,11 @@ export function WorkshopPreparationFormDialog({
                   control={control}
                   name="group_id"
                   render={({ field }) => (
-                    <Select value={field.value} onValueChange={(v) => field.onChange(v ?? "")}>
+                    <Select
+                      items={Object.fromEntries(groups.map((g) => [String(g.id), g.name]))}
+                      value={field.value}
+                      onValueChange={(v) => field.onChange(v ?? "")}
+                    >
                       <SelectTrigger className="w-full">
                         <SelectValue placeholder="اختر المجموعة" />
                       </SelectTrigger>
@@ -224,7 +232,11 @@ export function WorkshopPreparationFormDialog({
                   control={control}
                   name="workshop_id"
                   render={({ field }) => (
-                    <Select value={field.value} onValueChange={(v) => field.onChange(v ?? "")}>
+                    <Select
+                      items={Object.fromEntries(workshops.map((w) => [String(w.id), w.name]))}
+                      value={field.value}
+                      onValueChange={(v) => field.onChange(v ?? "")}
+                    >
                       <SelectTrigger className="w-full">
                         <SelectValue placeholder="بدون دورة محددة" />
                       </SelectTrigger>

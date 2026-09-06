@@ -178,6 +178,7 @@ export function UsersManagement({ initialRoleFilter, readOnly }: UsersManagement
         <div className="flex flex-wrap items-center gap-2">
           {initialRoleFilter ? null : (
             <Select
+              items={{ all: "كل الأدوار", ...Object.fromEntries(roles.map((r) => [r.name, r.label])) }}
               value={roleFilter}
               onValueChange={(value) => {
                 setRoleFilter(value as string);
@@ -198,6 +199,7 @@ export function UsersManagement({ initialRoleFilter, readOnly }: UsersManagement
             </Select>
           )}
           <Select
+            items={{ all: "كل الحالات", active: "نشط", inactive: "موقوف" }}
             value={statusFilter}
             onValueChange={(value) => {
               setStatusFilter(value as string);

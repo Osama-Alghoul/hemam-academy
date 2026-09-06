@@ -198,6 +198,7 @@ export function StudentsManagement({
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <Select
+            items={{ all: "كل المراحل", primary: "ابتدائي", middle: "متوسط", secondary: "ثانوي" }}
             value={stageFilter}
             onValueChange={(value) => {
               setStageFilter(value as string);

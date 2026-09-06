@@ -70,7 +70,11 @@ export function EditAttendanceDialog({ record, onOpenChange, onSuccess }: EditAt
         <div className="space-y-4">
           <Field>
             <FieldLabel>الحالة</FieldLabel>
-            <Select value={status} onValueChange={(v) => setStatus(v as AttendanceStatus)}>
+            <Select
+              items={statusLabels}
+              value={status}
+              onValueChange={(v) => setStatus(v as AttendanceStatus)}
+            >
               <SelectTrigger className="w-full">
                 <SelectValue />
               </SelectTrigger>

@@ -1,4 +1,5 @@
 import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
 import { getApiBaseUrl } from "@/lib/auth";
 import type { ActionResponse, ApiErrorBody, PaginatedResult } from "./types";
 
@@ -56,6 +57,26 @@ async function request(path: string, init?: RequestInit): Promise<Response> {
   });
 }
 
+/**
+ * The BE returns 401 for a missing/expired/revoked Sanctum token (not for
+ * "authenticated but lacks permission", which is 403). proxy.ts already
+ * catches the no-cookie-at-all case at the edge; this catches the case
+ * where the cookie is present but the backend no longer accepts it.
+ */
+async function redirectIfUnauthenticated(res: Response): Promise<void> {
+  if (res.status !== 401) return;
+  try {
+    const cookieStore = await cookies();
+    cookieStore.delete("auth_token");
+    cookieStore.delete("user_data");
+  } catch {
+    // Cookie mutation is only allowed in a Server Action/Route Handler —
+    // when this runs during a plain Server Component render instead, the
+    // delete is skipped, but the redirect below still fires either way.
+  }
+  redirect("/login");
+}
+
 async function parseErrorBody(res: Response): Promise<ApiErrorBody> {
   let body: { message?: string; errors?: Record<string, string[]> } = {};
   try {
@@ -76,6 +97,7 @@ export async function apiFetch<T>(
   init?: RequestInit,
 ): Promise<T> {
   const res = await request(path, init);
+  await redirectIfUnauthenticated(res);
   if (!res.ok) throw new ApiError(await parseErrorBody(res));
   const json: ApiEnvelope<T> = await res.json();
   return json.data;
@@ -87,6 +109,7 @@ export async function apiFetchPaginated<T>(
   init?: RequestInit,
 ): Promise<PaginatedResult<T>> {
   const res = await request(path, init);
+  await redirectIfUnauthenticated(res);
   if (!res.ok) throw new ApiError(await parseErrorBody(res));
   const json: RawPaginatedEnvelope<T> = await res.json();
   return {
@@ -111,23 +134,9 @@ export async function performAction<T = undefined>(
   path: string,
   init?: RequestInit,
 ): Promise<ActionResponse<T>> {
+  let res: Response;
   try {
-    const res = await request(path, init);
-    const json: {
-      message?: string;
-      errors?: Record<string, string[]>;
-      data?: T;
-    } = await res.json().catch(() => ({}));
-
-    if (!res.ok) {
-      return {
-        success: false,
-        message: json.message ?? "حدث خطأ أثناء تنفيذ العملية.",
-        errors: json.errors,
-      };
-    }
-
-    return { success: true, message: json.message, data: json.data };
+    res = await request(path, init);
   } catch (err) {
     console.error("API action error:", err);
     return {
@@ -135,6 +144,26 @@ export async function performAction<T = undefined>(
       message: "حدث خطأ أثناء الاتصال بالخادم. يرجى المحاولة مرة أخرى.",
     };
   }
+
+  // Outside the try/catch above on purpose — redirect() throws a special
+  // Next.js error that a catch block would otherwise swallow.
+  await redirectIfUnauthenticated(res);
+
+  const json: {
+    message?: string;
+    errors?: Record<string, string[]>;
+    data?: T;
+  } = await res.json().catch(() => ({}));
+
+  if (!res.ok) {
+    return {
+      success: false,
+      message: json.message ?? "حدث خطأ أثناء تنفيذ العملية.",
+      errors: json.errors,
+    };
+  }
+
+  return { success: true, message: json.message, data: json.data };
 }
 
 /** Builds a query string from a filters object, dropping empty/undefined values. */

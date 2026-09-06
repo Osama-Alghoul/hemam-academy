@@ -122,6 +122,7 @@ export function SportsActivitiesTab() {
     <div className="space-y-5">
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <Select
+          items={{ all: "كل الحالات", ...statusLabels }}
           value={statusFilter}
           onValueChange={(value) => {
             setStatusFilter(value as string);

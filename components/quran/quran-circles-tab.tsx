@@ -127,6 +127,7 @@ export function QuranCirclesTab() {
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div className="flex flex-wrap items-center gap-2">
           <Select
+            items={{ all: "كل الفصول", ...Object.fromEntries(terms.map((t) => [String(t.id), t.name])) }}
             value={termFilter}
             onValueChange={(value) => {
               setTermFilter(value as string);
@@ -146,6 +147,7 @@ export function QuranCirclesTab() {
             </SelectContent>
           </Select>
           <Select
+            items={{ all: "كل الحالات", active: "مفعّلة", inactive: "معطّلة" }}
             value={activeFilter}
             onValueChange={(value) => {
               setActiveFilter(value as string);

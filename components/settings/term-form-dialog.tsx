@@ -205,7 +205,7 @@ export function TermFormDialog({ mode, term, open, onOpenChange, onSuccess }: Te
                   control={control}
                   name="status"
                   render={({ field }) => (
-                    <Select value={field.value} onValueChange={field.onChange}>
+                    <Select items={statusLabels} value={field.value} onValueChange={field.onChange}>
                       <SelectTrigger className="w-full">
                         <SelectValue />
                       </SelectTrigger>

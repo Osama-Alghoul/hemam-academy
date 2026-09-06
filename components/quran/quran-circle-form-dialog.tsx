@@ -171,7 +171,11 @@ export function QuranCircleFormDialog({
                   control={control}
                   name="academic_term_id"
                   render={({ field }) => (
-                    <Select value={field.value} onValueChange={(v) => field.onChange(v ?? "")}>
+                    <Select
+                      items={Object.fromEntries(terms.map((t) => [String(t.id), t.name]))}
+                      value={field.value}
+                      onValueChange={(v) => field.onChange(v ?? "")}
+                    >
                       <SelectTrigger className="w-full">
                         <SelectValue placeholder="اختر الفصل" />
                       </SelectTrigger>
@@ -193,7 +197,11 @@ export function QuranCircleFormDialog({
                   control={control}
                   name="teacher_id"
                   render={({ field }) => (
-                    <Select value={field.value} onValueChange={(v) => field.onChange(v ?? "")}>
+                    <Select
+                      items={Object.fromEntries(teachers.map((t) => [String(t.id), t.name]))}
+                      value={field.value}
+                      onValueChange={(v) => field.onChange(v ?? "")}
+                    >
                       <SelectTrigger className="w-full">
                         <SelectValue placeholder="بدون معلم" />
                       </SelectTrigger>
@@ -217,7 +225,11 @@ export function QuranCircleFormDialog({
                   control={control}
                   name="quran_path"
                   render={({ field }) => (
-                    <Select value={field.value} onValueChange={(v) => field.onChange(v ?? "")}>
+                    <Select
+                      items={Object.fromEntries(paths.map((p) => [p.key, p.name]))}
+                      value={field.value}
+                      onValueChange={(v) => field.onChange(v ?? "")}
+                    >
                       <SelectTrigger className="w-full">
                         <SelectValue placeholder="اختر المسار" />
                       </SelectTrigger>

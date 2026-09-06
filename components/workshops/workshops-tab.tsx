@@ -142,6 +142,7 @@ export function WorkshopsTab() {
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <Select
+            items={stageLabels}
             value={stageFilter}
             onValueChange={(value) => {
               setStageFilter(value as string);

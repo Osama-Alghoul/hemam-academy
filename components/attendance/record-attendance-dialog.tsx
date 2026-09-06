@@ -245,7 +245,13 @@ export function RecordAttendanceDialog({
           <div className="grid grid-cols-2 gap-3">
             <Field>
               <FieldLabel>الفصل الدراسي</FieldLabel>
-              <Select value={termId} onValueChange={(v) => setTermId(v ?? "")}>
+              <Select
+                items={Object.fromEntries(
+                  terms.map((t) => [String(t.id), t.name + (t.is_current ? " (الحالي)" : "")]),
+                )}
+                value={termId}
+                onValueChange={(v) => setTermId(v ?? "")}
+              >
                 <SelectTrigger className="w-full">
                   <SelectValue placeholder="اختر الفصل" />
                 </SelectTrigger>
@@ -267,7 +273,11 @@ export function RecordAttendanceDialog({
 
           <Field>
             <FieldLabel>النوع</FieldLabel>
-            <Select value={type} onValueChange={(v) => setType(v as AttendanceType)}>
+            <Select
+              items={typeLabels}
+              value={type}
+              onValueChange={(v) => setType(v as AttendanceType)}
+            >
               <SelectTrigger className="w-full">
                 <SelectValue />
               </SelectTrigger>
@@ -284,7 +294,11 @@ export function RecordAttendanceDialog({
           {type === "educational" ? (
             <Field>
               <FieldLabel>المجموعة</FieldLabel>
-              <Select value={groupId} onValueChange={(v) => setGroupId(v ?? "")}>
+              <Select
+                items={Object.fromEntries(groups.map((g) => [String(g.id), g.name]))}
+                value={groupId}
+                onValueChange={(v) => setGroupId(v ?? "")}
+              >
                 <SelectTrigger className="w-full">
                   <SelectValue placeholder="اختر المجموعة" />
                 </SelectTrigger>
@@ -300,7 +314,11 @@ export function RecordAttendanceDialog({
           ) : type === "quranic" ? (
             <Field>
               <FieldLabel>الحلقة القرآنية</FieldLabel>
-              <Select value={circleId} onValueChange={(v) => setCircleId(v ?? "")}>
+              <Select
+                items={Object.fromEntries(circles.map((c) => [String(c.id), c.name]))}
+                value={circleId}
+                onValueChange={(v) => setCircleId(v ?? "")}
+              >
                 <SelectTrigger className="w-full">
                   <SelectValue placeholder="اختر الحلقة" />
                 </SelectTrigger>
@@ -358,6 +376,7 @@ export function RecordAttendanceDialog({
                   <div key={row.student_id} className="flex items-center gap-2">
                     <p className="flex-1 truncate text-sm">{row.full_name}</p>
                     <Select
+                      items={statusLabels}
                       value={row.status}
                       onValueChange={(v) =>
                         updateRosterRow(row.student_id, { status: v as AttendanceStatus })

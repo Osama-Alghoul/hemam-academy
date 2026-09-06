@@ -152,7 +152,7 @@ export function WorkshopFormDialog({ mode, workshop, open, onOpenChange, onSucce
                 control={control}
                 name="target_stage"
                 render={({ field }) => (
-                  <Select value={field.value} onValueChange={(v) => field.onChange(v)}>
+                  <Select items={stageLabels} value={field.value} onValueChange={(v) => field.onChange(v)}>
                     <SelectTrigger className="w-full">
                       <SelectValue />
                     </SelectTrigger>

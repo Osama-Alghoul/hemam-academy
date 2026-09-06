@@ -166,6 +166,7 @@ export function WorkshopPreparationsTab() {
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div className="flex flex-wrap items-center gap-2">
           <Select
+            items={{ all: "كل الفصول", ...Object.fromEntries(terms.map((t) => [String(t.id), t.name])) }}
             value={termFilter}
             onValueChange={(value) => {
               setTermFilter(value as string);
@@ -185,6 +186,7 @@ export function WorkshopPreparationsTab() {
             </SelectContent>
           </Select>
           <Select
+            items={{ all: "كل المجموعات", ...Object.fromEntries(groups.map((g) => [String(g.id), g.name])) }}
             value={groupFilter}
             onValueChange={(value) => {
               setGroupFilter(value as string);
@@ -204,6 +206,7 @@ export function WorkshopPreparationsTab() {
             </SelectContent>
           </Select>
           <Select
+            items={{ all: "كل الحالات", ...statusLabels }}
             value={statusFilter}
             onValueChange={(value) => {
               setStatusFilter(value as string);

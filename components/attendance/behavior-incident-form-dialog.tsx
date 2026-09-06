@@ -167,7 +167,11 @@ export function BehaviorIncidentFormDialog({
                     control={control}
                     name="student_id"
                     render={({ field }) => (
-                      <Select value={field.value} onValueChange={field.onChange}>
+                      <Select
+                        items={Object.fromEntries(students.map((s) => [String(s.id), s.full_name]))}
+                        value={field.value}
+                        onValueChange={field.onChange}
+                      >
                         <SelectTrigger className="w-full">
                           <SelectValue placeholder="اختر الطالب" />
                         </SelectTrigger>
@@ -189,7 +193,11 @@ export function BehaviorIncidentFormDialog({
                     control={control}
                     name="academic_term_id"
                     render={({ field }) => (
-                      <Select value={field.value} onValueChange={field.onChange}>
+                      <Select
+                        items={Object.fromEntries(terms.map((t) => [String(t.id), t.name]))}
+                        value={field.value}
+                        onValueChange={field.onChange}
+                      >
                         <SelectTrigger className="w-full">
                           <SelectValue placeholder="اختر الفصل" />
                         </SelectTrigger>
@@ -229,7 +237,7 @@ export function BehaviorIncidentFormDialog({
                   control={control}
                   name="type"
                   render={({ field }) => (
-                    <Select value={field.value} onValueChange={field.onChange}>
+                    <Select items={typeLabels} value={field.value} onValueChange={field.onChange}>
                       <SelectTrigger className="w-full">
                         <SelectValue />
                       </SelectTrigger>
@@ -250,7 +258,7 @@ export function BehaviorIncidentFormDialog({
                   control={control}
                   name="severity"
                   render={({ field }) => (
-                    <Select value={field.value} onValueChange={field.onChange}>
+                    <Select items={severityLabels} value={field.value} onValueChange={field.onChange}>
                       <SelectTrigger className="w-full">
                         <SelectValue />
                       </SelectTrigger>
@@ -271,7 +279,7 @@ export function BehaviorIncidentFormDialog({
                   control={control}
                   name="status"
                   render={({ field }) => (
-                    <Select value={field.value} onValueChange={field.onChange}>
+                    <Select items={statusLabels} value={field.value} onValueChange={field.onChange}>
                       <SelectTrigger className="w-full">
                         <SelectValue />
                       </SelectTrigger>

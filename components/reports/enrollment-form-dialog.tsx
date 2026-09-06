@@ -161,6 +161,7 @@ export function EnrollmentFormDialog({ mode, enrollment, open, onOpenChange, onS
                   name="student_id"
                   render={({ field }) => (
                     <Select
+                      items={Object.fromEntries(students.map((s) => [String(s.id), s.full_name]))}
                       value={field.value}
                       onValueChange={(v) => field.onChange(v ?? "")}
                       disabled={mode === "edit"}
@@ -187,6 +188,7 @@ export function EnrollmentFormDialog({ mode, enrollment, open, onOpenChange, onS
                   name="academic_term_id"
                   render={({ field }) => (
                     <Select
+                      items={Object.fromEntries(terms.map((t) => [String(t.id), t.name]))}
                       value={field.value}
                       onValueChange={(v) => field.onChange(v ?? "")}
                       disabled={mode === "edit"}
@@ -219,7 +221,7 @@ export function EnrollmentFormDialog({ mode, enrollment, open, onOpenChange, onS
                   control={control}
                   name="quran_path"
                   render={({ field }) => (
-                    <Select value={field.value} onValueChange={(v) => field.onChange(v)}>
+                    <Select items={quranPathLabels} value={field.value} onValueChange={(v) => field.onChange(v)}>
                       <SelectTrigger className="w-full">
                         <SelectValue />
                       </SelectTrigger>
@@ -242,7 +244,7 @@ export function EnrollmentFormDialog({ mode, enrollment, open, onOpenChange, onS
                 control={control}
                 name="status"
                 render={({ field }) => (
-                  <Select value={field.value} onValueChange={(v) => field.onChange(v)}>
+                  <Select items={statusLabels} value={field.value} onValueChange={(v) => field.onChange(v)}>
                     <SelectTrigger className="w-full">
                       <SelectValue />
                     </SelectTrigger>

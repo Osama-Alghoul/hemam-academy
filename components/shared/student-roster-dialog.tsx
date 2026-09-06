@@ -146,7 +146,11 @@ export function StudentRosterDialog({
         )}
 
         <div className="flex items-end gap-2 border-t border-border pt-4">
-          <Select value={pickedStudentId} onValueChange={(v) => setPickedStudentId(v ?? "")}>
+          <Select
+            items={Object.fromEntries(addableStudents.map((s) => [String(s.id), s.full_name]))}
+            value={pickedStudentId}
+            onValueChange={(v) => setPickedStudentId(v ?? "")}
+          >
             <SelectTrigger className="w-full">
               <SelectValue placeholder="اختر طالبًا لإضافته" />
             </SelectTrigger>

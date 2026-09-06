@@ -214,7 +214,11 @@ export function SportsActivityDetailDialog({ activityId, onOpenChange }: SportsA
                 <div className="space-y-2 border-t border-border pt-3">
                   <Field>
                     <FieldLabel>الطالب</FieldLabel>
-                    <Select value={evalStudentId} onValueChange={(v) => setEvalStudentId(v ?? "")}>
+                    <Select
+                      items={Object.fromEntries(evaluableStudents.map((s) => [String(s.id), s.full_name]))}
+                      value={evalStudentId}
+                      onValueChange={(v) => setEvalStudentId(v ?? "")}
+                    >
                       <SelectTrigger className="w-full">
                         <SelectValue placeholder="اختر طالبًا" />
                       </SelectTrigger>

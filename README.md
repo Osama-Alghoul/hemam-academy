@@ -11,6 +11,7 @@
 - **Next.js 16** (App Router، Turbopack)، **TypeScript**، **React 19**
 - **Tailwind CSS**
 - عناصر **`@base-ui/react`** الأساسية — وليست Radix UI. تم إعداد shadcn/ui بنمط `base-nova` (المبني على Base UI)؛ كود المكوّنات موجود في `components/ui/`.
+- ⚠️ **فخّ متكرر:** `<Select>` (`components/ui/select.tsx`، من Base UI) **لا يعرض تلقائيًا** تسمية العنصر المختار — بدون تمرير prop باسم `items` (خريطة `{ value: label }`) يعرض العنصر المختار **القيمة الخام** (مثال: `all`/`active` بدل "الكل"/"نشط"). كل استخدامات `<Select>` في المشروع تمرر `items` الآن؛ أي `<Select>` جديد **يجب** أن يمرر `items` أيضًا وإلا ستظهر القيم الإنجليزية الخام للمستخدم.
 - **`react-hook-form`** مع **`zod`** للتحقق من صحة النماذج، مقترنة بنمط `Field`/`FieldError` من shadcn (`components/ui/field.tsx`) بدلًا من واجهة `Form`/`useFormField` الكلاسيكية المبنية على Radix (عنصر السجل هذا فارغ/غير مفعّل ضمن نمط `base-nova`).
 - مدير الحزم: **pnpm**.
 
@@ -34,32 +35,48 @@ pnpm dev
 ## هيكل المشروع
 
 ```
+proxy.ts                 حماية المسارات عند الحافة (Next.js 16 — بديل middleware.ts القديم)
 app/
-  (auth)/login/         صفحة تسجيل الدخول (react-hook-form + zod، تستدعي loginAction)
+  (auth)/login/          صفحة تسجيل الدخول (react-hook-form + zod، تستدعي loginAction)
   (dashboard)/           الغلاف المصادَق عليه — الـ layout يغلّف الأبناء بـ UserProvider
-    page.tsx              لوحة التحكم الرئيسية (بيانات حية عبر props)
-    users/page.tsx         صفحة إدارة المستخدمين (مسار مستقل، محمي بصلاحية users.manage)
-  actions/auth.ts        إجراءات "use server": تسجيل الدخول/الخروج، التسجيل، استعادة كلمة المرور، getCurrentUser
+    page.tsx               لوحة التحكم الرئيسية (لوحة إدارية أو عامة حسب صلاحية dashboard.admin)
+    students/page.tsx       قائمة الطلاب (تتفرّع أيضًا لعرض "أبنائي"/"طلاب حلقتي" حسب الدور)
+    students/[id]/page.tsx  الملف الكامل لطالب واحد (يتطلب students.view + users.view)
+    teachers/page.tsx       عرض للمعلمين فقط (مبني فوق شاشة المستخدمين، للأدوار التي تملك users.view دون users.create)
+    users/page.tsx           إدارة المستخدمين والأدوار (مسار كامل CRUD، محمي بامتلاك أي صلاحية users.create/edit/delete/status)
+    attendance/page.tsx      تبويبا الحضور والغياب + السلوك
+    attendance/[id]/page.tsx تفاصيل سجل حضور واحد
+    quran/page.tsx           الحلقات القرآنية والمسارات والمجموعات
+    workshops/page.tsx       الدورات والورش وتحضيراتها والأنشطة الرياضية
+    reports/page.tsx         تسجيلات الطلاب في الفصول الدراسية (enrollments)
+    terms/page.tsx           قائمة الفصول الدراسية (+ بطاقة الفصل الحالي)
+    terms/[id]/page.tsx      تفاصيل فصل دراسي واحد
+    settings/page.tsx        الأدوار والصلاحيات فقط (لا تشمل الفصول الدراسية بعد الآن)
+  actions/auth.ts         إجراءات "use server": تسجيل الدخول/الخروج، التسجيل، استعادة كلمة المرور، getCurrentUser
 components/
-  ui/                    عناصر shadcn الأساسية (نمط base-nova)
-  layout/                 AppFrame، AppNav، navLinks (تعريف أقسام التنقل)
-  users/                  UsersManagement وUserFormDialog — شاشة إدارة المستخدمين
-  user-context.tsx        بيانات المستخدم الحقيقية من كوكي المصادقة (useUser())
-  permission-context.tsx  ظهور أقسام التنقل مُشتق من نموذج الصلاحيات الحقيقي (usePermission())
-  academy-aside.tsx       الشريط الجانبي: التنقل + اسم/دور المستخدم المسجَّل دخوله
-  academy-dashboard.tsx   شاشة لوحة التحكم (تستقبل البيانات الحية كـ props)
+  ui/                     عناصر shadcn الأساسية (نمط base-nova)
+  layout/                  AppFrame، AppNav، navLinks (تعريف أقسام التنقل)
+  <resource>/              مكوّنات كل قسم: *-management.tsx (غلاف)، *-tab.tsx (قائمة)، *-form-dialog.tsx (إنشاء/تعديل)
+  user-context.tsx         بيانات المستخدم الحقيقية من كوكي المصادقة (useUser())
+  permission-context.tsx   ظهور أقسام التنقل مُشتق من lib/route-permissions.ts (usePermission())
+  academy-aside.tsx        الشريط الجانبي: التنقل + اسم/دور المستخدم المسجَّل دخوله
+  academy-dashboard.tsx    شاشة لوحة التحكم الإدارية (تستقبل البيانات الحية كـ props)
 lib/
-  auth.ts                 getApiBaseUrl()، أنواع UserResource/LoginResponse
+  auth.ts                  getApiBaseUrl()، أنواع UserResource/LoginResponse
+  route-permissions.ts     مصدر الحقيقة الوحيد لربط كل مسار بالصلاحية/الصلاحيات المطلوبة (انظر قسم RBAC)
+  rbac-labels.ts           تسميات عربية لكل دور وكل صلاحية (roleLabels، permissionLabels)
   api/
-    types.ts               PaginatedResult<T>، ActionResponse<T>، ApiErrorBody
-    http.ts                 apiFetch / apiFetchPaginated / performAction / buildQuery / ApiError
-    resources/              ملف "use server" واحد لكل مورد من موارد الـ API (انظر أدناه)
+    types.ts                PaginatedResult<T>، ActionResponse<T>، ApiErrorBody
+    http.ts                  apiFetch / apiFetchPaginated / performAction / buildQuery / ApiError + إعادة التوجيه عند 401
+    resources/               ملف "use server" واحد لكل مورد من موارد الـ API (انظر أدناه)
 ```
 
 ## المصادقة (Auth)
 
 - `app/actions/auth.ts` يضبط كوكيين عند تسجيل الدخول/التسجيل: `auth_token` (بخاصية httpOnly، يُرسل كـ Bearer token للـ API) و`user_data` (قابل للقراءة، وهو تمثيل JSON لـ `UserResource` — يتضمن مصفوفتي `roles`/`permissions` الحقيقيتين من الـ API).
 - `app/(dashboard)/layout.tsx` يقرأ `user_data` عبر `getCurrentUser()` ويمرره إلى `UserProvider`، بحيث يمكن لأي مكوّن عميل قراءة بيانات المستخدم الحقيقي عبر `useUser()`.
+- `proxy.ts` (جذر المستودع) يحمي كل مسار تقريبًا عند الحافة قبل أي عرض: بدون كوكي `auth_token` يُحوَّل الطلب إلى `/login?from=<المسار>`؛ ومع وجوده، يُفحص كوكي `user_data` مقابل `lib/route-permissions.ts` قبل السماح بالمتابعة (انظر قسم RBAC أدناه للتفصيل).
+- انتهاء صلاحية التوكن (لا فرق بين منتهي/مُلغى/غير صالح من منظور الـ BE — كلها 401) يُعالَج مركزيًا في `lib/api/http.ts`: أول استدعاء API يفشل بـ 401 يمسح الكوكيتين ويُحوّل المستخدم إلى `/login` تلقائيًا.
 
 ## طبقة الاتصال بالـ API (`lib/api/`)
 
@@ -70,15 +87,19 @@ lib/
 
 **نمطان للاستدعاء**، حسب الغرض من كل منهما:
 - **القراءة** (`list*`, `get*`) تُرجع المورد المُحدَّد النوع مباشرة، و**تطلق استثناء `ApiError`** عند الفشل (401/404/422/إلخ، مع `.status` و`.body`). اتركه ينتقل (bubble) إلى المستدعي في Server Component أو إلى حدود `error.tsx`. ملف `lib/api/http.ts` نفسه يستورد `next/headers`، لذا **لا تستورده مباشرة من مكوّن عميل (Client Component)** (سيفشل البناء) — استورد فقط دوال ملفات الموارد من `lib/api/resources/*`، والتي يعرضها Next كإجراءات خادم (Server Actions) قابلة للاستدعاء. عندما يستدعي مكوّن عميل إحدى دوال القراءة هذه مباشرة (مثلًا لإعادة الجلب) وتطلق استثناءً، يعبر الخطأ حدود اتصال الـ Server Action كـ `Error` عادي — تبقى `.message` سليمة، لكنه ليس نسخة من `ApiError` هناك، فاستخدم `instanceof Error` من جهة العميل وليس `instanceof ApiError`.
-- **الكتابة** (`create*`, `update*`, `delete*`، وإجراءات مثل `submit`/`approve`/`toggleStatus`) **لا تطلق استثناءات أبدًا** — تُرجع `ActionResponse<T> = {success, message?, errors?, data?}`، وهو نفس الشكل الذي يستخدمه `loginAction` أصلًا، بحيث يمكن للنماذج التعامل معه عبر `useTransition` مع أخطاء حقول مضمّنة (انظر `app/login/page.tsx` كمثال على هذا النمط).
+- **الكتابة** (`create*`, `update*`, `delete*`، وإجراءات مثل `submit`/`approve`/`toggleStatus`) **لا تطلق استثناءات أبدًا** — تُرجع `ActionResponse<T> = {success, message?, errors?, data?}`، وهو نفس الشكل الذي يستخدمه `loginAction` أصلًا، بحيث يمكن للنماذج التعامل معه عبر `useTransition` مع أخطاء حقول مضمّنة (انظر `app/(auth)/login/page.tsx` كمثال على هذا النمط).
 
 ملفات الموارد، ملف واحد لكل tag من الـ API: `students`، `parents`، `groups`، `quran-circles`، `quran-paths`، `terms`، `enrollments`، `attendance`، `behavior-incidents`، `workshops`، `workshop-preparations`، `sports-activities`، `users`، `roles`، `permissions`، `dashboard`، `system`. (نقاط نهاية المصادقة الإضافية — التسجيل/نسيت كلمة المرور/إعادة التعيين/التحقق من رمز إعادة التعيين — موجودة في `app/actions/auth.ts` بجانب تسجيل الدخول/الخروج، وليست في `lib/api/resources/`.)
 
-شاشتان فقط تستهلكان هذه الطبقة حاليًا: `dashboard` (`app/(dashboard)/page.tsx`) و`users` (`app/(dashboard)/users/page.tsx`) — بقية طبقة العميل هي أساس مُحدَّد النوع (typed) جاهز لبناء بقية الشاشات عليه.
+كل شاشات لوحة التحكم (الطلاب، المستخدمون/المعلمون، الحضور والغياب، السلوك، الحلقات القرآنية، المجموعات، الدورات والورش، الأنشطة الرياضية، التقارير/التسجيلات، الفصول الدراسية، الأدوار والصلاحيات) تستهلك هذه الطبقة الآن.
 
 ## الصلاحيات ونظام الأدوار (RBAC)
 
-الـ API الحقيقي فيه 9 أدوار و11 صلاحية (permission) بصيغة نصية، مؤكَّدة حيًا عبر نقطة النهاية العامة (لا تتطلب مصادقة) `GET /system/permissions-matrix`.
+الـ API الحقيقي فيه 9 أدوار. **نموذج الصلاحيات تطوّر أثناء العمل على هذا المشروع**: بدأ بـ 11 صلاحية خشنة (coarse) (`students.manage`، `courses.manage`، `system.admin`، ...)، ثم انتقل الـ BE إلى **صلاحيات دقيقة لكل فعل ولكل مورد** (أكثر من 80 صلاحية) — مثال: بدل صلاحية واحدة `students.manage`، توجد الآن `students.view`/`students.create`/`students.edit`/`students.delete` منفصلة، ولكل منها أدوار مختلفة قد تملك الاطّلاع دون التعديل أو الحذف. بعض الصلاحيات الخشنة القديمة ما زالت موجودة لبعض الأدوار (توارث)، لكن **لا يجوز الاعتماد عليها** لأنها لم تعد تعكس من يملك ماذا فعليًا.
+
+المصدر الحي الوحيد الموثوق لهذا النموذج (لا تُدرَج مصفوفة الصلاحيات كاملة هنا لأنها كبيرة وتتغيّر، وأي جدول ثابت سيصبح قديمًا):
+- `GET /system/permissions-matrix` (يتطلب صلاحية `roles.view` — `super_admin`/`general_manager` فقط) — يُرجع مصفوفة كاملة (دور × صلاحية).
+- توثيق كل نقطة نهاية في `https://academy-api.rowwadhimam.org/docs/api` يذكر صراحة **الصلاحية الديناميكية (Dynamic Permission)** المطلوبة لها ضمن وصف كل عملية.
 
 ### الأدوار
 
@@ -94,27 +115,25 @@ lib/
 | `student` | طالب |
 | `parent` | ولي أمر |
 
-### الصلاحيات وما تتيحه، وتوزيعها على الأدوار
+### كيف تُطبَّق الصلاحيات في الواجهة الأمامية
 
-مصفوفة الصلاحيات الكاملة (Yes = مسموح):
+`lib/route-permissions.ts` هو **مصدر الحقيقة الوحيد** داخل هذا المستودع لربط كل مسار (route) بالصلاحية/الصلاحيات التي يحتاجها فعليًا، مبني مباشرة مقابل مصفوفة الصلاحيات الحية أعلاه (وليس تخمينًا). تستخدمه ثلاث طبقات معًا حتى لا يتشعب المنطق ويصبح كل نسخة منه مصدرًا منفصلًا للحقيقة:
 
-| الصلاحية | الوصف | super_admin | general_manager | educational_supervisor | quran_supervisor | group_guide | sports_officer | quran_teacher | student | parent |
-|---|---|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
-| `system.admin` | صلاحيات مدير النظام الكلية | Yes | No | No | No | No | No | No | No | No |
-| `users.manage` | إدارة حسابات المستخدمين | Yes | Yes | No | No | No | No | No | No | No |
-| `users.view` | عرض قائمة المستخدمين | Yes | Yes | Yes | Yes | No | No | No | No | No |
-| `students.manage` | إدارة بيانات الطلاب | Yes | Yes | Yes | Yes | No | No | No | No | No |
-| `courses.manage` | إدارة المواد والدورات التعليمية | Yes | Yes | Yes | Yes | No | No | No | No | No |
-| `attendance.record` | تسجيل ورصد الحضور والغياب | Yes | Yes | Yes | Yes | Yes | Yes | Yes | No | No |
-| `grades.manage` | إدخال وتعديل التقييمات والدرجات | Yes | Yes | Yes | Yes | Yes | Yes | Yes | No | No |
-| `reports.view` | عرض التقارير واللوحات التحليلية | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes |
-| `parent.children.view` | متابعة ملفات ونتائج الأبناء | Yes | No | No | No | No | No | No | No | Yes |
-| `payments.manage` | إدارة الرسوم والاشتراكات | Yes | Yes | No | No | No | No | No | No | No |
-| `support.tickets` | معالجة وتتبع تذاكر الدعم الفني | Yes | No | No | No | No | No | No | No | No |
+1. **`proxy.ts`** (وليس `middleware.ts` — Next.js 16 غيّر الاسم والملف الوظيفي) — يمنع الوصول عند الحافة (edge) قبل حتى تحميل الصفحة: يتحقق من وجود كوكي `auth_token` (وإلا يُحوّل إلى `/login?from=...`)، ثم يتحقق من صلاحيات كوكي `user_data` مقابل `getRouteGuard(pathname)`.
+2. كل `page.tsx` محمي يعيد نفس الفحص من جهة السيرفر (دفاع من طبقتين — defense in depth، في حال فشلت الحافة أو عند اختبارات مباشرة).
+3. `components/permission-context.tsx` (`usePermission().can(key)`) يستخدم نفس الدوال لإخفاء/إظهار روابط الشريط الجانبي — لا يوجد بعد الآن مبدّل أدوار يدوي أو جدول أدوار وهمي؛ كل شيء مشتق من صلاحيات المستخدم الحقيقية.
 
-هذه المصفوفة هي مصدر الحقيقة الوحيد لصلاحيات النظام — أي شاشة أو قسم جديد يُبنى مستقبلًا يجب أن يُشتق من هذا الجدول مباشرة (عبر `GET /system/permissions-matrix` أو `GET /roles`)، لا أن يُعاد تعريفه يدويًا في الواجهة الأمامية.
+بعض المسارات الديناميكية تحتاج فحصًا خاصًا يختلف عن قائمتها، لأن نقطة النهاية الفعلية في الـ BE تتطلب صلاحية مختلفة أو إضافية:
+- `/students/[id]` (الملف الكامل للطالب) يحتاج `students.view` **و** `users.view` معًا، لأنه يعرض أيضًا حساب الدخول المرتبط بالطالب (`StudentResource.user`).
+- `/attendance/[id]` يحتاج `attendance.view` (أوسع من `attendance.record` المستخدمة لصفحة القائمة — تشمل `parent` أيضًا، مطابقةً لصلاحية `GET /attendance/{id}` الموثّقة في الـ BE).
 
-`components/permission-context.tsx` يحتفظ بمفاتيح أقسام التنقل الصديقة التي كان الشريط الجانبي يستخدمها أصلًا (`dashboard`، `students`، `attendance`، `quran`، ...) لكنه يشتق ظهورها من مصفوفة `permissions` **الحقيقية** الخاصة بالمستخدم المسجّل دخوله (عبر `useUser()`) مقابل خريطة صغيرة (قسم ← الصلاحية/الصلاحيات المطلوبة)، بدلًا من جدول أدوار ثابت وهمي. لا يوجد بعد الآن مبدّل أدوار يدوي في الشريط الجانبي — الاسم والدور المعروضان يأتيان من الجلسة الحقيقية المصادَق عليها.
+هذه الاستثناءات موثّقة كتعليقات داخل `lib/route-permissions.ts` نفسه، فارجع إليه مباشرة بدل الاعتماد على أي وصف هنا قد يصبح قديمًا.
+
+### 401 وانتهاء صلاحية الجلسة
+
+`lib/api/http.ts` يتحقق من أي استجابة `401` (توكن غير صالح/منتهي/مُلغى — وليس `403` وهو نقص صلاحية فقط رغم مصادقة صحيحة) في مكان واحد مشترك تستخدمه `apiFetch`/`apiFetchPaginated`/`performAction` كلها، يمسح كوكيتي `auth_token`/`user_data` (إن أمكن — حذف الكوكي مسموح فقط داخل Server Action/Route Handler، فيتم تجاهل الخطأ بصمت إن استُدعي أثناء عرض Server Component)، ثم `redirect("/login")`. `proxy.ts` يغطي حالة "لا يوجد توكن إطلاقًا"؛ هذا يغطي حالة "التوكن موجود لكن الخادم رفضه".
+
+⚠️ **ملاحظة مهمة عند التعديل هنا:** دالة `redirect()` من Next.js تطلق استثناءً خاصًا (`NEXT_REDIRECT`) — **لا يجوز وضع استدعائها داخل `try/catch`** وإلا ستُبتلع الإعادة التوجيه بصمت وتتحول إلى خطأ عادي. لهذا السبب أُعيدت هيكلة `performAction` بحيث يبقى فحص الـ 401 خارج كتلة `try/catch` الخاصة بطلب الشبكة فقط.
 
 ## سكربتات npm
 

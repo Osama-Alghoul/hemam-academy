@@ -21,7 +21,10 @@ import {
   type AttendanceStatus,
   type AttendanceType,
 } from "@/lib/api/resources/attendance";
-import { listTerms, type AcademicTermResource } from "@/lib/api/resources/terms";
+import {
+  listTerms,
+  type AcademicTermResource,
+} from "@/lib/api/resources/terms";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -92,7 +95,9 @@ export function AttendanceTab() {
 
   const [recordDialogOpen, setRecordDialogOpen] = useState(false);
   const [editTarget, setEditTarget] = useState<AttendanceResource | null>(null);
-  const [deleteTarget, setDeleteTarget] = useState<AttendanceResource | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<AttendanceResource | null>(
+    null,
+  );
   const [isDeleting, setIsDeleting] = useState(false);
 
   useEffect(() => {
@@ -105,7 +110,8 @@ export function AttendanceTab() {
     listAttendance({
       academic_term_id: termFilter !== "all" ? Number(termFilter) : undefined,
       type: typeFilter !== "all" ? (typeFilter as AttendanceType) : undefined,
-      status: statusFilter !== "all" ? (statusFilter as AttendanceStatus) : undefined,
+      status:
+        statusFilter !== "all" ? (statusFilter as AttendanceStatus) : undefined,
       page,
       per_page: PER_PAGE,
     })
@@ -114,7 +120,9 @@ export function AttendanceTab() {
         setMeta(result.meta);
       })
       .catch((err: unknown) => {
-        setError(err instanceof Error ? err.message : "تعذر تحميل سجلات الحضور.");
+        setError(
+          err instanceof Error ? err.message : "تعذر تحميل سجلات الحضور.",
+        );
       })
       .finally(() => setLoading(false));
   }, [termFilter, typeFilter, statusFilter, page]);
@@ -129,7 +137,11 @@ export function AttendanceTab() {
     const result = await deleteAttendance(deleteTarget.id);
     setIsDeleting(false);
     if (!result.success) {
-      toast.add({ title: "تعذر حذف السجل", description: result.message, type: "error" });
+      toast.add({
+        title: "تعذر حذف السجل",
+        description: result.message,
+        type: "error",
+      });
       return;
     }
     toast.add({ title: "تم حذف سجل الحضور", type: "success" });
@@ -142,6 +154,10 @@ export function AttendanceTab() {
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div className="flex flex-wrap items-center gap-2">
           <Select
+            items={{
+              all: "كل الفصول",
+              ...Object.fromEntries(terms.map((t) => [String(t.id), t.name])),
+            }}
             value={termFilter}
             onValueChange={(v) => {
               setTermFilter(v as string);
@@ -161,6 +177,7 @@ export function AttendanceTab() {
             </SelectContent>
           </Select>
           <Select
+            items={{ all: "كل الأنواع", ...typeLabels }}
             value={typeFilter}
             onValueChange={(v) => {
               setTypeFilter(v as string);
@@ -180,6 +197,7 @@ export function AttendanceTab() {
             </SelectContent>
           </Select>
           <Select
+            items={{ all: "كل الحالات", ...statusLabels }}
             value={statusFilter}
             onValueChange={(v) => {
               setStatusFilter(v as string);
@@ -259,17 +277,30 @@ export function AttendanceTab() {
                   <TableCell className="font-semibold text-foreground">
                     {record.student?.full_name ?? `#${record.student_id}`}
                   </TableCell>
-                  <TableCell>{typeLabels[record.type] ?? record.type}</TableCell>
-                  <TableCell>{record.group?.name ?? record.quran_circle?.name ?? "—"}</TableCell>
+                  <TableCell>
+                    {typeLabels[record.type] ?? record.type}
+                  </TableCell>
+                  <TableCell>
+                    {record.group?.name ?? record.quran_circle?.name ?? "—"}
+                  </TableCell>
                   <TableCell>{record.date}</TableCell>
                   <TableCell>
-                    <Badge variant={record.status === "present" ? "default" : "outline"}>
+                    <Badge
+                      variant={
+                        record.status === "present" ? "default" : "outline"
+                      }
+                    >
                       {statusLabels[record.status] ?? record.status}
                     </Badge>
                   </TableCell>
-                  <TableCell className="text-left" onClick={(e) => e.stopPropagation()}>
+                  <TableCell
+                    className="text-left"
+                    onClick={(e) => e.stopPropagation()}
+                  >
                     <DropdownMenu>
-                      <DropdownMenuTrigger render={<Button variant="ghost" size="icon-sm" />}>
+                      <DropdownMenuTrigger
+                        render={<Button variant="ghost" size="icon-sm" />}
+                      >
                         <MoreVertical className="size-4" />
                       </DropdownMenuTrigger>
                       <DropdownMenuContent align="end">
@@ -344,8 +375,8 @@ export function AttendanceTab() {
           <AlertDialogHeader>
             <AlertDialogTitle>حذف سجل الحضور</AlertDialogTitle>
             <AlertDialogDescription>
-              هل أنت متأكد من حذف سجل حضور {deleteTarget?.student?.full_name}؟ لا يمكن التراجع عن
-              هذا الإجراء.
+              هل أنت متأكد من حذف سجل حضور {deleteTarget?.student?.full_name}؟
+              لا يمكن التراجع عن هذا الإجراء.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

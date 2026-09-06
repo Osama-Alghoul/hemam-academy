@@ -142,6 +142,7 @@ export function BehaviorTab() {
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div className="flex flex-wrap items-center gap-2">
           <Select
+            items={{ all: "كل الطلاب", ...Object.fromEntries(students.map((s) => [String(s.id), s.full_name])) }}
             value={studentFilter}
             onValueChange={(v) => {
               setStudentFilter(v as string);
@@ -161,6 +162,7 @@ export function BehaviorTab() {
             </SelectContent>
           </Select>
           <Select
+            items={{ all: "كل الأنواع", ...typeLabels }}
             value={typeFilter}
             onValueChange={(v) => {
               setTypeFilter(v as string);
@@ -180,6 +182,7 @@ export function BehaviorTab() {
             </SelectContent>
           </Select>
           <Select
+            items={{ all: "كل المستويات", ...severityLabels }}
             value={severityFilter}
             onValueChange={(v) => {
               setSeverityFilter(v as string);
@@ -199,6 +202,7 @@ export function BehaviorTab() {
             </SelectContent>
           </Select>
           <Select
+            items={{ all: "كل الحالات", ...statusLabels }}
             value={statusFilter}
             onValueChange={(v) => {
               setStatusFilter(v as string);

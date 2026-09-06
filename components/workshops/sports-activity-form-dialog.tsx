@@ -180,7 +180,11 @@ export function SportsActivityFormDialog({
                   control={control}
                   name="academic_term_id"
                   render={({ field }) => (
-                    <Select value={field.value} onValueChange={(v) => field.onChange(v ?? "")}>
+                    <Select
+                      items={Object.fromEntries(terms.map((t) => [String(t.id), t.name]))}
+                      value={field.value}
+                      onValueChange={(v) => field.onChange(v ?? "")}
+                    >
                       <SelectTrigger className="w-full">
                         <SelectValue placeholder="اختر الفصل" />
                       </SelectTrigger>
@@ -226,7 +230,11 @@ export function SportsActivityFormDialog({
                   control={control}
                   name="coach_id"
                   render={({ field }) => (
-                    <Select value={field.value} onValueChange={(v) => field.onChange(v ?? "")}>
+                    <Select
+                      items={Object.fromEntries(coaches.map((c) => [String(c.id), c.name]))}
+                      value={field.value}
+                      onValueChange={(v) => field.onChange(v ?? "")}
+                    >
                       <SelectTrigger className="w-full">
                         <SelectValue placeholder="بدون مدرّب" />
                       </SelectTrigger>
@@ -247,7 +255,7 @@ export function SportsActivityFormDialog({
                   control={control}
                   name="status"
                   render={({ field }) => (
-                    <Select value={field.value} onValueChange={(v) => field.onChange(v)}>
+                    <Select items={statusLabels} value={field.value} onValueChange={(v) => field.onChange(v)}>
                       <SelectTrigger className="w-full">
                         <SelectValue />
                       </SelectTrigger>

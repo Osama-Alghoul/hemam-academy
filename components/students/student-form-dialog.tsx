@@ -217,7 +217,16 @@ export function StudentFormDialog({
                 control={control}
                 name="parent_profile_id"
                 render={({ field }) => (
-                  <Select value={field.value} onValueChange={field.onChange}>
+                  <Select
+                    items={Object.fromEntries(
+                      parents.map((parent) => [
+                        String(parent.id),
+                        parent.user?.name ?? `ولي أمر #${parent.id}`,
+                      ]),
+                    )}
+                    value={field.value}
+                    onValueChange={field.onChange}
+                  >
                     <SelectTrigger className="w-full">
                       <SelectValue placeholder="اختر ولي الأمر" />
                     </SelectTrigger>
@@ -286,7 +295,7 @@ export function StudentFormDialog({
                   control={control}
                   name="gender"
                   render={({ field }) => (
-                    <Select value={field.value} onValueChange={field.onChange}>
+                    <Select items={genderLabels} value={field.value} onValueChange={field.onChange}>
                       <SelectTrigger className="w-full">
                         <SelectValue />
                       </SelectTrigger>
@@ -307,7 +316,7 @@ export function StudentFormDialog({
                   control={control}
                   name="quran_path"
                   render={({ field }) => (
-                    <Select value={field.value} onValueChange={field.onChange}>
+                    <Select items={quranPathLabels} value={field.value} onValueChange={field.onChange}>
                       <SelectTrigger className="w-full">
                         <SelectValue />
                       </SelectTrigger>
@@ -328,7 +337,7 @@ export function StudentFormDialog({
                   control={control}
                   name="educational_stage"
                   render={({ field }) => (
-                    <Select value={field.value} onValueChange={field.onChange}>
+                    <Select items={stageLabels} value={field.value} onValueChange={field.onChange}>
                       <SelectTrigger className="w-full">
                         <SelectValue />
                       </SelectTrigger>

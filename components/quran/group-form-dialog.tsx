@@ -168,7 +168,11 @@ export function GroupFormDialog({ mode, group, open, onOpenChange, onSuccess }: 
                   control={control}
                   name="academic_term_id"
                   render={({ field }) => (
-                    <Select value={field.value} onValueChange={(v) => field.onChange(v ?? "")}>
+                    <Select
+                      items={Object.fromEntries(terms.map((t) => [String(t.id), t.name]))}
+                      value={field.value}
+                      onValueChange={(v) => field.onChange(v ?? "")}
+                    >
                       <SelectTrigger className="w-full">
                         <SelectValue placeholder="اختر الفصل" />
                       </SelectTrigger>
@@ -190,7 +194,11 @@ export function GroupFormDialog({ mode, group, open, onOpenChange, onSuccess }: 
                   control={control}
                   name="supervisor_id"
                   render={({ field }) => (
-                    <Select value={field.value} onValueChange={(v) => field.onChange(v ?? "")}>
+                    <Select
+                      items={Object.fromEntries(supervisors.map((s) => [String(s.id), s.name]))}
+                      value={field.value}
+                      onValueChange={(v) => field.onChange(v ?? "")}
+                    >
                       <SelectTrigger className="w-full">
                         <SelectValue placeholder="بدون موجّه" />
                       </SelectTrigger>
@@ -214,7 +222,7 @@ export function GroupFormDialog({ mode, group, open, onOpenChange, onSuccess }: 
                   control={control}
                   name="gender"
                   render={({ field }) => (
-                    <Select value={field.value} onValueChange={(v) => field.onChange(v)}>
+                    <Select items={genderLabels} value={field.value} onValueChange={(v) => field.onChange(v)}>
                       <SelectTrigger className="w-full">
                         <SelectValue />
                       </SelectTrigger>
