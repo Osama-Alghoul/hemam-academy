@@ -41,7 +41,7 @@ const loginSchema = z.object({
 
 type LoginFormValues = z.infer<typeof loginSchema>;
 
-export const LoginPage = () => {
+const LoginPage = () => {
   const searchParams = useSearchParams();
   const from = searchParams.get("from") || "/";
 
@@ -282,3 +282,5 @@ export const LoginPage = () => {
     </div>
   );
 };
+
+export default LoginPage;
