@@ -110,7 +110,7 @@ export function QuranPathsTab() {
               <TableHead>الاسم</TableHead>
               <TableHead>الرمز</TableHead>
               <TableHead>الصفحات المستهدفة أسبوعيًا</TableHead>
-              <TableHead className="text-left">الإجراءات</TableHead>
+              <TableHead className="text-right">الإجراءات</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>

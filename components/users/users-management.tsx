@@ -254,7 +254,7 @@ export function UsersManagement({
               <TableHead>الحالة</TableHead>
               <TableHead>تاريخ الإنشاء</TableHead>
               {readOnly ? null : (
-                <TableHead className="text-left">الإجراءات</TableHead>
+                <TableHead className="text-right">الإجراءات</TableHead>
               )}
             </TableRow>
           </TableHeader>

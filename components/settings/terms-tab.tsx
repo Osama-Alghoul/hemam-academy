@@ -208,7 +208,7 @@ export function TermsTab({
               <TableHead>عدد الجلسات</TableHead>
               <TableHead>الحالة</TableHead>
               {hasRowActions ? (
-                <TableHead className="text-left">الإجراءات</TableHead>
+                <TableHead className="text-right">الإجراءات</TableHead>
               ) : null}
             </TableRow>
           </TableHeader>

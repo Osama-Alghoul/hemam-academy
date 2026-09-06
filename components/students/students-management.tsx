@@ -259,7 +259,7 @@ export function StudentsManagement({
               <TableHead>الحالة</TableHead>
               <TableHead>تاريخ الإضافة</TableHead>
               {hasRowActions ? (
-                <TableHead className="text-left">الإجراءات</TableHead>
+                <TableHead className="text-right">الإجراءات</TableHead>
               ) : null}
             </TableRow>
           </TableHeader>

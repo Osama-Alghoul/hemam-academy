@@ -190,7 +190,7 @@ export function WorkshopsTab() {
               <TableHead>الموضوع</TableHead>
               <TableHead>الفئة المستهدفة</TableHead>
               <TableHead>الحالة</TableHead>
-              <TableHead className="text-left">الإجراءات</TableHead>
+              <TableHead className="text-right">الإجراءات</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>

@@ -209,7 +209,7 @@ export function EnrollmentsManagement() {
               <TableHead>المسار القرآني</TableHead>
               <TableHead>تاريخ التسجيل</TableHead>
               <TableHead>الحالة</TableHead>
-              <TableHead className="text-left">الإجراءات</TableHead>
+              <TableHead className="text-right">الإجراءات</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>

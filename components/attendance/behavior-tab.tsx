@@ -274,7 +274,7 @@ export function BehaviorTab() {
               <TableHead>الخطورة</TableHead>
               <TableHead>الحالة</TableHead>
               <TableHead>التاريخ</TableHead>
-              <TableHead className="text-left">الإجراءات</TableHead>
+              <TableHead className="text-right">الإجراءات</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>

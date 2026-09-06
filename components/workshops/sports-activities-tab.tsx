@@ -171,7 +171,7 @@ export function SportsActivitiesTab() {
               <TableHead>التاريخ</TableHead>
               <TableHead>المكان</TableHead>
               <TableHead>الحالة</TableHead>
-              <TableHead className="text-left">الإجراءات</TableHead>
+              <TableHead className="text-right">الإجراءات</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
