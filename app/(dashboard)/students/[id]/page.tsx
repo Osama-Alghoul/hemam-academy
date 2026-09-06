@@ -10,9 +10,16 @@ import {
   getStudentQuranProfile,
   getStudentSportsEvaluations,
 } from "@/lib/api/resources/students";
+import { getAttendanceSummary } from "@/lib/api/resources/attendance";
+import { getStudentMemorizationPlan } from "@/lib/api/resources/memorization-plans";
 import { roleLabels } from "@/lib/rbac-labels";
+import { formatQuranPosition } from "@/lib/quran-surahs";
 import { Badge } from "@/components/ui/badge";
-import { ExportStudentButton, type ExportSection } from "@/components/students/export-student-button";
+import {
+  ExportStudentButton,
+  type ExportSection,
+} from "@/components/students/export-student-button";
+import { QuranPlanRangeBar } from "@/components/students/quran-plan-range-bar";
 
 const stageLabels: Record<string, string> = {
   primary: "ابتدائي",
@@ -24,6 +31,12 @@ const stageLabels: Record<string, string> = {
 const quranPathLabels: Record<string, string> = {
   general: "المسار العام",
   special: "المسار الخاص",
+};
+
+const memorizationPlanStatusLabels: Record<string, string> = {
+  active: "نشطة",
+  completed: "مكتملة",
+  paused: "متوقفة",
 };
 
 function formatDate(value: string | null | undefined): string {
@@ -61,22 +74,31 @@ export default async function StudentDetailPage({
   try {
     student = await getStudent(id);
   } catch (err) {
-    if (err instanceof ApiError && err.status === 404) notFound();
+    if (err instanceof ApiError && err.status === 404) {
+      notFound();
+    }
     throw err;
   }
 
   const permissions = user.permissions ?? [];
-  const [quranProfile, behavior, sports] = await Promise.all([
-    permissions.includes("quran_circles.view")
-      ? getStudentQuranProfile(id).catch(() => null)
-      : Promise.resolve(null),
-    permissions.includes("behavior.view")
-      ? getStudentBehavior(id).catch(() => null)
-      : Promise.resolve(null),
-    permissions.includes("sports.view")
-      ? getStudentSportsEvaluations(id).catch(() => null)
-      : Promise.resolve(null),
-  ]);
+  const [quranProfile, behavior, sports, memorizationPlan, attendanceSummary] =
+    await Promise.all([
+      permissions.includes("quran_circles.view")
+        ? getStudentQuranProfile(id).catch(() => null)
+        : Promise.resolve(null),
+      permissions.includes("behavior.view")
+        ? getStudentBehavior(id).catch(() => null)
+        : Promise.resolve(null),
+      permissions.includes("sports.view")
+        ? getStudentSportsEvaluations(id).catch(() => null)
+        : Promise.resolve(null),
+      permissions.includes("quran_circles.view")
+        ? getStudentMemorizationPlan(id).catch(() => null)
+        : Promise.resolve(null),
+      permissions.includes("attendance.summary")
+        ? getAttendanceSummary({ student_id: id }).catch(() => null)
+        : Promise.resolve(null),
+    ]);
 
   const exportSections: ExportSection[] = [
     {
@@ -89,7 +111,8 @@ export default async function StudentDetailPage({
         { label: "الجنس", value: student.gender === "male" ? "ذكر" : "أنثى" },
         {
           label: "المرحلة الدراسية",
-          value: stageLabels[student.educational_stage] ?? student.educational_stage,
+          value:
+            stageLabels[student.educational_stage] ?? student.educational_stage,
         },
         {
           label: "المسار القرآني",
@@ -106,7 +129,10 @@ export default async function StudentDetailPage({
       title: "ولي الأمر",
       rows: [
         { label: "الاسم", value: student.parent.user?.name ?? "—" },
-        { label: "البريد الإلكتروني", value: student.parent.user?.email ?? "—" },
+        {
+          label: "البريد الإلكتروني",
+          value: student.parent.user?.email ?? "—",
+        },
         { label: "جوال الطوارئ", value: student.parent.emergency_phone ?? "—" },
         { label: "صلة القرابة", value: student.parent.relationship },
       ],
@@ -122,7 +148,8 @@ export default async function StudentDetailPage({
         { label: "الحالة", value: student.user.is_active ? "نشط" : "موقوف" },
         {
           label: "الأدوار",
-          value: student.user.roles.map((r) => roleLabels[r] ?? r).join("، ") || "—",
+          value:
+            student.user.roles.map((r) => roleLabels[r] ?? r).join("، ") || "—",
         },
       ],
     });
@@ -132,11 +159,72 @@ export default async function StudentDetailPage({
     exportSections.push({
       title: "الملف القرآني",
       rows: [
-        { label: "الحلقة القرآنية", value: quranProfile.quran_circle?.name ?? "—" },
+        {
+          label: "الحلقة القرآنية",
+          value: quranProfile.quran_circle?.name ?? "—",
+        },
         { label: "الجزء الحالي", value: String(quranProfile.current_juz) },
         { label: "السورة الحالية", value: quranProfile.current_surah ?? "—" },
-        { label: "الورد اليومي المستهدف", value: `${quranProfile.target_daily_pages} صفحة` },
-        { label: "إجمالي الأجزاء المحفوظة", value: String(quranProfile.total_memorized_juz) },
+        {
+          label: "الورد اليومي المستهدف",
+          value: `${quranProfile.target_daily_pages} صفحة`,
+        },
+        {
+          label: "إجمالي الأجزاء المحفوظة",
+          value: String(quranProfile.total_memorized_juz),
+        },
+      ],
+    });
+  }
+
+  if (memorizationPlan) {
+    exportSections.push({
+      title: "خطة الحفظ",
+      rows: [
+        {
+          label: "من",
+          value: formatQuranPosition(
+            memorizationPlan.start_surah,
+            memorizationPlan.start_page,
+          ),
+        },
+        {
+          label: "إلى",
+          value: formatQuranPosition(
+            memorizationPlan.end_surah,
+            memorizationPlan.end_page,
+          ),
+        },
+        {
+          label: "الهدف الأسبوعي",
+          value: `${memorizationPlan.weekly_target_pages} صفحة`,
+        },
+        {
+          label: "الحالة",
+          value:
+            memorizationPlanStatusLabels[memorizationPlan.status] ??
+            memorizationPlan.status,
+        },
+      ],
+    });
+  }
+
+  if (attendanceSummary) {
+    exportSections.push({
+      title: "نسبة الحضور",
+      rows: [
+        {
+          label: "نسبة الحضور",
+          value: `${attendanceSummary.attendanceRatePct}%`,
+        },
+        {
+          label: "إجمالي السجلات",
+          value: String(attendanceSummary.totalRecords),
+        },
+        { label: "حاضر", value: String(attendanceSummary.presentCount) },
+        { label: "غائب", value: String(attendanceSummary.absentCount) },
+        { label: "متأخر", value: String(attendanceSummary.lateCount) },
+        { label: "بعذر", value: String(attendanceSummary.excusedCount) },
       ],
     });
   }
@@ -145,13 +233,18 @@ export default async function StudentDetailPage({
     exportSections.push({
       title: "السجل السلوكي",
       rows: [
-        { label: "إجمالي السجلات", value: String(behavior.summary.total_records) },
+        {
+          label: "إجمالي السجلات",
+          value: String(behavior.summary.total_records),
+        },
         { label: "إيجابي", value: String(behavior.summary.positive_count) },
         { label: "سلبي", value: String(behavior.summary.negative_count) },
         { label: "تم الحل", value: String(behavior.summary.resolved_count) },
         ...behavior.incidents.map((incident) => ({
           label: `${incident.title} (${formatDate(incident.incident_date)})`,
-          value: incident.description ?? (incident.type === "positive" ? "إيجابي" : "سلبي"),
+          value:
+            incident.description ??
+            (incident.type === "positive" ? "إيجابي" : "سلبي"),
         })),
       ],
     });
@@ -161,8 +254,14 @@ export default async function StudentDetailPage({
     exportSections.push({
       title: "الأداء الرياضي",
       rows: [
-        { label: "عدد التقييمات", value: String(sports.summary.total_activities_evaluated) },
-        { label: "المعدل العام", value: sports.summary.overall_average.toFixed(1) },
+        {
+          label: "عدد التقييمات",
+          value: String(sports.summary.total_activities_evaluated),
+        },
+        {
+          label: "المعدل العام",
+          value: sports.summary.overall_average.toFixed(1),
+        },
         ...sports.evaluations.map((evaluation, index) => ({
           label: `تقييم ${index + 1}`,
           value: `اللياقة: ${evaluation.fitness_score ?? "—"} — المهارة: ${evaluation.skill_score ?? "—"} — الروح الرياضية: ${evaluation.sportsmanship_score ?? "—"} — المعدل: ${evaluation.average_score}`,
@@ -196,18 +295,28 @@ export default async function StudentDetailPage({
             sections={exportSections}
           />
         </div>
-        <p className="mt-2 text-sm text-muted-foreground">الملف الكامل للطالب</p>
+        <p className="mt-2 text-sm text-muted-foreground">
+          الملف الكامل للطالب
+        </p>
       </section>
 
       <div className="rounded-2xl border border-border bg-card p-6 shadow-sm">
-        <h3 className="mb-4 text-lg font-bold text-foreground">بيانات الطالب</h3>
+        <h3 className="mb-4 text-lg font-bold text-foreground">
+          بيانات الطالب
+        </h3>
         <dl className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
           <Field label="رقم الهوية" value={student.national_id ?? "—"} />
           <Field label="تاريخ الميلاد" value={formatDate(student.birth_date)} />
-          <Field label="الجنس" value={student.gender === "male" ? "ذكر" : "أنثى"} />
+          <Field
+            label="الجنس"
+            value={student.gender === "male" ? "ذكر" : "أنثى"}
+          />
           <Field
             label="المرحلة الدراسية"
-            value={stageLabels[student.educational_stage] ?? student.educational_stage}
+            value={
+              stageLabels[student.educational_stage] ??
+              student.educational_stage
+            }
           />
           <Field
             label="المسار القرآني"
@@ -217,8 +326,12 @@ export default async function StudentDetailPage({
         </dl>
         {student.medical_notes ? (
           <div className="mt-4">
-            <p className="text-xs font-semibold text-muted-foreground">ملاحظات طبية</p>
-            <p className="mt-1 text-sm text-foreground">{student.medical_notes}</p>
+            <p className="text-xs font-semibold text-muted-foreground">
+              ملاحظات طبية
+            </p>
+            <p className="mt-1 text-sm text-foreground">
+              {student.medical_notes}
+            </p>
           </div>
         ) : null}
       </div>
@@ -228,8 +341,14 @@ export default async function StudentDetailPage({
           <h3 className="mb-4 text-lg font-bold text-foreground">ولي الأمر</h3>
           <dl className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
             <Field label="الاسم" value={student.parent.user?.name ?? "—"} />
-            <Field label="البريد الإلكتروني" value={student.parent.user?.email ?? "—"} />
-            <Field label="جوال الطوارئ" value={student.parent.emergency_phone ?? "—"} />
+            <Field
+              label="البريد الإلكتروني"
+              value={student.parent.user?.email ?? "—"}
+            />
+            <Field
+              label="جوال الطوارئ"
+              value={student.parent.emergency_phone ?? "—"}
+            />
             <Field label="صلة القرابة" value={student.parent.relationship} />
           </dl>
         </div>
@@ -238,14 +357,22 @@ export default async function StudentDetailPage({
       {/* Requires users.view (already enforced by the page guard above) — this is the reason the detail page needs both permissions. */}
       {student.user ? (
         <div className="rounded-2xl border border-border bg-card p-6 shadow-sm">
-          <h3 className="mb-4 text-lg font-bold text-foreground">حساب الدخول</h3>
+          <h3 className="mb-4 text-lg font-bold text-foreground">
+            حساب الدخول
+          </h3>
           <dl className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
             <Field label="البريد الإلكتروني" value={student.user.email} />
             <Field label="الجوال" value={student.user.phone ?? "—"} />
-            <Field label="الحالة" value={student.user.is_active ? "نشط" : "موقوف"} />
+            <Field
+              label="الحالة"
+              value={student.user.is_active ? "نشط" : "موقوف"}
+            />
             <Field
               label="الأدوار"
-              value={student.user.roles.map((r) => roleLabels[r] ?? r).join("، ") || "—"}
+              value={
+                student.user.roles.map((r) => roleLabels[r] ?? r).join("، ") ||
+                "—"
+              }
             />
           </dl>
         </div>
@@ -253,11 +380,22 @@ export default async function StudentDetailPage({
 
       {quranProfile ? (
         <div className="rounded-2xl border border-border bg-card p-6 shadow-sm">
-          <h3 className="mb-4 text-lg font-bold text-foreground">الملف القرآني</h3>
+          <h3 className="mb-4 text-lg font-bold text-foreground">
+            الملف القرآني
+          </h3>
           <dl className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            <Field label="الحلقة القرآنية" value={quranProfile.quran_circle?.name ?? "—"} />
-            <Field label="الجزء الحالي" value={String(quranProfile.current_juz)} />
-            <Field label="السورة الحالية" value={quranProfile.current_surah ?? "—"} />
+            <Field
+              label="الحلقة القرآنية"
+              value={quranProfile.quran_circle?.name ?? "—"}
+            />
+            <Field
+              label="الجزء الحالي"
+              value={String(quranProfile.current_juz)}
+            />
+            <Field
+              label="السورة الحالية"
+              value={quranProfile.current_surah ?? "—"}
+            />
             <Field
               label="الورد اليومي المستهدف"
               value={`${quranProfile.target_daily_pages} صفحة`}
@@ -267,32 +405,123 @@ export default async function StudentDetailPage({
               value={String(quranProfile.total_memorized_juz)}
             />
           </dl>
+          {memorizationPlan ? (
+            <div className="mt-6 border-t border-border pt-4">
+              <div className="mb-3 flex items-center justify-between gap-2">
+                <p className="text-sm font-semibold text-foreground">
+                  خطة الحفظ
+                </p>
+                <Badge
+                  variant={
+                    memorizationPlan.status === "active" ? "default" : "outline"
+                  }
+                >
+                  {memorizationPlanStatusLabels[memorizationPlan.status] ??
+                    memorizationPlan.status}
+                </Badge>
+              </div>
+              <QuranPlanRangeBar
+                startSurah={memorizationPlan.start_surah}
+                startPage={memorizationPlan.start_page}
+                endSurah={memorizationPlan.end_surah}
+                endPage={memorizationPlan.end_page}
+              />
+              <dl className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                <Field
+                  label="الهدف الأسبوعي"
+                  value={`${memorizationPlan.weekly_target_pages} صفحة`}
+                />
+              </dl>
+              {memorizationPlan.notes ? (
+                <p className="mt-3 text-sm text-muted-foreground">
+                  {memorizationPlan.notes}
+                </p>
+              ) : null}
+            </div>
+          ) : null}
+        </div>
+      ) : null}
+
+      {attendanceSummary ? (
+        <div className="rounded-2xl border border-border bg-card p-6 shadow-sm">
+          <h3 className="mb-4 text-lg font-bold text-foreground">
+            نسبة الحضور
+          </h3>
+          <div className="flex flex-wrap items-center gap-2 text-sm">
+            <Badge
+              variant={
+                attendanceSummary.attendanceRatePct >= 75
+                  ? "default"
+                  : "outline"
+              }
+            >
+              نسبة الحضور: {attendanceSummary.attendanceRatePct}%
+            </Badge>
+            <Badge variant="outline">
+              إجمالي السجلات: {attendanceSummary.totalRecords}
+            </Badge>
+            <Badge variant="outline">
+              حاضر: {attendanceSummary.presentCount}
+            </Badge>
+            <Badge variant="outline">
+              غائب: {attendanceSummary.absentCount}
+            </Badge>
+            <Badge variant="outline">
+              متأخر: {attendanceSummary.lateCount}
+            </Badge>
+            <Badge variant="outline">
+              بعذر: {attendanceSummary.excusedCount}
+            </Badge>
+          </div>
         </div>
       ) : null}
 
       {behavior ? (
         <div className="rounded-2xl border border-border bg-card p-6 shadow-sm">
-          <h3 className="mb-4 text-lg font-bold text-foreground">السجل السلوكي</h3>
+          <h3 className="mb-4 text-lg font-bold text-foreground">
+            السجل السلوكي
+          </h3>
           <div className="mb-4 flex flex-wrap gap-2 text-sm">
-            <Badge variant="outline">إجمالي: {behavior.summary.total_records}</Badge>
-            <Badge variant="outline">إيجابي: {behavior.summary.positive_count}</Badge>
-            <Badge variant="outline">سلبي: {behavior.summary.negative_count}</Badge>
-            <Badge variant="outline">تم الحل: {behavior.summary.resolved_count}</Badge>
+            <Badge variant="outline">
+              إجمالي: {behavior.summary.total_records}
+            </Badge>
+            <Badge variant="outline">
+              إيجابي: {behavior.summary.positive_count}
+            </Badge>
+            <Badge variant="outline">
+              سلبي: {behavior.summary.negative_count}
+            </Badge>
+            <Badge variant="outline">
+              تم الحل: {behavior.summary.resolved_count}
+            </Badge>
           </div>
           {behavior.incidents.length === 0 ? (
-            <p className="text-sm text-muted-foreground">لا يوجد سجلات سلوكية.</p>
+            <p className="text-sm text-muted-foreground">
+              لا يوجد سجلات سلوكية.
+            </p>
           ) : (
             <ul className="space-y-3">
               {behavior.incidents.map((incident) => (
-                <li key={incident.id} className="rounded-xl border border-border p-4">
+                <li
+                  key={incident.id}
+                  className="rounded-xl border border-border p-4"
+                >
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <p className="font-semibold text-foreground">{incident.title}</p>
-                    <Badge variant={incident.type === "positive" ? "default" : "outline"}>
+                    <p className="font-semibold text-foreground">
+                      {incident.title}
+                    </p>
+                    <Badge
+                      variant={
+                        incident.type === "positive" ? "default" : "outline"
+                      }
+                    >
                       {incident.type === "positive" ? "إيجابي" : "سلبي"}
                     </Badge>
                   </div>
                   {incident.description ? (
-                    <p className="mt-1 text-sm text-muted-foreground">{incident.description}</p>
+                    <p className="mt-1 text-sm text-muted-foreground">
+                      {incident.description}
+                    </p>
                   ) : null}
                   <p className="mt-2 text-xs text-muted-foreground">
                     {formatDate(incident.incident_date)}
@@ -306,23 +535,34 @@ export default async function StudentDetailPage({
 
       {sports ? (
         <div className="rounded-2xl border border-border bg-card p-6 shadow-sm">
-          <h3 className="mb-4 text-lg font-bold text-foreground">الأداء الرياضي</h3>
+          <h3 className="mb-4 text-lg font-bold text-foreground">
+            الأداء الرياضي
+          </h3>
           <div className="mb-4 flex flex-wrap gap-2 text-sm">
             <Badge variant="outline">
               عدد التقييمات: {sports.summary.total_activities_evaluated}
             </Badge>
-            <Badge variant="outline">المعدل العام: {sports.summary.overall_average.toFixed(1)}</Badge>
+            <Badge variant="outline">
+              المعدل العام: {sports.summary.overall_average.toFixed(1)}
+            </Badge>
           </div>
           {sports.evaluations.length === 0 ? (
-            <p className="text-sm text-muted-foreground">لا يوجد تقييمات رياضية.</p>
+            <p className="text-sm text-muted-foreground">
+              لا يوجد تقييمات رياضية.
+            </p>
           ) : (
             <ul className="space-y-3">
               {sports.evaluations.map((evaluation) => (
-                <li key={evaluation.id} className="rounded-xl border border-border p-4 text-sm">
+                <li
+                  key={evaluation.id}
+                  className="rounded-xl border border-border p-4 text-sm"
+                >
                   <div className="flex flex-wrap gap-4">
                     <span>اللياقة: {evaluation.fitness_score ?? "—"}</span>
                     <span>المهارة: {evaluation.skill_score ?? "—"}</span>
-                    <span>الروح الرياضية: {evaluation.sportsmanship_score ?? "—"}</span>
+                    <span>
+                      الروح الرياضية: {evaluation.sportsmanship_score ?? "—"}
+                    </span>
                     <span>المعدل: {evaluation.average_score}</span>
                   </div>
                 </li>

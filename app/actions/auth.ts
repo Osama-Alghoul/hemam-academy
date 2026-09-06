@@ -101,7 +101,9 @@ export async function getCurrentUser(): Promise<UserResource | null> {
   try {
     const cookieStore = await cookies();
     const userCookie = cookieStore.get("user_data")?.value;
-    if (!userCookie) return null;
+    if (!userCookie) {
+      return null;
+    }
     return JSON.parse(userCookie) as UserResource;
   } catch {
     return null;
@@ -123,7 +125,10 @@ export async function registerAction(
   try {
     const res = await fetch(`${getApiBaseUrl()}/auth/register`, {
       method: "POST",
-      headers: { Accept: "application/json", "Content-Type": "application/json" },
+      headers: {
+        Accept: "application/json",
+        "Content-Type": "application/json",
+      },
       body: JSON.stringify(input),
       cache: "no-store",
     });

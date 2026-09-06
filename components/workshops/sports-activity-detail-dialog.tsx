@@ -8,7 +8,10 @@ import {
   getSportsActivity,
   type SportsActivityResource,
 } from "@/lib/api/resources/sports-activities";
-import { listStudents, type StudentResource } from "@/lib/api/resources/students";
+import {
+  listStudents,
+  type StudentResource,
+} from "@/lib/api/resources/students";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -36,7 +39,10 @@ export interface SportsActivityDetailDialogProps {
   onOpenChange: (open: boolean) => void;
 }
 
-export function SportsActivityDetailDialog({ activityId, onOpenChange }: SportsActivityDetailDialogProps) {
+export function SportsActivityDetailDialog({
+  activityId,
+  onOpenChange,
+}: SportsActivityDetailDialogProps) {
   const [activity, setActivity] = useState<SportsActivityResource | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [students, setStudents] = useState<StudentResource[]>([]);
@@ -53,27 +59,35 @@ export function SportsActivityDetailDialog({ activityId, onOpenChange }: SportsA
   const [isAddingEval, startAddingEval] = useTransition();
 
   function load() {
-    if (activityId === null) return;
+    if (activityId === null) {
+      return;
+    }
     setError(null);
     setActivity(null);
     getSportsActivity(activityId)
       .then(setActivity)
       .catch((err: unknown) => {
-        setError(err instanceof Error ? err.message : "تعذر تحميل بيانات النشاط.");
+        setError(
+          err instanceof Error ? err.message : "تعذر تحميل بيانات النشاط.",
+        );
       });
   }
 
   useEffect(load, [activityId]);
 
   useEffect(() => {
-    if (activityId === null) return;
+    if (activityId === null) {
+      return;
+    }
     listStudents({ per_page: 200 })
       .then((r) => setStudents(r.items))
       .catch(() => setStudents([]));
   }, [activityId]);
 
   function handleSavePreparation() {
-    if (activityId === null) return;
+    if (activityId === null) {
+      return;
+    }
     startSavingPrep(async () => {
       const result = await addSportsPreparation(activityId, {
         warmup_plan: warmupPlan || null,
@@ -81,7 +95,11 @@ export function SportsActivityDetailDialog({ activityId, onOpenChange }: SportsA
         required_equipment: requiredEquipment || null,
       });
       if (!result.success) {
-        toast.add({ title: "تعذر حفظ التحضير", description: result.message, type: "error" });
+        toast.add({
+          title: "تعذر حفظ التحضير",
+          description: result.message,
+          type: "error",
+        });
         return;
       }
       toast.add({ title: "تم حفظ تحضير النشاط", type: "success" });
@@ -90,16 +108,24 @@ export function SportsActivityDetailDialog({ activityId, onOpenChange }: SportsA
   }
 
   function handleAddEvaluation() {
-    if (activityId === null || !evalStudentId) return;
+    if (activityId === null || !evalStudentId) {
+      return;
+    }
     startAddingEval(async () => {
       const result = await addSportsEvaluation(activityId, {
         student_id: Number(evalStudentId),
         fitness_score: fitnessScore ? Number(fitnessScore) : null,
         skill_score: skillScore ? Number(skillScore) : null,
-        sportsmanship_score: sportsmanshipScore ? Number(sportsmanshipScore) : null,
+        sportsmanship_score: sportsmanshipScore
+          ? Number(sportsmanshipScore)
+          : null,
       });
       if (!result.success) {
-        toast.add({ title: "تعذر إضافة التقييم", description: result.message, type: "error" });
+        toast.add({
+          title: "تعذر إضافة التقييم",
+          description: result.message,
+          type: "error",
+        });
         return;
       }
       toast.add({ title: "تمت إضافة التقييم", type: "success" });
@@ -111,7 +137,9 @@ export function SportsActivityDetailDialog({ activityId, onOpenChange }: SportsA
     });
   }
 
-  const evaluatedIds = new Set((activity?.evaluations ?? []).map((e) => e.student_id));
+  const evaluatedIds = new Set(
+    (activity?.evaluations ?? []).map((e) => e.student_id),
+  );
   const evaluableStudents = students.filter((s) => !evaluatedIds.has(s.id));
 
   return (
@@ -143,15 +171,21 @@ export function SportsActivityDetailDialog({ activityId, onOpenChange }: SportsA
               {activity.preparation ? (
                 <div className="space-y-2 rounded-lg border border-border p-3 text-sm">
                   <p>
-                    <span className="font-semibold text-foreground">الإحماء: </span>
+                    <span className="font-semibold text-foreground">
+                      الإحماء:{" "}
+                    </span>
                     {activity.preparation.warmup_plan ?? "—"}
                   </p>
                   <p>
-                    <span className="font-semibold text-foreground">التمارين الأساسية: </span>
+                    <span className="font-semibold text-foreground">
+                      التمارين الأساسية:{" "}
+                    </span>
                     {activity.preparation.main_drills ?? "—"}
                   </p>
                   <p>
-                    <span className="font-semibold text-foreground">المعدات المطلوبة: </span>
+                    <span className="font-semibold text-foreground">
+                      المعدات المطلوبة:{" "}
+                    </span>
                     {activity.preparation.required_equipment ?? "—"}
                   </p>
                 </div>
@@ -167,7 +201,9 @@ export function SportsActivityDetailDialog({ activityId, onOpenChange }: SportsA
                     />
                   </Field>
                   <Field>
-                    <FieldLabel htmlFor="prep-drills">التمارين الأساسية</FieldLabel>
+                    <FieldLabel htmlFor="prep-drills">
+                      التمارين الأساسية
+                    </FieldLabel>
                     <Textarea
                       id="prep-drills"
                       rows={2}
@@ -176,15 +212,23 @@ export function SportsActivityDetailDialog({ activityId, onOpenChange }: SportsA
                     />
                   </Field>
                   <Field>
-                    <FieldLabel htmlFor="prep-equipment">المعدات المطلوبة</FieldLabel>
+                    <FieldLabel htmlFor="prep-equipment">
+                      المعدات المطلوبة
+                    </FieldLabel>
                     <Input
                       id="prep-equipment"
                       value={requiredEquipment}
                       onChange={(e) => setRequiredEquipment(e.target.value)}
                     />
                   </Field>
-                  <Button type="button" disabled={isSavingPrep} onClick={handleSavePreparation}>
-                    {isSavingPrep ? <Loader2 className="size-4 animate-spin" /> : null}
+                  <Button
+                    type="button"
+                    disabled={isSavingPrep}
+                    onClick={handleSavePreparation}
+                  >
+                    {isSavingPrep ? (
+                      <Loader2 className="size-4 animate-spin" />
+                    ) : null}
                     حفظ التحضير
                   </Button>
                 </div>
@@ -193,17 +237,25 @@ export function SportsActivityDetailDialog({ activityId, onOpenChange }: SportsA
 
             <TabsContent value="evaluations" className="mt-4 space-y-3">
               {(activity.evaluations ?? []).length === 0 ? (
-                <p className="py-4 text-center text-sm text-muted-foreground">لا توجد تقييمات بعد.</p>
+                <p className="py-4 text-center text-sm text-muted-foreground">
+                  لا توجد تقييمات بعد.
+                </p>
               ) : (
                 <div className="space-y-2">
                   {activity.evaluations!.map((evaluation) => (
-                    <div key={evaluation.id} className="rounded-lg border border-border p-3 text-sm">
+                    <div
+                      key={evaluation.id}
+                      className="rounded-lg border border-border p-3 text-sm"
+                    >
                       <p className="font-semibold text-foreground">
-                        {evaluation.student?.full_name ?? `#${evaluation.student_id}`}
+                        {evaluation.student?.full_name ??
+                          `#${evaluation.student_id}`}
                       </p>
                       <p className="mt-1 text-xs text-muted-foreground">
-                        اللياقة: {evaluation.fitness_score ?? "—"} — المهارة: {evaluation.skill_score ?? "—"} —
-                        الروح الرياضية: {evaluation.sportsmanship_score ?? "—"} — المتوسط: {evaluation.average_score}
+                        اللياقة: {evaluation.fitness_score ?? "—"} — المهارة:{" "}
+                        {evaluation.skill_score ?? "—"} — الروح الرياضية:{" "}
+                        {evaluation.sportsmanship_score ?? "—"} — المتوسط:{" "}
+                        {evaluation.average_score}
                       </p>
                     </div>
                   ))}
@@ -215,7 +267,12 @@ export function SportsActivityDetailDialog({ activityId, onOpenChange }: SportsA
                   <Field>
                     <FieldLabel>الطالب</FieldLabel>
                     <Select
-                      items={Object.fromEntries(evaluableStudents.map((s) => [String(s.id), s.full_name]))}
+                      items={Object.fromEntries(
+                        evaluableStudents.map((s) => [
+                          String(s.id),
+                          s.full_name,
+                        ]),
+                      )}
                       value={evalStudentId}
                       onValueChange={(v) => setEvalStudentId(v ?? "")}
                     >
@@ -255,7 +312,9 @@ export function SportsActivityDetailDialog({ activityId, onOpenChange }: SportsA
                       />
                     </Field>
                     <Field>
-                      <FieldLabel htmlFor="eval-sportsmanship">الروح الرياضية</FieldLabel>
+                      <FieldLabel htmlFor="eval-sportsmanship">
+                        الروح الرياضية
+                      </FieldLabel>
                       <Input
                         id="eval-sportsmanship"
                         type="number"
@@ -271,7 +330,11 @@ export function SportsActivityDetailDialog({ activityId, onOpenChange }: SportsA
                     disabled={isAddingEval || !evalStudentId}
                     onClick={handleAddEvaluation}
                   >
-                    {isAddingEval ? <Loader2 className="size-4 animate-spin" /> : <Plus className="size-4" />}
+                    {isAddingEval ? (
+                      <Loader2 className="size-4 animate-spin" />
+                    ) : (
+                      <Plus className="size-4" />
+                    )}
                     إضافة تقييم
                   </Button>
                 </div>

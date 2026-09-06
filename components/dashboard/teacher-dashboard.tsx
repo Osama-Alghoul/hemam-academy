@@ -3,7 +3,10 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { AlertCircle, ArrowLeft, BookOpen } from "lucide-react";
-import { getMyQuranCircle, type QuranCircleResource } from "@/lib/api/resources/quran-circles";
+import {
+  getMyQuranCircle,
+  type QuranCircleResource,
+} from "@/lib/api/resources/quran-circles";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
@@ -26,7 +29,9 @@ export function TeacherDashboard() {
     getMyQuranCircle()
       .then(setCircle)
       .catch((err: unknown) => {
-        setError(err instanceof Error ? err.message : "تعذر تحميل بيانات الحلقة.");
+        setError(
+          err instanceof Error ? err.message : "تعذر تحميل بيانات الحلقة.",
+        );
       })
       .finally(() => setLoading(false));
   }
@@ -54,13 +59,16 @@ export function TeacherDashboard() {
     );
   }
 
-  if (!circle) return null;
+  if (!circle) {
+    return null;
+  }
 
   const profiles = circle.student_profiles ?? [];
   const withProgress = profiles.filter((p) => p.total_memorized_juz > 0);
   const averageMemorized =
     withProgress.length > 0
-      ? withProgress.reduce((sum, p) => sum + p.total_memorized_juz, 0) / withProgress.length
+      ? withProgress.reduce((sum, p) => sum + p.total_memorized_juz, 0) /
+        withProgress.length
       : 0;
 
   return (
@@ -69,7 +77,9 @@ export function TeacherDashboard() {
         <p className="text-sm text-primary-foreground/70">حلقتك</p>
         <h3 className="mt-1 text-xl font-bold">{circle.name}</h3>
         {circle.description ? (
-          <p className="mt-2 text-sm text-primary-foreground/75">{circle.description}</p>
+          <p className="mt-2 text-sm text-primary-foreground/75">
+            {circle.description}
+          </p>
         ) : null}
       </div>
 
@@ -78,13 +88,16 @@ export function TeacherDashboard() {
           <p className="text-sm text-muted-foreground">عدد الطلاب</p>
           <p className="mt-2 text-3xl font-bold text-primary">
             {circle.students_count ?? profiles.length}{" "}
-            <span className="text-base font-normal">/ {circle.max_capacity}</span>
+            <span className="text-base font-normal">
+              / {circle.max_capacity}
+            </span>
           </p>
         </div>
         <div className="rounded-2xl border border-border bg-card p-5 shadow-sm">
           <p className="text-sm text-muted-foreground">متوسط الحفظ في الحلقة</p>
           <p className="mt-2 text-3xl font-bold text-primary">
-            {averageMemorized.toFixed(1)} <span className="text-base font-normal">جزء</span>
+            {averageMemorized.toFixed(1)}{" "}
+            <span className="text-base font-normal">جزء</span>
           </p>
         </div>
       </div>
@@ -92,7 +105,11 @@ export function TeacherDashboard() {
       <div className="overflow-hidden rounded-2xl border border-border bg-card shadow-sm">
         <div className="flex items-center justify-between p-5 pb-0">
           <h3 className="font-bold text-primary">أحدث تقدم الطلاب</h3>
-          <Button variant="outline" size="sm" render={<Link href="/students" />}>
+          <Button
+            variant="outline"
+            size="sm"
+            render={<Link href="/students" />}
+          >
             عرض جميع الطلاب
             <ArrowLeft className="size-4" />
           </Button>
@@ -119,7 +136,8 @@ export function TeacherDashboard() {
               profiles.slice(0, 5).map((profile) => (
                 <TableRow key={profile.id}>
                   <TableCell className="font-semibold text-foreground">
-                    {profile.student?.full_name ?? `طالب #${profile.student_id}`}
+                    {profile.student?.full_name ??
+                      `طالب #${profile.student_id}`}
                   </TableCell>
                   <TableCell>{profile.current_juz} / 30</TableCell>
                   <TableCell>{profile.total_memorized_juz} جزء</TableCell>

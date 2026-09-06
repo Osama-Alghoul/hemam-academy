@@ -68,7 +68,10 @@ export const statusLabels: Record<string, string> = {
   completed: "منتهي",
 };
 
-type DialogState = { mode: "create" | "edit"; term?: AcademicTermResource } | null;
+type DialogState = {
+  mode: "create" | "edit";
+  term?: AcademicTermResource;
+} | null;
 
 export interface TermsTabProps {
   /** terms.create */
@@ -98,7 +101,9 @@ export function TermsTab({
   const [page, setPage] = useState(1);
 
   const [dialogState, setDialogState] = useState<DialogState>(null);
-  const [deleteTarget, setDeleteTarget] = useState<AcademicTermResource | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<AcademicTermResource | null>(
+    null,
+  );
   const [pendingActionId, setPendingActionId] = useState<number | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
 
@@ -115,7 +120,9 @@ export function TermsTab({
         setMeta(result.meta);
       })
       .catch((err: unknown) => {
-        setError(err instanceof Error ? err.message : "تعذر تحميل الفصول الدراسية.");
+        setError(
+          err instanceof Error ? err.message : "تعذر تحميل الفصول الدراسية.",
+        );
       })
       .finally(() => setLoading(false));
   }, [statusFilter, page]);
@@ -129,7 +136,11 @@ export function TermsTab({
     const result = await setCurrentTerm(term.id);
     setPendingActionId(null);
     if (!result.success) {
-      toast.add({ title: "تعذر تعيين الفصل الحالي", description: result.message, type: "error" });
+      toast.add({
+        title: "تعذر تعيين الفصل الحالي",
+        description: result.message,
+        type: "error",
+      });
       return;
     }
     toast.add({ title: "تم تعيين الفصل الدراسي الحالي", type: "success" });
@@ -137,12 +148,18 @@ export function TermsTab({
   }
 
   async function handleConfirmDelete() {
-    if (!deleteTarget) return;
+    if (!deleteTarget) {
+      return;
+    }
     setIsDeleting(true);
     const result = await deleteTerm(deleteTarget.id);
     setIsDeleting(false);
     if (!result.success) {
-      toast.add({ title: "تعذر حذف الفصل الدراسي", description: result.message, type: "error" });
+      toast.add({
+        title: "تعذر حذف الفصل الدراسي",
+        description: result.message,
+        type: "error",
+      });
       return;
     }
     toast.add({ title: "تم حذف الفصل الدراسي", type: "success" });
@@ -190,23 +207,30 @@ export function TermsTab({
               <TableHead>البداية — النهاية</TableHead>
               <TableHead>عدد الجلسات</TableHead>
               <TableHead>الحالة</TableHead>
-              {hasRowActions ? <TableHead className="text-left">الإجراءات</TableHead> : null}
+              {hasRowActions ? (
+                <TableHead className="text-left">الإجراءات</TableHead>
+              ) : null}
             </TableRow>
           </TableHeader>
           <TableBody>
             {loading ? (
               Array.from({ length: 4 }).map((_, i) => (
                 <TableRow key={i}>
-                  {Array.from({ length: hasRowActions ? 6 : 5 }).map((__, j) => (
-                    <TableCell key={j}>
-                      <Skeleton className="h-4 w-full max-w-28" />
-                    </TableCell>
-                  ))}
+                  {Array.from({ length: hasRowActions ? 6 : 5 }).map(
+                    (__, j) => (
+                      <TableCell key={j}>
+                        <Skeleton className="h-4 w-full max-w-28" />
+                      </TableCell>
+                    ),
+                  )}
                 </TableRow>
               ))
             ) : error ? (
               <TableRow>
-                <TableCell colSpan={hasRowActions ? 6 : 5} className="py-10 text-center">
+                <TableCell
+                  colSpan={hasRowActions ? 6 : 5}
+                  className="py-10 text-center"
+                >
                   <div className="flex flex-col items-center gap-3 text-sm text-muted-foreground">
                     <AlertCircle className="size-6 text-destructive" />
                     {error}
@@ -218,7 +242,10 @@ export function TermsTab({
               </TableRow>
             ) : terms.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={hasRowActions ? 6 : 5} className="py-10 text-center">
+                <TableCell
+                  colSpan={hasRowActions ? 6 : 5}
+                  className="py-10 text-center"
+                >
                   <div className="flex flex-col items-center gap-2 text-sm text-muted-foreground">
                     <CalendarDays className="size-6" />
                     لا يوجد فصول دراسية مطابقة.
@@ -234,7 +261,9 @@ export function TermsTab({
                 >
                   <TableCell className="whitespace-normal">
                     <div className="flex items-center gap-1.5">
-                      <p className="font-semibold text-foreground">{term.name}</p>
+                      <p className="font-semibold text-foreground">
+                        {term.name}
+                      </p>
                       {term.is_current ? (
                         <Star className="size-3.5 fill-accent text-accent" />
                       ) : null}
@@ -246,19 +275,30 @@ export function TermsTab({
                   </TableCell>
                   <TableCell>{term.total_sessions}</TableCell>
                   <TableCell>
-                    <Badge variant={term.status === "active" ? "default" : "outline"}>
+                    <Badge
+                      variant={term.status === "active" ? "default" : "outline"}
+                    >
                       {statusLabels[term.status] ?? term.status}
                     </Badge>
                   </TableCell>
                   {hasRowActions ? (
-                    <TableCell className="text-left" onClick={(e) => e.stopPropagation()}>
+                    <TableCell
+                      className="text-left"
+                      onClick={(e) => e.stopPropagation()}
+                    >
                       <DropdownMenu>
-                        <DropdownMenuTrigger render={<Button variant="ghost" size="icon-sm" />}>
+                        <DropdownMenuTrigger
+                          render={<Button variant="ghost" size="icon-sm" />}
+                        >
                           <MoreVertical className="size-4" />
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end">
                           {canEdit ? (
-                            <DropdownMenuItem onClick={() => setDialogState({ mode: "edit", term })}>
+                            <DropdownMenuItem
+                              onClick={() =>
+                                setDialogState({ mode: "edit", term })
+                              }
+                            >
                               <Pencil className="size-4" />
                               تعديل
                             </DropdownMenuItem>
@@ -328,7 +368,11 @@ export function TermsTab({
       ) : null}
 
       <TermFormDialog
-        key={dialogState?.mode === "edit" ? `edit-${dialogState.term?.id}` : "create"}
+        key={
+          dialogState?.mode === "edit"
+            ? `edit-${dialogState.term?.id}`
+            : "create"
+        }
         mode={dialogState?.mode ?? "create"}
         term={dialogState?.term}
         open={dialogState !== null}
@@ -344,7 +388,8 @@ export function TermsTab({
           <AlertDialogHeader>
             <AlertDialogTitle>حذف الفصل الدراسي</AlertDialogTitle>
             <AlertDialogDescription>
-              هل أنت متأكد من حذف {deleteTarget?.name}؟ لا يمكن التراجع عن هذا الإجراء.
+              هل أنت متأكد من حذف {deleteTarget?.name}؟ لا يمكن التراجع عن هذا
+              الإجراء.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

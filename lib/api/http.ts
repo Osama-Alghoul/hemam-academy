@@ -64,7 +64,9 @@ async function request(path: string, init?: RequestInit): Promise<Response> {
  * where the cookie is present but the backend no longer accepts it.
  */
 async function redirectIfUnauthenticated(res: Response): Promise<void> {
-  if (res.status !== 401) return;
+  if (res.status !== 401) {
+    return;
+  }
   try {
     const cookieStore = await cookies();
     cookieStore.delete("auth_token");
@@ -98,7 +100,9 @@ export async function apiFetch<T>(
 ): Promise<T> {
   const res = await request(path, init);
   await redirectIfUnauthenticated(res);
-  if (!res.ok) throw new ApiError(await parseErrorBody(res));
+  if (!res.ok) {
+    throw new ApiError(await parseErrorBody(res));
+  }
   const json: ApiEnvelope<T> = await res.json();
   return json.data;
 }
@@ -110,7 +114,9 @@ export async function apiFetchPaginated<T>(
 ): Promise<PaginatedResult<T>> {
   const res = await request(path, init);
   await redirectIfUnauthenticated(res);
-  if (!res.ok) throw new ApiError(await parseErrorBody(res));
+  if (!res.ok) {
+    throw new ApiError(await parseErrorBody(res));
+  }
   const json: RawPaginatedEnvelope<T> = await res.json();
   return {
     items: json.data,
@@ -168,12 +174,16 @@ export async function performAction<T = undefined>(
 
 /** Builds a query string from a filters object, dropping empty/undefined values. */
 export function buildQuery<T extends object>(params?: T): string {
-  if (!params) return "";
+  if (!params) {
+    return "";
+  }
   const search = new URLSearchParams();
   for (const [key, value] of Object.entries(
     params as Record<string, unknown>,
   )) {
-    if (value === undefined || value === null || value === "") continue;
+    if (value === undefined || value === null || value === "") {
+      continue;
+    }
     search.set(key, String(value));
   }
   const qs = search.toString();

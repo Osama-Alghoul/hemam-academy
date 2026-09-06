@@ -13,7 +13,10 @@ import {
   type StoreSportsActivityRequest,
   type UpdateSportsActivityRequest,
 } from "@/lib/api/resources/sports-activities";
-import { listTerms, type AcademicTermResource } from "@/lib/api/resources/terms";
+import {
+  listTerms,
+  type AcademicTermResource,
+} from "@/lib/api/resources/terms";
 import { listUsers } from "@/lib/api/resources/users";
 import type { UserResource } from "@/lib/auth";
 import { Button } from "@/components/ui/button";
@@ -34,7 +37,12 @@ import {
   DialogTitle,
   DialogDescription,
 } from "@/components/ui/dialog";
-import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
+import {
+  Field,
+  FieldError,
+  FieldGroup,
+  FieldLabel,
+} from "@/components/ui/field";
 import { toast } from "@/components/ui/toast";
 
 const statusLabels: Record<SportsActivityStatus, string> = {
@@ -76,7 +84,9 @@ export function SportsActivityFormDialog({
   const [coaches, setCoaches] = useState<UserResource[]>([]);
 
   useEffect(() => {
-    if (!open) return;
+    if (!open) {
+      return;
+    }
     listTerms({ per_page: 50 }).then((r) => setTerms(r.items));
     listUsers({ role: "sports_officer", per_page: 100 })
       .then((r) => setCoaches(r.items))
@@ -92,7 +102,9 @@ export function SportsActivityFormDialog({
   } = useForm<FormValues>({
     resolver: zodResolver(schema),
     defaultValues: {
-      academic_term_id: activity?.academic_term_id ? String(activity.academic_term_id) : "",
+      academic_term_id: activity?.academic_term_id
+        ? String(activity.academic_term_id)
+        : "",
       title: activity?.title ?? "",
       description: activity?.description ?? "",
       activity_type: activity?.activity_type ?? "",
@@ -129,7 +141,12 @@ export function SportsActivityFormDialog({
             } satisfies UpdateSportsActivityRequest);
 
       if (!result.success) {
-        const knownFields: (keyof FormValues)[] = ["academic_term_id", "title", "activity_date", "activity_type"];
+        const knownFields: (keyof FormValues)[] = [
+          "academic_term_id",
+          "title",
+          "activity_date",
+          "activity_type",
+        ];
         if (result.errors) {
           for (const [field, messages] of Object.entries(result.errors)) {
             if ((knownFields as string[]).includes(field)) {
@@ -159,9 +176,13 @@ export function SportsActivityFormDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle>{mode === "create" ? "إضافة نشاط رياضي" : "تعديل النشاط الرياضي"}</DialogTitle>
+          <DialogTitle>
+            {mode === "create" ? "إضافة نشاط رياضي" : "تعديل النشاط الرياضي"}
+          </DialogTitle>
           <DialogDescription>
-            {mode === "create" ? "أدخل بيانات النشاط الجديد." : "حدّث بيانات النشاط."}
+            {mode === "create"
+              ? "أدخل بيانات النشاط الجديد."
+              : "حدّث بيانات النشاط."}
           </DialogDescription>
         </DialogHeader>
 
@@ -169,7 +190,11 @@ export function SportsActivityFormDialog({
           <FieldGroup className="gap-4">
             <Field data-invalid={!!errors.title}>
               <FieldLabel htmlFor="activity-title">العنوان</FieldLabel>
-              <Input id="activity-title" aria-invalid={!!errors.title} {...register("title")} />
+              <Input
+                id="activity-title"
+                aria-invalid={!!errors.title}
+                {...register("title")}
+              />
               <FieldError errors={errors.title ? [errors.title] : undefined} />
             </Field>
 
@@ -181,7 +206,9 @@ export function SportsActivityFormDialog({
                   name="academic_term_id"
                   render={({ field }) => (
                     <Select
-                      items={Object.fromEntries(terms.map((t) => [String(t.id), t.name]))}
+                      items={Object.fromEntries(
+                        terms.map((t) => [String(t.id), t.name]),
+                      )}
                       value={field.value}
                       onValueChange={(v) => field.onChange(v ?? "")}
                     >
@@ -198,7 +225,13 @@ export function SportsActivityFormDialog({
                     </Select>
                   )}
                 />
-                <FieldError errors={errors.academic_term_id ? [errors.academic_term_id] : undefined} />
+                <FieldError
+                  errors={
+                    errors.academic_term_id
+                      ? [errors.academic_term_id]
+                      : undefined
+                  }
+                />
               </Field>
               <Field data-invalid={!!errors.activity_date}>
                 <FieldLabel htmlFor="activity-date">التاريخ</FieldLabel>
@@ -208,7 +241,11 @@ export function SportsActivityFormDialog({
                   aria-invalid={!!errors.activity_date}
                   {...register("activity_date")}
                 />
-                <FieldError errors={errors.activity_date ? [errors.activity_date] : undefined} />
+                <FieldError
+                  errors={
+                    errors.activity_date ? [errors.activity_date] : undefined
+                  }
+                />
               </Field>
             </div>
 
@@ -231,7 +268,9 @@ export function SportsActivityFormDialog({
                   name="coach_id"
                   render={({ field }) => (
                     <Select
-                      items={Object.fromEntries(coaches.map((c) => [String(c.id), c.name]))}
+                      items={Object.fromEntries(
+                        coaches.map((c) => [String(c.id), c.name]),
+                      )}
                       value={field.value}
                       onValueChange={(v) => field.onChange(v ?? "")}
                     >
@@ -255,7 +294,11 @@ export function SportsActivityFormDialog({
                   control={control}
                   name="status"
                   render={({ field }) => (
-                    <Select items={statusLabels} value={field.value} onValueChange={(v) => field.onChange(v)}>
+                    <Select
+                      items={statusLabels}
+                      value={field.value}
+                      onValueChange={(v) => field.onChange(v)}
+                    >
                       <SelectTrigger className="w-full">
                         <SelectValue />
                       </SelectTrigger>
@@ -274,12 +317,20 @@ export function SportsActivityFormDialog({
 
             <Field>
               <FieldLabel htmlFor="activity-description">الوصف</FieldLabel>
-              <Textarea id="activity-description" rows={2} {...register("description")} />
+              <Textarea
+                id="activity-description"
+                rows={2}
+                {...register("description")}
+              />
             </Field>
           </FieldGroup>
 
           <DialogFooter className="mt-2">
-            <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => onOpenChange(false)}
+            >
               إلغاء
             </Button>
             <Button type="submit" disabled={isPending}>

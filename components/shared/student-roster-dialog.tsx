@@ -3,7 +3,10 @@
 import { useEffect, useState, useTransition } from "react";
 import { AlertCircle, Loader2, Plus, Trash2, Users } from "lucide-react";
 import type { ActionResponse } from "@/lib/api/types";
-import { listStudents, type StudentResource } from "@/lib/api/resources/students";
+import {
+  listStudents,
+  type StudentResource,
+} from "@/lib/api/resources/students";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
@@ -47,20 +50,26 @@ export function StudentRosterDialog({
   const [isAdding, startAdding] = useTransition();
 
   function load() {
-    if (!open) return;
+    if (!open) {
+      return;
+    }
     setError(null);
     setRoster(null);
     loadRoster()
       .then(setRoster)
       .catch((err: unknown) => {
-        setError(err instanceof Error ? err.message : "تعذر تحميل قائمة الطلاب.");
+        setError(
+          err instanceof Error ? err.message : "تعذر تحميل قائمة الطلاب.",
+        );
       });
   }
 
   useEffect(load, [open]);
 
   useEffect(() => {
-    if (!open) return;
+    if (!open) {
+      return;
+    }
     listStudents({ per_page: 200 })
       .then((r) => setAllStudents(r.items))
       .catch(() => {
@@ -72,11 +81,17 @@ export function StudentRosterDialog({
   const addableStudents = allStudents.filter((s) => !rosterIds.has(s.id));
 
   function handleAdd() {
-    if (!pickedStudentId) return;
+    if (!pickedStudentId) {
+      return;
+    }
     startAdding(async () => {
       const result = await onAdd(Number(pickedStudentId));
       if (!result.success) {
-        toast.add({ title: "تعذر إضافة الطالب", description: result.message, type: "error" });
+        toast.add({
+          title: "تعذر إضافة الطالب",
+          description: result.message,
+          type: "error",
+        });
         return;
       }
       setPickedStudentId("");
@@ -89,7 +104,11 @@ export function StudentRosterDialog({
     const result = await onRemove(studentId);
     setPendingId(null);
     if (!result.success) {
-      toast.add({ title: "تعذر إزالة الطالب", description: result.message, type: "error" });
+      toast.add({
+        title: "تعذر إزالة الطالب",
+        description: result.message,
+        type: "error",
+      });
       return;
     }
     load();
@@ -147,7 +166,9 @@ export function StudentRosterDialog({
 
         <div className="flex items-end gap-2 border-t border-border pt-4">
           <Select
-            items={Object.fromEntries(addableStudents.map((s) => [String(s.id), s.full_name]))}
+            items={Object.fromEntries(
+              addableStudents.map((s) => [String(s.id), s.full_name]),
+            )}
             value={pickedStudentId}
             onValueChange={(v) => setPickedStudentId(v ?? "")}
           >
@@ -162,8 +183,16 @@ export function StudentRosterDialog({
               ))}
             </SelectContent>
           </Select>
-          <Button type="button" disabled={isAdding || !pickedStudentId} onClick={handleAdd}>
-            {isAdding ? <Loader2 className="size-4 animate-spin" /> : <Plus className="size-4" />}
+          <Button
+            type="button"
+            disabled={isAdding || !pickedStudentId}
+            onClick={handleAdd}
+          >
+            {isAdding ? (
+              <Loader2 className="size-4 animate-spin" />
+            ) : (
+              <Plus className="size-4" />
+            )}
             إضافة
           </Button>
         </div>

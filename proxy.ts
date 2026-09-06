@@ -6,7 +6,9 @@ import { getRouteGuard, type PermissionUser } from "@/lib/route-permissions";
 const PUBLIC_PATHS = ["/login"];
 
 function parseUserCookie(raw: string | undefined): PermissionUser | null {
-  if (!raw) return null;
+  if (!raw) {
+    return null;
+  }
   try {
     return JSON.parse(raw) as PermissionUser;
   } catch {

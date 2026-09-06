@@ -42,9 +42,14 @@ export const routeGuards: Record<string, (user: PermissionUser) => boolean> = {
   // Anyone who can manage users already has the same data at /users.
   teachers: (user) => has(user, "users.view") && !canManageUsers(user),
   attendance: (user) => has(user, "attendance.record"),
-  quran: (user) => hasAny(user, ["quran_circles.view", "quran_paths.view", "groups.view"]),
+  quran: (user) =>
+    hasAny(user, ["quran_circles.view", "quran_paths.view", "groups.view"]),
   workshops: (user) =>
-    hasAny(user, ["workshops.view", "workshop_preparations.view", "sports.create"]),
+    hasAny(user, [
+      "workshops.view",
+      "workshop_preparations.view",
+      "sports.create",
+    ]),
   // enrollments.view (not the near-universal reports.view — see docs, it's
   // granted to every single role) matches this page's real audience: whoever
   // manages the enrollments it lists.
@@ -80,9 +85,13 @@ const dynamicGuards: Array<{
 ];
 
 /** Returns the guard for a pathname, or null if the route has no permission requirement (e.g. "/"). */
-export function getRouteGuard(pathname: string): ((user: PermissionUser) => boolean) | null {
+export function getRouteGuard(
+  pathname: string,
+): ((user: PermissionUser) => boolean) | null {
   const dynamic = dynamicGuards.find((d) => d.test(pathname));
-  if (dynamic) return dynamic.guard;
+  if (dynamic) {
+    return dynamic.guard;
+  }
   const base = pathname.split("/")[1] ?? "";
   return routeGuards[base] ?? null;
 }

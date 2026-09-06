@@ -21,8 +21,14 @@ import {
   type BehaviorStatus,
   type BehaviorType,
 } from "@/lib/api/resources/behavior-incidents";
-import { listStudents, type StudentResource } from "@/lib/api/resources/students";
-import { listTerms, type AcademicTermResource } from "@/lib/api/resources/terms";
+import {
+  listStudents,
+  type StudentResource,
+} from "@/lib/api/resources/students";
+import {
+  listTerms,
+  type AcademicTermResource,
+} from "@/lib/api/resources/terms";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -64,15 +70,25 @@ import { BehaviorActionsDialog } from "./behavior-actions-dialog";
 
 const PER_PAGE = 10;
 
-const typeLabels: Record<string, string> = { positive: "إيجابي", negative: "سلبي" };
-const severityLabels: Record<string, string> = { minor: "بسيط", moderate: "متوسط", severe: "شديد" };
+const typeLabels: Record<string, string> = {
+  positive: "إيجابي",
+  negative: "سلبي",
+};
+const severityLabels: Record<string, string> = {
+  minor: "بسيط",
+  moderate: "متوسط",
+  severe: "شديد",
+};
 const statusLabels: Record<string, string> = {
   pending: "قيد الانتظار",
   in_progress: "قيد المعالجة",
   resolved: "تم الحل",
 };
 
-type DialogState = { mode: "create" | "edit"; incident?: BehaviorIncidentResource } | null;
+type DialogState = {
+  mode: "create" | "edit";
+  incident?: BehaviorIncidentResource;
+} | null;
 
 export function BehaviorTab() {
   const [incidents, setIncidents] = useState<BehaviorIncidentResource[]>([]);
@@ -89,8 +105,11 @@ export function BehaviorTab() {
   const [page, setPage] = useState(1);
 
   const [dialogState, setDialogState] = useState<DialogState>(null);
-  const [actionsIncidentId, setActionsIncidentId] = useState<number | null>(null);
-  const [deleteTarget, setDeleteTarget] = useState<BehaviorIncidentResource | null>(null);
+  const [actionsIncidentId, setActionsIncidentId] = useState<number | null>(
+    null,
+  );
+  const [deleteTarget, setDeleteTarget] =
+    useState<BehaviorIncidentResource | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
 
   useEffect(() => {
@@ -104,8 +123,12 @@ export function BehaviorTab() {
     listBehaviorIncidents({
       student_id: studentFilter !== "all" ? Number(studentFilter) : undefined,
       type: typeFilter !== "all" ? (typeFilter as BehaviorType) : undefined,
-      severity: severityFilter !== "all" ? (severityFilter as BehaviorSeverity) : undefined,
-      status: statusFilter !== "all" ? (statusFilter as BehaviorStatus) : undefined,
+      severity:
+        severityFilter !== "all"
+          ? (severityFilter as BehaviorSeverity)
+          : undefined,
+      status:
+        statusFilter !== "all" ? (statusFilter as BehaviorStatus) : undefined,
       page,
       per_page: PER_PAGE,
     })
@@ -114,7 +137,9 @@ export function BehaviorTab() {
         setMeta(result.meta);
       })
       .catch((err: unknown) => {
-        setError(err instanceof Error ? err.message : "تعذر تحميل الملاحظات السلوكية.");
+        setError(
+          err instanceof Error ? err.message : "تعذر تحميل الملاحظات السلوكية.",
+        );
       })
       .finally(() => setLoading(false));
   }, [studentFilter, typeFilter, severityFilter, statusFilter, page]);
@@ -124,12 +149,18 @@ export function BehaviorTab() {
   }, [fetchIncidents]);
 
   async function handleConfirmDelete() {
-    if (!deleteTarget) return;
+    if (!deleteTarget) {
+      return;
+    }
     setIsDeleting(true);
     const result = await deleteBehaviorIncident(deleteTarget.id);
     setIsDeleting(false);
     if (!result.success) {
-      toast.add({ title: "تعذر حذف الملاحظة", description: result.message, type: "error" });
+      toast.add({
+        title: "تعذر حذف الملاحظة",
+        description: result.message,
+        type: "error",
+      });
       return;
     }
     toast.add({ title: "تم حذف الملاحظة السلوكية", type: "success" });
@@ -142,7 +173,12 @@ export function BehaviorTab() {
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div className="flex flex-wrap items-center gap-2">
           <Select
-            items={{ all: "كل الطلاب", ...Object.fromEntries(students.map((s) => [String(s.id), s.full_name])) }}
+            items={{
+              all: "كل الطلاب",
+              ...Object.fromEntries(
+                students.map((s) => [String(s.id), s.full_name]),
+              ),
+            }}
             value={studentFilter}
             onValueChange={(v) => {
               setStudentFilter(v as string);
@@ -258,7 +294,11 @@ export function BehaviorTab() {
                   <div className="flex flex-col items-center gap-3 text-sm text-muted-foreground">
                     <AlertCircle className="size-6 text-destructive" />
                     {error}
-                    <Button variant="outline" size="sm" onClick={fetchIncidents}>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={fetchIncidents}
+                    >
                       إعادة المحاولة
                     </Button>
                   </div>
@@ -279,28 +319,44 @@ export function BehaviorTab() {
                   <TableCell className="font-semibold text-foreground">
                     {incident.student?.full_name ?? `#${incident.student_id}`}
                   </TableCell>
-                  <TableCell className="whitespace-normal">{incident.title}</TableCell>
+                  <TableCell className="whitespace-normal">
+                    {incident.title}
+                  </TableCell>
                   <TableCell>
-                    <Badge variant={incident.type === "positive" ? "default" : "outline"}>
+                    <Badge
+                      variant={
+                        incident.type === "positive" ? "default" : "outline"
+                      }
+                    >
                       {typeLabels[incident.type] ?? incident.type}
                     </Badge>
                   </TableCell>
-                  <TableCell>{severityLabels[incident.severity] ?? incident.severity}</TableCell>
-                  <TableCell>{statusLabels[incident.status] ?? incident.status}</TableCell>
+                  <TableCell>
+                    {severityLabels[incident.severity] ?? incident.severity}
+                  </TableCell>
+                  <TableCell>
+                    {statusLabels[incident.status] ?? incident.status}
+                  </TableCell>
                   <TableCell>{incident.incident_date}</TableCell>
                   <TableCell className="text-left">
                     <DropdownMenu>
-                      <DropdownMenuTrigger render={<Button variant="ghost" size="icon-sm" />}>
+                      <DropdownMenuTrigger
+                        render={<Button variant="ghost" size="icon-sm" />}
+                      >
                         <MoreVertical className="size-4" />
                       </DropdownMenuTrigger>
                       <DropdownMenuContent align="end">
                         <DropdownMenuItem
-                          onClick={() => setDialogState({ mode: "edit", incident })}
+                          onClick={() =>
+                            setDialogState({ mode: "edit", incident })
+                          }
                         >
                           <Pencil className="size-4" />
                           تعديل
                         </DropdownMenuItem>
-                        <DropdownMenuItem onClick={() => setActionsIncidentId(incident.id)}>
+                        <DropdownMenuItem
+                          onClick={() => setActionsIncidentId(incident.id)}
+                        >
                           <ClipboardList className="size-4" />
                           الإجراءات المتخذة
                         </DropdownMenuItem>
@@ -351,7 +407,11 @@ export function BehaviorTab() {
       ) : null}
 
       <BehaviorIncidentFormDialog
-        key={dialogState?.mode === "edit" ? `edit-${dialogState.incident?.id}` : "create"}
+        key={
+          dialogState?.mode === "edit"
+            ? `edit-${dialogState.incident?.id}`
+            : "create"
+        }
         mode={dialogState?.mode ?? "create"}
         incident={dialogState?.incident}
         students={students}
@@ -374,7 +434,8 @@ export function BehaviorTab() {
           <AlertDialogHeader>
             <AlertDialogTitle>حذف الملاحظة السلوكية</AlertDialogTitle>
             <AlertDialogDescription>
-              هل أنت متأكد من حذف &quot;{deleteTarget?.title}&quot;؟ لا يمكن التراجع عن هذا الإجراء.
+              هل أنت متأكد من حذف &quot;{deleteTarget?.title}&quot;؟ لا يمكن
+              التراجع عن هذا الإجراء.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

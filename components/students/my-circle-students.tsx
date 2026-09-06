@@ -2,7 +2,10 @@
 
 import { useEffect, useState } from "react";
 import { AlertCircle, BookOpen } from "lucide-react";
-import { getMyQuranCircle, type QuranCircleResource } from "@/lib/api/resources/quran-circles";
+import {
+  getMyQuranCircle,
+  type QuranCircleResource,
+} from "@/lib/api/resources/quran-circles";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -26,7 +29,9 @@ export function MyCircleStudents() {
     getMyQuranCircle()
       .then(setCircle)
       .catch((err: unknown) => {
-        setError(err instanceof Error ? err.message : "تعذر تحميل بيانات الحلقة.");
+        setError(
+          err instanceof Error ? err.message : "تعذر تحميل بيانات الحلقة.",
+        );
       })
       .finally(() => setLoading(false));
   }
@@ -54,7 +59,9 @@ export function MyCircleStudents() {
     );
   }
 
-  if (!circle) return null;
+  if (!circle) {
+    return null;
+  }
 
   const profiles = circle.student_profiles ?? [];
 
@@ -64,10 +71,13 @@ export function MyCircleStudents() {
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <p className="font-bold text-primary">{circle.name}</p>
-            <p className="mt-1 text-xs text-muted-foreground">{circle.description}</p>
+            <p className="mt-1 text-xs text-muted-foreground">
+              {circle.description}
+            </p>
           </div>
           <Badge variant="outline">
-            {circle.students_count ?? profiles.length} / {circle.max_capacity} طالب
+            {circle.students_count ?? profiles.length} / {circle.max_capacity}{" "}
+            طالب
           </Badge>
         </div>
       </div>
@@ -97,7 +107,8 @@ export function MyCircleStudents() {
               profiles.map((profile) => (
                 <TableRow key={profile.id}>
                   <TableCell className="font-semibold text-foreground">
-                    {profile.student?.full_name ?? `طالب #${profile.student_id}`}
+                    {profile.student?.full_name ??
+                      `طالب #${profile.student_id}`}
                   </TableCell>
                   <TableCell>{profile.current_juz} / 30</TableCell>
                   <TableCell>{profile.total_memorized_juz} جزء</TableCell>

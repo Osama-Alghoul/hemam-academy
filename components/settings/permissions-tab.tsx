@@ -1,7 +1,15 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { AlertCircle, Loader2, MoreVertical, Pencil, Plus, ShieldCheck, Trash2 } from "lucide-react";
+import {
+  AlertCircle,
+  Loader2,
+  MoreVertical,
+  Pencil,
+  Plus,
+  ShieldCheck,
+  Trash2,
+} from "lucide-react";
 import {
   deletePermission,
   listPermissions,
@@ -37,14 +45,21 @@ import {
 import { toast } from "@/components/ui/toast";
 import { PermissionFormDialog } from "./permission-form-dialog";
 
-type DialogState = { mode: "create" | "edit"; permission?: PermissionResource } | null;
+type DialogState = {
+  mode: "create" | "edit";
+  permission?: PermissionResource;
+} | null;
 
 export function PermissionsTab() {
-  const [permissions, setPermissions] = useState<PermissionResource[] | null>(null);
+  const [permissions, setPermissions] = useState<PermissionResource[] | null>(
+    null,
+  );
   const [error, setError] = useState<string | null>(null);
 
   const [dialogState, setDialogState] = useState<DialogState>(null);
-  const [deleteTarget, setDeleteTarget] = useState<PermissionResource | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<PermissionResource | null>(
+    null,
+  );
   const [isDeleting, setIsDeleting] = useState(false);
 
   const fetchPermissions = useCallback(() => {
@@ -52,7 +67,9 @@ export function PermissionsTab() {
     listPermissions()
       .then(setPermissions)
       .catch((err: unknown) => {
-        setError(err instanceof Error ? err.message : "تعذر تحميل قائمة الصلاحيات.");
+        setError(
+          err instanceof Error ? err.message : "تعذر تحميل قائمة الصلاحيات.",
+        );
       });
   }, []);
 
@@ -61,12 +78,18 @@ export function PermissionsTab() {
   }, [fetchPermissions]);
 
   async function handleConfirmDelete() {
-    if (!deleteTarget) return;
+    if (!deleteTarget) {
+      return;
+    }
     setIsDeleting(true);
     const result = await deletePermission(deleteTarget.id);
     setIsDeleting(false);
     if (!result.success) {
-      toast.add({ title: "تعذر حذف الصلاحية", description: result.message, type: "error" });
+      toast.add({
+        title: "تعذر حذف الصلاحية",
+        description: result.message,
+        type: "error",
+      });
       return;
     }
     toast.add({ title: "تم حذف الصلاحية", type: "success" });
@@ -109,7 +132,11 @@ export function PermissionsTab() {
                   <div className="flex flex-col items-center gap-3 text-sm text-muted-foreground">
                     <AlertCircle className="size-6 text-destructive" />
                     {error}
-                    <Button variant="outline" size="sm" onClick={fetchPermissions}>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={fetchPermissions}
+                    >
                       إعادة المحاولة
                     </Button>
                   </div>
@@ -137,12 +164,16 @@ export function PermissionsTab() {
                   </TableCell>
                   <TableCell className="text-left">
                     <DropdownMenu>
-                      <DropdownMenuTrigger render={<Button variant="ghost" size="icon-sm" />}>
+                      <DropdownMenuTrigger
+                        render={<Button variant="ghost" size="icon-sm" />}
+                      >
                         <MoreVertical className="size-4" />
                       </DropdownMenuTrigger>
                       <DropdownMenuContent align="end">
                         <DropdownMenuItem
-                          onClick={() => setDialogState({ mode: "edit", permission })}
+                          onClick={() =>
+                            setDialogState({ mode: "edit", permission })
+                          }
                         >
                           <Pencil className="size-4" />
                           تعديل
@@ -166,7 +197,11 @@ export function PermissionsTab() {
       </div>
 
       <PermissionFormDialog
-        key={dialogState?.mode === "edit" ? `edit-${dialogState.permission?.id}` : "create"}
+        key={
+          dialogState?.mode === "edit"
+            ? `edit-${dialogState.permission?.id}`
+            : "create"
+        }
         mode={dialogState?.mode ?? "create"}
         permission={dialogState?.permission}
         open={dialogState !== null}
@@ -182,8 +217,9 @@ export function PermissionsTab() {
           <AlertDialogHeader>
             <AlertDialogTitle>حذف الصلاحية</AlertDialogTitle>
             <AlertDialogDescription>
-              هل أنت متأكد من حذف {deleteTarget?.label || deleteTarget?.name}؟ قد يؤثر هذا على
-              الأدوار التي تستخدم هذه الصلاحية. لا يمكن التراجع عن هذا الإجراء.
+              هل أنت متأكد من حذف {deleteTarget?.label || deleteTarget?.name}؟
+              قد يؤثر هذا على الأدوار التي تستخدم هذه الصلاحية. لا يمكن التراجع
+              عن هذا الإجراء.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

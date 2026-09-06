@@ -1,4 +1,4 @@
-import { Bell, ChevronDown, LogOut, Menu, Search } from "lucide-react";
+import { ChevronDown, LogOut, Menu } from "lucide-react";
 import { useState } from "react";
 import { logoutAction } from "@/app/actions/auth";
 import { useUser } from "@/components/user-context";
@@ -10,7 +10,7 @@ export const AppNav = ({
 }) => {
   const { user } = useUser();
   const [userDropdown, setUserDropdown] = useState(false);
-  const [notice, setNotice] = useState(false);
+  // const [notice, setNotice] = useState(false);
   return (
     <header className="sticky top-0 z-20 flex h-20 items-center justify-between border-b border-border bg-background/95 px-5 backdrop-blur md:px-9">
       <div className="flex items-center gap-3">
@@ -22,14 +22,21 @@ export const AppNav = ({
           <Menu className="size-5" />
         </button>
         <div>
-          <p className="text-sm text-muted-foreground">الأحد، ٢٤ أغسطس ٢٠٢٦</p>
+          <p className="text-sm text-muted-foreground">
+            {new Date().toLocaleDateString("ar-SA", {
+              weekday: "long",
+              year: "numeric",
+              month: "long",
+              day: "numeric",
+            })}
+          </p>
           <h1 className="text-xl font-bold tracking-tight md:text-2xl">
             صباح الخير {user?.name}
           </h1>
         </div>
       </div>
       <div className="flex items-center gap-2 md:gap-5">
-        <div className="hidden items-center gap-2 rounded-xl border border-border bg-card px-3 py-2 text-sm text-muted-foreground md:flex">
+        {/* <div className="hidden items-center gap-2 rounded-xl border border-border bg-card px-3 py-2 text-sm text-muted-foreground md:flex">
           <Search className="size-4" />
           <span>ابحث في الأكاديمية...</span>
           <kbd className="mr-4 rounded bg-muted px-1.5 py-0.5 text-[10px]">
@@ -45,7 +52,7 @@ export const AppNav = ({
           {notice && (
             <span className="absolute right-0 top-0 size-2.5 rounded-full bg-accent" />
           )}
-        </button>
+        </button> */}
         <div className="relative">
           <button
             onClick={() => setUserDropdown(!userDropdown)}

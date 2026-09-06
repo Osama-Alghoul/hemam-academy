@@ -66,7 +66,10 @@ const stageLabels: Record<string, string> = {
   all: "كل المراحل",
 };
 
-type DialogState = { mode: "create" | "edit"; workshop?: WorkshopResource } | null;
+type DialogState = {
+  mode: "create" | "edit";
+  workshop?: WorkshopResource;
+} | null;
 
 export function WorkshopsTab() {
   const [workshops, setWorkshops] = useState<WorkshopResource[]>([]);
@@ -80,7 +83,9 @@ export function WorkshopsTab() {
   const [page, setPage] = useState(1);
 
   const [dialogState, setDialogState] = useState<DialogState>(null);
-  const [deleteTarget, setDeleteTarget] = useState<WorkshopResource | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<WorkshopResource | null>(
+    null,
+  );
   const [isDeleting, setIsDeleting] = useState(false);
 
   useEffect(() => {
@@ -96,7 +101,10 @@ export function WorkshopsTab() {
     setError(null);
     listWorkshops({
       search: search || undefined,
-      target_stage: stageFilter !== "all" ? (stageFilter as WorkshopResource["target_stage"]) : undefined,
+      target_stage:
+        stageFilter !== "all"
+          ? (stageFilter as WorkshopResource["target_stage"])
+          : undefined,
       page,
       per_page: PER_PAGE,
     })
@@ -115,12 +123,18 @@ export function WorkshopsTab() {
   }, [fetchWorkshops]);
 
   async function handleConfirmDelete() {
-    if (!deleteTarget) return;
+    if (!deleteTarget) {
+      return;
+    }
     setIsDeleting(true);
     const result = await deleteWorkshop(deleteTarget.id);
     setIsDeleting(false);
     if (!result.success) {
-      toast.add({ title: "تعذر حذف الدورة", description: result.message, type: "error" });
+      toast.add({
+        title: "تعذر حذف الدورة",
+        description: result.message,
+        type: "error",
+      });
       return;
     }
     toast.add({ title: "تم حذف الدورة", type: "success" });
@@ -196,7 +210,11 @@ export function WorkshopsTab() {
                   <div className="flex flex-col items-center gap-3 text-sm text-muted-foreground">
                     <AlertCircle className="size-6 text-destructive" />
                     {error}
-                    <Button variant="outline" size="sm" onClick={fetchWorkshops}>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={fetchWorkshops}
+                    >
                       إعادة المحاولة
                     </Button>
                   </div>
@@ -218,7 +236,10 @@ export function WorkshopsTab() {
                     {workshop.name}
                   </TableCell>
                   <TableCell>{workshop.topic ?? "—"}</TableCell>
-                  <TableCell>{stageLabels[workshop.target_stage] ?? workshop.target_stage}</TableCell>
+                  <TableCell>
+                    {stageLabels[workshop.target_stage] ??
+                      workshop.target_stage}
+                  </TableCell>
                   <TableCell>
                     <Badge variant={workshop.is_active ? "default" : "outline"}>
                       {workshop.is_active ? "مفعّلة" : "معطّلة"}
@@ -226,16 +247,25 @@ export function WorkshopsTab() {
                   </TableCell>
                   <TableCell className="text-left">
                     <DropdownMenu>
-                      <DropdownMenuTrigger render={<Button variant="ghost" size="icon-sm" />}>
+                      <DropdownMenuTrigger
+                        render={<Button variant="ghost" size="icon-sm" />}
+                      >
                         <MoreVertical className="size-4" />
                       </DropdownMenuTrigger>
                       <DropdownMenuContent align="end">
-                        <DropdownMenuItem onClick={() => setDialogState({ mode: "edit", workshop })}>
+                        <DropdownMenuItem
+                          onClick={() =>
+                            setDialogState({ mode: "edit", workshop })
+                          }
+                        >
                           <Pencil className="size-4" />
                           تعديل
                         </DropdownMenuItem>
                         <DropdownMenuSeparator />
-                        <DropdownMenuItem variant="destructive" onClick={() => setDeleteTarget(workshop)}>
+                        <DropdownMenuItem
+                          variant="destructive"
+                          onClick={() => setDeleteTarget(workshop)}
+                        >
                           <Trash2 className="size-4" />
                           حذف
                         </DropdownMenuItem>
@@ -278,7 +308,11 @@ export function WorkshopsTab() {
       ) : null}
 
       <WorkshopFormDialog
-        key={dialogState?.mode === "edit" ? `edit-${dialogState.workshop?.id}` : "create"}
+        key={
+          dialogState?.mode === "edit"
+            ? `edit-${dialogState.workshop?.id}`
+            : "create"
+        }
         mode={dialogState?.mode ?? "create"}
         workshop={dialogState?.workshop}
         open={dialogState !== null}
@@ -286,17 +320,25 @@ export function WorkshopsTab() {
         onSuccess={fetchWorkshops}
       />
 
-      <AlertDialog open={deleteTarget !== null} onOpenChange={(open) => !open && setDeleteTarget(null)}>
+      <AlertDialog
+        open={deleteTarget !== null}
+        onOpenChange={(open) => !open && setDeleteTarget(null)}
+      >
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>حذف الدورة</AlertDialogTitle>
             <AlertDialogDescription>
-              هل أنت متأكد من حذف &quot;{deleteTarget?.name}&quot;؟ لا يمكن التراجع عن هذا الإجراء.
+              هل أنت متأكد من حذف &quot;{deleteTarget?.name}&quot;؟ لا يمكن
+              التراجع عن هذا الإجراء.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>إلغاء</AlertDialogCancel>
-            <AlertDialogAction variant="destructive" disabled={isDeleting} onClick={handleConfirmDelete}>
+            <AlertDialogAction
+              variant="destructive"
+              disabled={isDeleting}
+              onClick={handleConfirmDelete}
+            >
               حذف
             </AlertDialogAction>
           </AlertDialogFooter>

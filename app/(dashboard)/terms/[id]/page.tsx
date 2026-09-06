@@ -39,7 +39,9 @@ export default async function TermDetailPage({
   try {
     term = await getTerm(id);
   } catch (err) {
-    if (err instanceof ApiError && err.status === 404) notFound();
+    if (err instanceof ApiError && err.status === 404) {
+      notFound();
+    }
     throw err;
   }
 
@@ -63,26 +65,40 @@ export default async function TermDetailPage({
               الفصل الحالي
             </Badge>
           ) : (
-            <Badge variant="outline">{statusLabels[term.status] ?? term.status}</Badge>
+            <Badge variant="outline">
+              {statusLabels[term.status] ?? term.status}
+            </Badge>
           )}
         </div>
-        <p className="mt-2 text-sm text-muted-foreground">تفاصيل الفصل الدراسي</p>
+        <p className="mt-2 text-sm text-muted-foreground">
+          تفاصيل الفصل الدراسي
+        </p>
       </section>
 
       <div className="rounded-2xl border border-border bg-card p-6 shadow-sm">
         <h3 className="mb-4 text-lg font-bold text-foreground">بيانات الفصل</h3>
         <dl className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
           <Field label="الرمز" value={term.code} />
-          <Field label="الحالة" value={statusLabels[term.status] ?? term.status} />
+          <Field
+            label="الحالة"
+            value={statusLabels[term.status] ?? term.status}
+          />
           <Field label="تاريخ البداية" value={term.start_date ?? "—"} />
           <Field label="تاريخ النهاية" value={term.end_date ?? "—"} />
           <Field label="عدد الجلسات" value={String(term.total_sessions)} />
           {term.enrollments_count !== undefined ? (
-            <Field label="عدد التسجيلات" value={String(term.enrollments_count)} />
+            <Field
+              label="عدد التسجيلات"
+              value={String(term.enrollments_count)}
+            />
           ) : null}
           <Field
             label="تاريخ الإنشاء"
-            value={term.created_at ? new Date(term.created_at).toLocaleDateString("ar") : "—"}
+            value={
+              term.created_at
+                ? new Date(term.created_at).toLocaleDateString("ar")
+                : "—"
+            }
           />
         </dl>
       </div>

@@ -18,7 +18,10 @@ import {
   type EnrollmentResource,
   type EnrollmentStatus,
 } from "@/lib/api/resources/enrollments";
-import { listTerms, type AcademicTermResource } from "@/lib/api/resources/terms";
+import {
+  listTerms,
+  type AcademicTermResource,
+} from "@/lib/api/resources/terms";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -71,7 +74,10 @@ const quranPathLabels: Record<string, string> = {
   special: "المسار الخاص",
 };
 
-type DialogState = { mode: "create" | "edit"; enrollment?: EnrollmentResource } | null;
+type DialogState = {
+  mode: "create" | "edit";
+  enrollment?: EnrollmentResource;
+} | null;
 
 export function EnrollmentsManagement() {
   const [enrollments, setEnrollments] = useState<EnrollmentResource[]>([]);
@@ -85,7 +91,9 @@ export function EnrollmentsManagement() {
   const [page, setPage] = useState(1);
 
   const [dialogState, setDialogState] = useState<DialogState>(null);
-  const [deleteTarget, setDeleteTarget] = useState<EnrollmentResource | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<EnrollmentResource | null>(
+    null,
+  );
   const [isDeleting, setIsDeleting] = useState(false);
 
   useEffect(() => {
@@ -97,7 +105,8 @@ export function EnrollmentsManagement() {
     setError(null);
     listEnrollments({
       academic_term_id: termFilter !== "all" ? Number(termFilter) : undefined,
-      status: statusFilter !== "all" ? (statusFilter as EnrollmentStatus) : undefined,
+      status:
+        statusFilter !== "all" ? (statusFilter as EnrollmentStatus) : undefined,
       page,
       per_page: PER_PAGE,
     })
@@ -106,7 +115,9 @@ export function EnrollmentsManagement() {
         setMeta(result.meta);
       })
       .catch((err: unknown) => {
-        setError(err instanceof Error ? err.message : "تعذر تحميل بيانات التسجيل.");
+        setError(
+          err instanceof Error ? err.message : "تعذر تحميل بيانات التسجيل.",
+        );
       })
       .finally(() => setLoading(false));
   }, [termFilter, statusFilter, page]);
@@ -116,12 +127,18 @@ export function EnrollmentsManagement() {
   }, [fetchEnrollments]);
 
   async function handleConfirmDelete() {
-    if (!deleteTarget) return;
+    if (!deleteTarget) {
+      return;
+    }
     setIsDeleting(true);
     const result = await deleteEnrollment(deleteTarget.id);
     setIsDeleting(false);
     if (!result.success) {
-      toast.add({ title: "تعذر حذف التسجيل", description: result.message, type: "error" });
+      toast.add({
+        title: "تعذر حذف التسجيل",
+        description: result.message,
+        type: "error",
+      });
       return;
     }
     toast.add({ title: "تم حذف التسجيل", type: "success" });
@@ -134,7 +151,10 @@ export function EnrollmentsManagement() {
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div className="flex flex-wrap items-center gap-2">
           <Select
-            items={{ all: "كل الفصول", ...Object.fromEntries(terms.map((t) => [String(t.id), t.name])) }}
+            items={{
+              all: "كل الفصول",
+              ...Object.fromEntries(terms.map((t) => [String(t.id), t.name])),
+            }}
             value={termFilter}
             onValueChange={(value) => {
               setTermFilter(value as string);
@@ -209,7 +229,11 @@ export function EnrollmentsManagement() {
                   <div className="flex flex-col items-center gap-3 text-sm text-muted-foreground">
                     <AlertCircle className="size-6 text-destructive" />
                     {error}
-                    <Button variant="outline" size="sm" onClick={fetchEnrollments}>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={fetchEnrollments}
+                    >
                       إعادة المحاولة
                     </Button>
                   </div>
@@ -228,28 +252,48 @@ export function EnrollmentsManagement() {
               enrollments.map((enrollment) => (
                 <TableRow key={enrollment.id}>
                   <TableCell className="font-semibold text-foreground">
-                    {enrollment.student?.full_name ?? `#${enrollment.student_id}`}
+                    {enrollment.student?.full_name ??
+                      `#${enrollment.student_id}`}
                   </TableCell>
-                  <TableCell>{enrollment.academic_term?.name ?? `#${enrollment.academic_term_id}`}</TableCell>
-                  <TableCell>{quranPathLabels[enrollment.quran_path] ?? enrollment.quran_path}</TableCell>
+                  <TableCell>
+                    {enrollment.academic_term?.name ??
+                      `#${enrollment.academic_term_id}`}
+                  </TableCell>
+                  <TableCell>
+                    {quranPathLabels[enrollment.quran_path] ??
+                      enrollment.quran_path}
+                  </TableCell>
                   <TableCell>{enrollment.enrollment_date ?? "—"}</TableCell>
                   <TableCell>
-                    <Badge variant={enrollment.status === "enrolled" ? "default" : "outline"}>
+                    <Badge
+                      variant={
+                        enrollment.status === "enrolled" ? "default" : "outline"
+                      }
+                    >
                       {statusLabels[enrollment.status] ?? enrollment.status}
                     </Badge>
                   </TableCell>
                   <TableCell className="text-left">
                     <DropdownMenu>
-                      <DropdownMenuTrigger render={<Button variant="ghost" size="icon-sm" />}>
+                      <DropdownMenuTrigger
+                        render={<Button variant="ghost" size="icon-sm" />}
+                      >
                         <MoreVertical className="size-4" />
                       </DropdownMenuTrigger>
                       <DropdownMenuContent align="end">
-                        <DropdownMenuItem onClick={() => setDialogState({ mode: "edit", enrollment })}>
+                        <DropdownMenuItem
+                          onClick={() =>
+                            setDialogState({ mode: "edit", enrollment })
+                          }
+                        >
                           <Pencil className="size-4" />
                           تعديل
                         </DropdownMenuItem>
                         <DropdownMenuSeparator />
-                        <DropdownMenuItem variant="destructive" onClick={() => setDeleteTarget(enrollment)}>
+                        <DropdownMenuItem
+                          variant="destructive"
+                          onClick={() => setDeleteTarget(enrollment)}
+                        >
                           <Trash2 className="size-4" />
                           حذف
                         </DropdownMenuItem>
@@ -292,7 +336,11 @@ export function EnrollmentsManagement() {
       ) : null}
 
       <EnrollmentFormDialog
-        key={dialogState?.mode === "edit" ? `edit-${dialogState.enrollment?.id}` : "create"}
+        key={
+          dialogState?.mode === "edit"
+            ? `edit-${dialogState.enrollment?.id}`
+            : "create"
+        }
         mode={dialogState?.mode ?? "create"}
         enrollment={dialogState?.enrollment}
         open={dialogState !== null}
@@ -300,18 +348,26 @@ export function EnrollmentsManagement() {
         onSuccess={fetchEnrollments}
       />
 
-      <AlertDialog open={deleteTarget !== null} onOpenChange={(open) => !open && setDeleteTarget(null)}>
+      <AlertDialog
+        open={deleteTarget !== null}
+        onOpenChange={(open) => !open && setDeleteTarget(null)}
+      >
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>حذف التسجيل</AlertDialogTitle>
             <AlertDialogDescription>
-              هل أنت متأكد من حذف تسجيل &quot;{deleteTarget?.student?.full_name ?? "الطالب"}&quot;؟ لا يمكن
+              هل أنت متأكد من حذف تسجيل &quot;
+              {deleteTarget?.student?.full_name ?? "الطالب"}&quot;؟ لا يمكن
               التراجع عن هذا الإجراء.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>إلغاء</AlertDialogCancel>
-            <AlertDialogAction variant="destructive" disabled={isDeleting} onClick={handleConfirmDelete}>
+            <AlertDialogAction
+              variant="destructive"
+              disabled={isDeleting}
+              onClick={handleConfirmDelete}
+            >
               حذف
             </AlertDialogAction>
           </AlertDialogFooter>

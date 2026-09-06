@@ -12,8 +12,14 @@ import {
   type StoreQuranCircleRequest,
   type UpdateQuranCircleRequest,
 } from "@/lib/api/resources/quran-circles";
-import { listQuranPaths, type QuranPathResource } from "@/lib/api/resources/quran-paths";
-import { listTerms, type AcademicTermResource } from "@/lib/api/resources/terms";
+import {
+  listQuranPaths,
+  type QuranPathResource,
+} from "@/lib/api/resources/quran-paths";
+import {
+  listTerms,
+  type AcademicTermResource,
+} from "@/lib/api/resources/terms";
 import { listUsers } from "@/lib/api/resources/users";
 import type { UserResource } from "@/lib/auth";
 import { Button } from "@/components/ui/button";
@@ -35,7 +41,12 @@ import {
   DialogTitle,
   DialogDescription,
 } from "@/components/ui/dialog";
-import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
+import {
+  Field,
+  FieldError,
+  FieldGroup,
+  FieldLabel,
+} from "@/components/ui/field";
 import { toast } from "@/components/ui/toast";
 
 const schema = z.object({
@@ -48,7 +59,10 @@ const schema = z.object({
     .string()
     .trim()
     .optional()
-    .refine((v) => !v || (/^\d+$/.test(v) && Number(v) >= 1), "السعة يجب أن تكون رقمًا صحيحًا 1 أو أكثر."),
+    .refine(
+      (v) => !v || (/^\d+$/.test(v) && Number(v) >= 1),
+      "السعة يجب أن تكون رقمًا صحيحًا 1 أو أكثر.",
+    ),
   is_active: z.boolean(),
 });
 
@@ -75,9 +89,13 @@ export function QuranCircleFormDialog({
   const [teachers, setTeachers] = useState<UserResource[]>([]);
 
   useEffect(() => {
-    if (!open) return;
+    if (!open) {
+      return;
+    }
     listTerms({ per_page: 50 }).then((r) => setTerms(r.items));
-    listQuranPaths().then(setPaths).catch(() => setPaths([]));
+    listQuranPaths()
+      .then(setPaths)
+      .catch(() => setPaths([]));
     listUsers({ role: "quran_teacher", per_page: 100 })
       .then((r) => setTeachers(r.items))
       .catch(() => setTeachers([]));
@@ -92,7 +110,9 @@ export function QuranCircleFormDialog({
   } = useForm<FormValues>({
     resolver: zodResolver(schema),
     defaultValues: {
-      academic_term_id: circle?.academic_term_id ? String(circle.academic_term_id) : "",
+      academic_term_id: circle?.academic_term_id
+        ? String(circle.academic_term_id)
+        : "",
       teacher_id: circle?.teacher_id ? String(circle.teacher_id) : "",
       name: circle?.name ?? "",
       quran_path: circle?.quran_path ?? "",
@@ -110,17 +130,28 @@ export function QuranCircleFormDialog({
         name: values.name,
         quran_path: values.quran_path || null,
         description: values.description || null,
-        max_capacity: values.max_capacity ? Number(values.max_capacity) : undefined,
+        max_capacity: values.max_capacity
+          ? Number(values.max_capacity)
+          : undefined,
         is_active: values.is_active,
       };
 
       const result =
         mode === "create"
           ? await createQuranCircle(payload satisfies StoreQuranCircleRequest)
-          : await updateQuranCircle(circle!.id, payload satisfies UpdateQuranCircleRequest);
+          : await updateQuranCircle(
+              circle!.id,
+              payload satisfies UpdateQuranCircleRequest,
+            );
 
       if (!result.success) {
-        const knownFields: (keyof FormValues)[] = ["academic_term_id", "teacher_id", "name", "quran_path", "max_capacity"];
+        const knownFields: (keyof FormValues)[] = [
+          "academic_term_id",
+          "teacher_id",
+          "name",
+          "quran_path",
+          "max_capacity",
+        ];
         if (result.errors) {
           for (const [field, messages] of Object.entries(result.errors)) {
             if ((knownFields as string[]).includes(field)) {
@@ -150,9 +181,13 @@ export function QuranCircleFormDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>{mode === "create" ? "إضافة حلقة قرآنية" : "تعديل الحلقة القرآنية"}</DialogTitle>
+          <DialogTitle>
+            {mode === "create" ? "إضافة حلقة قرآنية" : "تعديل الحلقة القرآنية"}
+          </DialogTitle>
           <DialogDescription>
-            {mode === "create" ? "أدخل بيانات الحلقة الجديدة." : "حدّث بيانات الحلقة."}
+            {mode === "create"
+              ? "أدخل بيانات الحلقة الجديدة."
+              : "حدّث بيانات الحلقة."}
           </DialogDescription>
         </DialogHeader>
 
@@ -160,7 +195,11 @@ export function QuranCircleFormDialog({
           <FieldGroup className="gap-4">
             <Field data-invalid={!!errors.name}>
               <FieldLabel htmlFor="circle-name">اسم الحلقة</FieldLabel>
-              <Input id="circle-name" aria-invalid={!!errors.name} {...register("name")} />
+              <Input
+                id="circle-name"
+                aria-invalid={!!errors.name}
+                {...register("name")}
+              />
               <FieldError errors={errors.name ? [errors.name] : undefined} />
             </Field>
 
@@ -172,7 +211,9 @@ export function QuranCircleFormDialog({
                   name="academic_term_id"
                   render={({ field }) => (
                     <Select
-                      items={Object.fromEntries(terms.map((t) => [String(t.id), t.name]))}
+                      items={Object.fromEntries(
+                        terms.map((t) => [String(t.id), t.name]),
+                      )}
                       value={field.value}
                       onValueChange={(v) => field.onChange(v ?? "")}
                     >
@@ -189,7 +230,13 @@ export function QuranCircleFormDialog({
                     </Select>
                   )}
                 />
-                <FieldError errors={errors.academic_term_id ? [errors.academic_term_id] : undefined} />
+                <FieldError
+                  errors={
+                    errors.academic_term_id
+                      ? [errors.academic_term_id]
+                      : undefined
+                  }
+                />
               </Field>
               <Field>
                 <FieldLabel>المعلم</FieldLabel>
@@ -198,7 +245,9 @@ export function QuranCircleFormDialog({
                   name="teacher_id"
                   render={({ field }) => (
                     <Select
-                      items={Object.fromEntries(teachers.map((t) => [String(t.id), t.name]))}
+                      items={Object.fromEntries(
+                        teachers.map((t) => [String(t.id), t.name]),
+                      )}
                       value={field.value}
                       onValueChange={(v) => field.onChange(v ?? "")}
                     >
@@ -226,7 +275,9 @@ export function QuranCircleFormDialog({
                   name="quran_path"
                   render={({ field }) => (
                     <Select
-                      items={Object.fromEntries(paths.map((p) => [p.key, p.name]))}
+                      items={Object.fromEntries(
+                        paths.map((p) => [p.key, p.name]),
+                      )}
                       value={field.value}
                       onValueChange={(v) => field.onChange(v ?? "")}
                     >
@@ -253,29 +304,48 @@ export function QuranCircleFormDialog({
                   aria-invalid={!!errors.max_capacity}
                   {...register("max_capacity")}
                 />
-                <FieldError errors={errors.max_capacity ? [errors.max_capacity] : undefined} />
+                <FieldError
+                  errors={
+                    errors.max_capacity ? [errors.max_capacity] : undefined
+                  }
+                />
               </Field>
             </div>
 
             <Field>
               <FieldLabel htmlFor="circle-description">الوصف</FieldLabel>
-              <Textarea id="circle-description" rows={3} {...register("description")} />
+              <Textarea
+                id="circle-description"
+                rows={3}
+                {...register("description")}
+              />
             </Field>
 
-            <Field orientation="horizontal" className="items-center justify-between">
+            <Field
+              orientation="horizontal"
+              className="items-center justify-between"
+            >
               <FieldLabel htmlFor="circle-is-active">مفعّلة</FieldLabel>
               <Controller
                 control={control}
                 name="is_active"
                 render={({ field }) => (
-                  <Switch id="circle-is-active" checked={field.value} onCheckedChange={field.onChange} />
+                  <Switch
+                    id="circle-is-active"
+                    checked={field.value}
+                    onCheckedChange={field.onChange}
+                  />
                 )}
               />
             </Field>
           </FieldGroup>
 
           <DialogFooter className="mt-2">
-            <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => onOpenChange(false)}
+            >
               إلغاء
             </Button>
             <Button type="submit" disabled={isPending}>

@@ -5,7 +5,10 @@ import { getCurrentUser } from "@/app/actions/auth";
 import { getRouteGuard } from "@/lib/route-permissions";
 import { ApiError } from "@/lib/api/http";
 import { getAttendance } from "@/lib/api/resources/attendance";
-import { typeLabels, statusLabels } from "@/components/attendance/attendance-tab";
+import {
+  typeLabels,
+  statusLabels,
+} from "@/components/attendance/attendance-tab";
 import { Badge } from "@/components/ui/badge";
 
 function Field({ label, value }: { label: string; value: string }) {
@@ -42,7 +45,9 @@ export default async function AttendanceDetailPage({
   try {
     record = await getAttendance(id);
   } catch (err) {
-    if (err instanceof ApiError && err.status === 404) notFound();
+    if (err instanceof ApiError && err.status === 404) {
+      notFound();
+    }
     throw err;
   }
 
@@ -76,16 +81,24 @@ export default async function AttendanceDetailPage({
         <dl className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
           <Field label="النوع" value={typeLabels[record.type] ?? record.type} />
           <Field label="التاريخ" value={record.date} />
-          <Field label="الفصل الدراسي" value={record.academic_term?.name ?? "—"} />
+          <Field
+            label="الفصل الدراسي"
+            value={record.academic_term?.name ?? "—"}
+          />
           <Field label="المجموعة" value={record.group?.name ?? "—"} />
-          <Field label="الحلقة القرآنية" value={record.quran_circle?.name ?? "—"} />
+          <Field
+            label="الحلقة القرآنية"
+            value={record.quran_circle?.name ?? "—"}
+          />
           <Field label="سجّله" value={record.recorder?.name ?? "—"} />
           <Field label="تاريخ الإنشاء" value={formatDate(record.created_at)} />
           <Field label="آخر تحديث" value={formatDate(record.updated_at)} />
         </dl>
         {record.notes ? (
           <div className="mt-4">
-            <p className="text-xs font-semibold text-muted-foreground">ملاحظات</p>
+            <p className="text-xs font-semibold text-muted-foreground">
+              ملاحظات
+            </p>
             <p className="mt-1 text-sm text-foreground">{record.notes}</p>
           </div>
         ) : null}

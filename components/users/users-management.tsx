@@ -18,7 +18,11 @@ import {
 import type { UserResource } from "@/lib/auth";
 import type { PaginationMeta } from "@/lib/api/types";
 import { listRoles, type RoleResource } from "@/lib/api/resources/roles";
-import { deleteUser, listUsers, toggleUserStatus } from "@/lib/api/resources/users";
+import {
+  deleteUser,
+  listUsers,
+  toggleUserStatus,
+} from "@/lib/api/resources/users";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
@@ -69,7 +73,10 @@ export interface UsersManagementProps {
   readOnly?: boolean;
 }
 
-export function UsersManagement({ initialRoleFilter, readOnly }: UsersManagementProps = {}) {
+export function UsersManagement({
+  initialRoleFilter,
+  readOnly,
+}: UsersManagementProps = {}) {
   const [users, setUsers] = useState<UserResource[]>([]);
   const [meta, setMeta] = useState<PaginationMeta | null>(null);
   const [roles, setRoles] = useState<RoleResource[]>([]);
@@ -139,7 +146,11 @@ export function UsersManagement({ initialRoleFilter, readOnly }: UsersManagement
     const result = await toggleUserStatus(user.id);
     setPendingActionId(null);
     if (!result.success) {
-      toast.add({ title: "تعذر تغيير حالة المستخدم", description: result.message, type: "error" });
+      toast.add({
+        title: "تعذر تغيير حالة المستخدم",
+        description: result.message,
+        type: "error",
+      });
       return;
     }
     toast.add({
@@ -150,12 +161,18 @@ export function UsersManagement({ initialRoleFilter, readOnly }: UsersManagement
   }
 
   async function handleConfirmDelete() {
-    if (!deleteTarget) return;
+    if (!deleteTarget) {
+      return;
+    }
     setIsDeleting(true);
     const result = await deleteUser(deleteTarget.id);
     setIsDeleting(false);
     if (!result.success) {
-      toast.add({ title: "تعذر حذف المستخدم", description: result.message, type: "error" });
+      toast.add({
+        title: "تعذر حذف المستخدم",
+        description: result.message,
+        type: "error",
+      });
       return;
     }
     toast.add({ title: "تم حذف المستخدم", type: "success" });
@@ -178,7 +195,10 @@ export function UsersManagement({ initialRoleFilter, readOnly }: UsersManagement
         <div className="flex flex-wrap items-center gap-2">
           {initialRoleFilter ? null : (
             <Select
-              items={{ all: "كل الأدوار", ...Object.fromEntries(roles.map((r) => [r.name, r.label])) }}
+              items={{
+                all: "كل الأدوار",
+                ...Object.fromEntries(roles.map((r) => [r.name, r.label])),
+              }}
               value={roleFilter}
               onValueChange={(value) => {
                 setRoleFilter(value as string);
@@ -233,7 +253,9 @@ export function UsersManagement({ initialRoleFilter, readOnly }: UsersManagement
               <TableHead>الأدوار</TableHead>
               <TableHead>الحالة</TableHead>
               <TableHead>تاريخ الإنشاء</TableHead>
-              {readOnly ? null : <TableHead className="text-left">الإجراءات</TableHead>}
+              {readOnly ? null : (
+                <TableHead className="text-left">الإجراءات</TableHead>
+              )}
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -249,7 +271,10 @@ export function UsersManagement({ initialRoleFilter, readOnly }: UsersManagement
               ))
             ) : error ? (
               <TableRow>
-                <TableCell colSpan={readOnly ? 5 : 6} className="py-10 text-center">
+                <TableCell
+                  colSpan={readOnly ? 5 : 6}
+                  className="py-10 text-center"
+                >
                   <div className="flex flex-col items-center gap-3 text-sm text-muted-foreground">
                     <AlertCircle className="size-6 text-destructive" />
                     {error}
@@ -261,7 +286,10 @@ export function UsersManagement({ initialRoleFilter, readOnly }: UsersManagement
               </TableRow>
             ) : users.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={readOnly ? 5 : 6} className="py-10 text-center">
+                <TableCell
+                  colSpan={readOnly ? 5 : 6}
+                  className="py-10 text-center"
+                >
                   <div className="flex flex-col items-center gap-2 text-sm text-muted-foreground">
                     <UsersIcon className="size-6" />
                     لا يوجد مستخدمون مطابقون.
@@ -273,7 +301,9 @@ export function UsersManagement({ initialRoleFilter, readOnly }: UsersManagement
                 <TableRow key={user.id}>
                   <TableCell className="whitespace-normal">
                     <p className="font-semibold text-foreground">{user.name}</p>
-                    <p className="text-xs text-muted-foreground">{user.email}</p>
+                    <p className="text-xs text-muted-foreground">
+                      {user.email}
+                    </p>
                   </TableCell>
                   <TableCell>{user.phone ?? "—"}</TableCell>
                   <TableCell className="whitespace-normal">
@@ -302,11 +332,17 @@ export function UsersManagement({ initialRoleFilter, readOnly }: UsersManagement
                   {readOnly ? null : (
                     <TableCell className="text-left">
                       <DropdownMenu>
-                        <DropdownMenuTrigger render={<Button variant="ghost" size="icon-sm" />}>
+                        <DropdownMenuTrigger
+                          render={<Button variant="ghost" size="icon-sm" />}
+                        >
                           <MoreVertical className="size-4" />
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end">
-                          <DropdownMenuItem onClick={() => setDialogState({ mode: "edit", user })}>
+                          <DropdownMenuItem
+                            onClick={() =>
+                              setDialogState({ mode: "edit", user })
+                            }
+                          >
                             <Pencil className="size-4" />
                             تعديل
                           </DropdownMenuItem>
@@ -371,7 +407,11 @@ export function UsersManagement({ initialRoleFilter, readOnly }: UsersManagement
       ) : null}
 
       <UserFormDialog
-        key={dialogState?.mode === "edit" ? `edit-${dialogState.user?.id}` : "create"}
+        key={
+          dialogState?.mode === "edit"
+            ? `edit-${dialogState.user?.id}`
+            : "create"
+        }
         mode={dialogState?.mode ?? "create"}
         user={dialogState?.user}
         roles={roles}
@@ -388,7 +428,8 @@ export function UsersManagement({ initialRoleFilter, readOnly }: UsersManagement
           <AlertDialogHeader>
             <AlertDialogTitle>حذف المستخدم</AlertDialogTitle>
             <AlertDialogDescription>
-              هل أنت متأكد من حذف {deleteTarget?.name}؟ لا يمكن التراجع عن هذا الإجراء.
+              هل أنت متأكد من حذف {deleteTarget?.name}؟ لا يمكن التراجع عن هذا
+              الإجراء.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

@@ -21,7 +21,12 @@ import { toast } from "@/components/ui/toast";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
+import {
+  Field,
+  FieldError,
+  FieldGroup,
+  FieldLabel,
+} from "@/components/ui/field";
 import Image from "next/image";
 
 const loginSchema = z.object({
@@ -36,7 +41,7 @@ const loginSchema = z.object({
 
 type LoginFormValues = z.infer<typeof loginSchema>;
 
-export default function LoginPage() {
+export const LoginPage = () => {
   const searchParams = useSearchParams();
   const from = searchParams.get("from") || "/";
 
@@ -67,7 +72,9 @@ export default function LoginPage() {
     formData.append("email", values.email);
     formData.append("password", values.password);
     formData.append("redirectTo", from);
-    if (values.remember) formData.append("remember", "on");
+    if (values.remember) {
+      formData.append("remember", "on");
+    }
 
     startTransition(async () => {
       const result = await loginAction(formData);
@@ -132,7 +139,10 @@ export default function LoginPage() {
             <FieldGroup className="gap-4">
               {/* Email Field */}
               <Field data-invalid={!!errors.email}>
-                <FieldLabel htmlFor="email" className="text-xs font-bold text-foreground">
+                <FieldLabel
+                  htmlFor="email"
+                  className="text-xs font-bold text-foreground"
+                >
                   البريد الإلكتروني
                 </FieldLabel>
                 <div className="relative">
@@ -149,13 +159,18 @@ export default function LoginPage() {
                     {...register("email")}
                   />
                 </div>
-                <FieldError errors={errors.email ? [errors.email] : undefined} />
+                <FieldError
+                  errors={errors.email ? [errors.email] : undefined}
+                />
               </Field>
 
               {/* Password Field */}
               <Field data-invalid={!!errors.password}>
                 <div className="flex items-center justify-between">
-                  <FieldLabel htmlFor="password" className="text-xs font-bold text-foreground">
+                  <FieldLabel
+                    htmlFor="password"
+                    className="text-xs font-bold text-foreground"
+                  >
                     كلمة المرور
                   </FieldLabel>
                   <Button
@@ -195,11 +210,16 @@ export default function LoginPage() {
                     )}
                   </button>
                 </div>
-                <FieldError errors={errors.password ? [errors.password] : undefined} />
+                <FieldError
+                  errors={errors.password ? [errors.password] : undefined}
+                />
               </Field>
 
               {/* Remember Me */}
-              <Field orientation="horizontal" className="items-center gap-2 pt-1">
+              <Field
+                orientation="horizontal"
+                className="items-center gap-2 pt-1"
+              >
                 <Controller
                   control={control}
                   name="remember"
@@ -261,4 +281,4 @@ export default function LoginPage() {
       </div>
     </div>
   );
-}
+};

@@ -78,7 +78,10 @@ const quranPathLabels: Record<string, string> = {
   special: "المسار الخاص",
 };
 
-type DialogState = { mode: "create" | "edit"; student?: StudentResource } | null;
+type DialogState = {
+  mode: "create" | "edit";
+  student?: StudentResource;
+} | null;
 
 export interface StudentsManagementProps {
   /** students.create */
@@ -111,7 +114,9 @@ export function StudentsManagement({
   const [page, setPage] = useState(1);
 
   const [dialogState, setDialogState] = useState<DialogState>(null);
-  const [deleteTarget, setDeleteTarget] = useState<StudentResource | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<StudentResource | null>(
+    null,
+  );
   const [pendingActionId, setPendingActionId] = useState<number | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
 
@@ -146,7 +151,9 @@ export function StudentsManagement({
         setMeta(result.meta);
       })
       .catch((err: unknown) => {
-        setError(err instanceof Error ? err.message : "تعذر تحميل قائمة الطلاب.");
+        setError(
+          err instanceof Error ? err.message : "تعذر تحميل قائمة الطلاب.",
+        );
       })
       .finally(() => setLoading(false));
   }, [search, stageFilter, page]);
@@ -157,10 +164,16 @@ export function StudentsManagement({
 
   async function handleToggleStatus(student: StudentResource) {
     setPendingActionId(student.id);
-    const result = await updateStudent(student.id, { is_active: !student.is_active });
+    const result = await updateStudent(student.id, {
+      is_active: !student.is_active,
+    });
     setPendingActionId(null);
     if (!result.success) {
-      toast.add({ title: "تعذر تغيير حالة الطالب", description: result.message, type: "error" });
+      toast.add({
+        title: "تعذر تغيير حالة الطالب",
+        description: result.message,
+        type: "error",
+      });
       return;
     }
     toast.add({
@@ -171,12 +184,18 @@ export function StudentsManagement({
   }
 
   async function handleConfirmDelete() {
-    if (!deleteTarget) return;
+    if (!deleteTarget) {
+      return;
+    }
     setIsDeleting(true);
     const result = await deleteStudent(deleteTarget.id);
     setIsDeleting(false);
     if (!result.success) {
-      toast.add({ title: "تعذر حذف الطالب", description: result.message, type: "error" });
+      toast.add({
+        title: "تعذر حذف الطالب",
+        description: result.message,
+        type: "error",
+      });
       return;
     }
     toast.add({ title: "تم حذف الطالب", type: "success" });
@@ -198,7 +217,12 @@ export function StudentsManagement({
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <Select
-            items={{ all: "كل المراحل", primary: "ابتدائي", middle: "متوسط", secondary: "ثانوي" }}
+            items={{
+              all: "كل المراحل",
+              primary: "ابتدائي",
+              middle: "متوسط",
+              secondary: "ثانوي",
+            }}
             value={stageFilter}
             onValueChange={(value) => {
               setStageFilter(value as string);
@@ -234,23 +258,30 @@ export function StudentsManagement({
               <TableHead>المسار القرآني</TableHead>
               <TableHead>الحالة</TableHead>
               <TableHead>تاريخ الإضافة</TableHead>
-              {hasRowActions ? <TableHead className="text-left">الإجراءات</TableHead> : null}
+              {hasRowActions ? (
+                <TableHead className="text-left">الإجراءات</TableHead>
+              ) : null}
             </TableRow>
           </TableHeader>
           <TableBody>
             {loading ? (
               Array.from({ length: 5 }).map((_, i) => (
                 <TableRow key={i}>
-                  {Array.from({ length: hasRowActions ? 7 : 6 }).map((__, j) => (
-                    <TableCell key={j}>
-                      <Skeleton className="h-4 w-full max-w-32" />
-                    </TableCell>
-                  ))}
+                  {Array.from({ length: hasRowActions ? 7 : 6 }).map(
+                    (__, j) => (
+                      <TableCell key={j}>
+                        <Skeleton className="h-4 w-full max-w-32" />
+                      </TableCell>
+                    ),
+                  )}
                 </TableRow>
               ))
             ) : error ? (
               <TableRow>
-                <TableCell colSpan={hasRowActions ? 7 : 6} className="py-10 text-center">
+                <TableCell
+                  colSpan={hasRowActions ? 7 : 6}
+                  className="py-10 text-center"
+                >
                   <div className="flex flex-col items-center gap-3 text-sm text-muted-foreground">
                     <AlertCircle className="size-6 text-destructive" />
                     {error}
@@ -262,7 +293,10 @@ export function StudentsManagement({
               </TableRow>
             ) : students.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={hasRowActions ? 7 : 6} className="py-10 text-center">
+                <TableCell
+                  colSpan={hasRowActions ? 7 : 6}
+                  className="py-10 text-center"
+                >
                   <div className="flex flex-col items-center gap-2 text-sm text-muted-foreground">
                     <GraduationCap className="size-6" />
                     لا يوجد طلاب مطابقون.
@@ -273,18 +307,31 @@ export function StudentsManagement({
               students.map((student) => (
                 <TableRow
                   key={student.id}
-                  className={canViewDetails ? "cursor-pointer hover:bg-muted/50" : undefined}
-                  onClick={canViewDetails ? () => router.push(`/students/${student.id}`) : undefined}
+                  className={
+                    canViewDetails
+                      ? "cursor-pointer hover:bg-muted/50"
+                      : undefined
+                  }
+                  onClick={
+                    canViewDetails
+                      ? () => router.push(`/students/${student.id}`)
+                      : undefined
+                  }
                 >
                   <TableCell className="whitespace-normal">
-                    <p className="font-semibold text-foreground">{student.full_name}</p>
+                    <p className="font-semibold text-foreground">
+                      {student.full_name}
+                    </p>
                     {student.national_id ? (
-                      <p className="text-xs text-muted-foreground">{student.national_id}</p>
+                      <p className="text-xs text-muted-foreground">
+                        {student.national_id}
+                      </p>
                     ) : null}
                   </TableCell>
                   <TableCell>{student.parent?.user?.name ?? "—"}</TableCell>
                   <TableCell>
-                    {stageLabels[student.educational_stage] ?? student.educational_stage}
+                    {stageLabels[student.educational_stage] ??
+                      student.educational_stage}
                   </TableCell>
                   <TableCell>
                     {quranPathLabels[student.quran_path] ?? student.quran_path}
@@ -300,15 +347,22 @@ export function StudentsManagement({
                       : "—"}
                   </TableCell>
                   {hasRowActions ? (
-                    <TableCell className="text-left" onClick={(e) => e.stopPropagation()}>
+                    <TableCell
+                      className="text-left"
+                      onClick={(e) => e.stopPropagation()}
+                    >
                       <DropdownMenu>
-                        <DropdownMenuTrigger render={<Button variant="ghost" size="icon-sm" />}>
+                        <DropdownMenuTrigger
+                          render={<Button variant="ghost" size="icon-sm" />}
+                        >
                           <MoreVertical className="size-4" />
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end">
                           {canEdit ? (
                             <DropdownMenuItem
-                              onClick={() => setDialogState({ mode: "edit", student })}
+                              onClick={() =>
+                                setDialogState({ mode: "edit", student })
+                              }
                             >
                               <Pencil className="size-4" />
                               تعديل
@@ -381,7 +435,11 @@ export function StudentsManagement({
       ) : null}
 
       <StudentFormDialog
-        key={dialogState?.mode === "edit" ? `edit-${dialogState.student?.id}` : "create"}
+        key={
+          dialogState?.mode === "edit"
+            ? `edit-${dialogState.student?.id}`
+            : "create"
+        }
         mode={dialogState?.mode ?? "create"}
         student={dialogState?.student}
         parents={parents}
@@ -398,7 +456,8 @@ export function StudentsManagement({
           <AlertDialogHeader>
             <AlertDialogTitle>حذف الطالب</AlertDialogTitle>
             <AlertDialogDescription>
-              هل أنت متأكد من حذف {deleteTarget?.full_name}؟ لا يمكن التراجع عن هذا الإجراء.
+              هل أنت متأكد من حذف {deleteTarget?.full_name}؟ لا يمكن التراجع عن
+              هذا الإجراء.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

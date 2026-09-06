@@ -132,7 +132,9 @@ export function AttendanceTab() {
   }, [fetchRecords]);
 
   async function handleConfirmDelete() {
-    if (!deleteTarget) return;
+    if (!deleteTarget) {
+      return;
+    }
     setIsDeleting(true);
     const result = await deleteAttendance(deleteTarget.id);
     setIsDeleting(false);

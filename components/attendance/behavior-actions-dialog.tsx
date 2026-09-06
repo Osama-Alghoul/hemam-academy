@@ -25,14 +25,21 @@ export interface BehaviorActionsDialogProps {
   onOpenChange: (open: boolean) => void;
 }
 
-export function BehaviorActionsDialog({ incidentId, onOpenChange }: BehaviorActionsDialogProps) {
-  const [incident, setIncident] = useState<BehaviorIncidentResource | null>(null);
+export function BehaviorActionsDialog({
+  incidentId,
+  onOpenChange,
+}: BehaviorActionsDialogProps) {
+  const [incident, setIncident] = useState<BehaviorIncidentResource | null>(
+    null,
+  );
   const [error, setError] = useState<string | null>(null);
   const [actionTaken, setActionTaken] = useState("");
   const [isPending, startTransition] = useTransition();
 
   function load() {
-    if (incidentId === null) return;
+    if (incidentId === null) {
+      return;
+    }
     setError(null);
     setIncident(null);
     getBehaviorIncident(incidentId)
@@ -45,11 +52,19 @@ export function BehaviorActionsDialog({ incidentId, onOpenChange }: BehaviorActi
   useEffect(load, [incidentId]);
 
   function handleAdd() {
-    if (incidentId === null || !actionTaken.trim()) return;
+    if (incidentId === null || !actionTaken.trim()) {
+      return;
+    }
     startTransition(async () => {
-      const result = await addBehaviorAction(incidentId, { action_taken: actionTaken.trim() });
+      const result = await addBehaviorAction(incidentId, {
+        action_taken: actionTaken.trim(),
+      });
       if (!result.success) {
-        toast.add({ title: "تعذر إضافة الإجراء", description: result.message, type: "error" });
+        toast.add({
+          title: "تعذر إضافة الإجراء",
+          description: result.message,
+          type: "error",
+        });
         return;
       }
       toast.add({ title: "تمت إضافة الإجراء", type: "success" });
@@ -85,14 +100,23 @@ export function BehaviorActionsDialog({ incidentId, onOpenChange }: BehaviorActi
               </div>
             ) : (
               (incident.actions ?? []).map((action) => (
-                <div key={action.id} className="rounded-lg border border-border p-3">
-                  <p className="text-sm text-foreground">{action.action_taken}</p>
+                <div
+                  key={action.id}
+                  className="rounded-lg border border-border p-3"
+                >
+                  <p className="text-sm text-foreground">
+                    {action.action_taken}
+                  </p>
                   <p className="mt-1 text-xs text-muted-foreground">
                     {action.action_date}
-                    {action.taken_by_user ? ` — ${action.taken_by_user.name}` : ""}
+                    {action.taken_by_user
+                      ? ` — ${action.taken_by_user.name}`
+                      : ""}
                   </p>
                   {action.notes ? (
-                    <p className="mt-1 text-xs text-muted-foreground">{action.notes}</p>
+                    <p className="mt-1 text-xs text-muted-foreground">
+                      {action.notes}
+                    </p>
                   ) : null}
                 </div>
               ))
@@ -115,7 +139,11 @@ export function BehaviorActionsDialog({ incidentId, onOpenChange }: BehaviorActi
             disabled={isPending || !actionTaken.trim()}
             onClick={handleAdd}
           >
-            {isPending ? <Loader2 className="size-4 animate-spin" /> : <Plus className="size-4" />}
+            {isPending ? (
+              <Loader2 className="size-4 animate-spin" />
+            ) : (
+              <Plus className="size-4" />
+            )}
             إضافة
           </Button>
         </div>

@@ -22,7 +22,11 @@ type PermissionContextValue = {
 
 const PermissionContext = createContext<PermissionContextValue | null>(null);
 
-export function PermissionProvider({ children }: { children: React.ReactNode }) {
+export function PermissionProvider({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
   const { user } = useUser();
 
   const value = useMemo<PermissionContextValue>(
@@ -33,7 +37,9 @@ export function PermissionProvider({ children }: { children: React.ReactNode }) 
       // here — one place to keep in sync with the BE's permission matrix.
       can: (permission) => {
         const guard = getRouteGuard(`/${permission}`);
-        if (!guard) return true;
+        if (!guard) {
+          return true;
+        }
         return guard({ permissions: user?.permissions, roles: user?.roles });
       },
     }),
@@ -49,8 +55,9 @@ export function PermissionProvider({ children }: { children: React.ReactNode }) 
 
 export function usePermission() {
   const context = useContext(PermissionContext);
-  if (!context)
+  if (!context) {
     throw new Error("usePermission must be used inside PermissionProvider");
+  }
   return context;
 }
 

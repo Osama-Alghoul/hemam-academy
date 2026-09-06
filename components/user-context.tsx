@@ -34,13 +34,13 @@ export function UserProvider({
     [user],
   );
 
-  return (
-    <UserContext.Provider value={value}>{children}</UserContext.Provider>
-  );
+  return <UserContext.Provider value={value}>{children}</UserContext.Provider>;
 }
 
 export function useUser() {
   const context = useContext(UserContext);
-  if (!context) throw new Error("useUser must be used inside UserProvider");
+  if (!context) {
+    throw new Error("useUser must be used inside UserProvider");
+  }
   return context;
 }

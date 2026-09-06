@@ -24,7 +24,10 @@ import {
   type WorkshopPreparationStatus,
 } from "@/lib/api/resources/workshop-preparations";
 import { listGroups, type GroupResource } from "@/lib/api/resources/groups";
-import { listTerms, type AcademicTermResource } from "@/lib/api/resources/terms";
+import {
+  listTerms,
+  type AcademicTermResource,
+} from "@/lib/api/resources/terms";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -73,10 +76,15 @@ const statusLabels: Record<WorkshopPreparationStatus, string> = {
   rejected: "مرفوض",
 };
 
-type DialogState = { mode: "create" | "edit"; preparation?: WorkshopPreparationResource } | null;
+type DialogState = {
+  mode: "create" | "edit";
+  preparation?: WorkshopPreparationResource;
+} | null;
 
 export function WorkshopPreparationsTab() {
-  const [preparations, setPreparations] = useState<WorkshopPreparationResource[]>([]);
+  const [preparations, setPreparations] = useState<
+    WorkshopPreparationResource[]
+  >([]);
   const [meta, setMeta] = useState<PaginationMeta | null>(null);
   const [terms, setTerms] = useState<AcademicTermResource[]>([]);
   const [groups, setGroups] = useState<GroupResource[]>([]);
@@ -89,7 +97,8 @@ export function WorkshopPreparationsTab() {
   const [page, setPage] = useState(1);
 
   const [dialogState, setDialogState] = useState<DialogState>(null);
-  const [deleteTarget, setDeleteTarget] = useState<WorkshopPreparationResource | null>(null);
+  const [deleteTarget, setDeleteTarget] =
+    useState<WorkshopPreparationResource | null>(null);
   const [rejectTarget, setRejectTarget] = useState<number | null>(null);
   const [pendingActionId, setPendingActionId] = useState<number | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
@@ -105,7 +114,10 @@ export function WorkshopPreparationsTab() {
     listWorkshopPreparations({
       academic_term_id: termFilter !== "all" ? Number(termFilter) : undefined,
       group_id: groupFilter !== "all" ? Number(groupFilter) : undefined,
-      status: statusFilter !== "all" ? (statusFilter as WorkshopPreparationStatus) : undefined,
+      status:
+        statusFilter !== "all"
+          ? (statusFilter as WorkshopPreparationStatus)
+          : undefined,
       page,
       per_page: PER_PAGE,
     })
@@ -114,7 +126,9 @@ export function WorkshopPreparationsTab() {
         setMeta(result.meta);
       })
       .catch((err: unknown) => {
-        setError(err instanceof Error ? err.message : "تعذر تحميل تحضيرات الجلسات.");
+        setError(
+          err instanceof Error ? err.message : "تعذر تحميل تحضيرات الجلسات.",
+        );
       })
       .finally(() => setLoading(false));
   }, [termFilter, groupFilter, statusFilter, page]);
@@ -128,7 +142,11 @@ export function WorkshopPreparationsTab() {
     const result = await submitWorkshopPreparation(preparation.id);
     setPendingActionId(null);
     if (!result.success) {
-      toast.add({ title: "تعذر إرسال التحضير", description: result.message, type: "error" });
+      toast.add({
+        title: "تعذر إرسال التحضير",
+        description: result.message,
+        type: "error",
+      });
       return;
     }
     toast.add({ title: "تم إرسال التحضير للمراجعة", type: "success" });
@@ -140,7 +158,11 @@ export function WorkshopPreparationsTab() {
     const result = await approveWorkshopPreparation(preparation.id);
     setPendingActionId(null);
     if (!result.success) {
-      toast.add({ title: "تعذر اعتماد التحضير", description: result.message, type: "error" });
+      toast.add({
+        title: "تعذر اعتماد التحضير",
+        description: result.message,
+        type: "error",
+      });
       return;
     }
     toast.add({ title: "تم اعتماد التحضير", type: "success" });
@@ -148,12 +170,18 @@ export function WorkshopPreparationsTab() {
   }
 
   async function handleConfirmDelete() {
-    if (!deleteTarget) return;
+    if (!deleteTarget) {
+      return;
+    }
     setIsDeleting(true);
     const result = await deleteWorkshopPreparation(deleteTarget.id);
     setIsDeleting(false);
     if (!result.success) {
-      toast.add({ title: "تعذر حذف التحضير", description: result.message, type: "error" });
+      toast.add({
+        title: "تعذر حذف التحضير",
+        description: result.message,
+        type: "error",
+      });
       return;
     }
     toast.add({ title: "تم حذف التحضير", type: "success" });
@@ -166,7 +194,10 @@ export function WorkshopPreparationsTab() {
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div className="flex flex-wrap items-center gap-2">
           <Select
-            items={{ all: "كل الفصول", ...Object.fromEntries(terms.map((t) => [String(t.id), t.name])) }}
+            items={{
+              all: "كل الفصول",
+              ...Object.fromEntries(terms.map((t) => [String(t.id), t.name])),
+            }}
             value={termFilter}
             onValueChange={(value) => {
               setTermFilter(value as string);
@@ -186,7 +217,10 @@ export function WorkshopPreparationsTab() {
             </SelectContent>
           </Select>
           <Select
-            items={{ all: "كل المجموعات", ...Object.fromEntries(groups.map((g) => [String(g.id), g.name])) }}
+            items={{
+              all: "كل المجموعات",
+              ...Object.fromEntries(groups.map((g) => [String(g.id), g.name])),
+            }}
             value={groupFilter}
             onValueChange={(value) => {
               setGroupFilter(value as string);
@@ -226,7 +260,9 @@ export function WorkshopPreparationsTab() {
             </SelectContent>
           </Select>
         </div>
-        <Button onClick={() => setDialogState({ mode: "create" })}>إضافة تحضير</Button>
+        <Button onClick={() => setDialogState({ mode: "create" })}>
+          إضافة تحضير
+        </Button>
       </div>
 
       <div className="overflow-hidden rounded-2xl border border-border bg-card shadow-sm">
@@ -258,7 +294,11 @@ export function WorkshopPreparationsTab() {
                   <div className="flex flex-col items-center gap-3 text-sm text-muted-foreground">
                     <AlertCircle className="size-6 text-destructive" />
                     {error}
-                    <Button variant="outline" size="sm" onClick={fetchPreparations}>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={fetchPreparations}
+                    >
                       إعادة المحاولة
                     </Button>
                   </div>
@@ -276,24 +316,38 @@ export function WorkshopPreparationsTab() {
             ) : (
               preparations.map((preparation) => (
                 <TableRow key={preparation.id}>
-                  <TableCell>{preparation.group?.name ?? `#${preparation.group_id}`}</TableCell>
+                  <TableCell>
+                    {preparation.group?.name ?? `#${preparation.group_id}`}
+                  </TableCell>
                   <TableCell>{preparation.session_number}</TableCell>
-                  <TableCell className="whitespace-normal">{preparation.topic}</TableCell>
+                  <TableCell className="whitespace-normal">
+                    {preparation.topic}
+                  </TableCell>
                   <TableCell>{preparation.date}</TableCell>
                   <TableCell>
-                    <Badge variant={preparation.status === "approved" ? "default" : "outline"}>
+                    <Badge
+                      variant={
+                        preparation.status === "approved"
+                          ? "default"
+                          : "outline"
+                      }
+                    >
                       {statusLabels[preparation.status] ?? preparation.status}
                     </Badge>
                   </TableCell>
                   <TableCell className="text-left">
                     <DropdownMenu>
-                      <DropdownMenuTrigger render={<Button variant="ghost" size="icon-sm" />}>
+                      <DropdownMenuTrigger
+                        render={<Button variant="ghost" size="icon-sm" />}
+                      >
                         <MoreVertical className="size-4" />
                       </DropdownMenuTrigger>
                       <DropdownMenuContent align="end">
                         {preparation.status === "draft" ? (
                           <DropdownMenuItem
-                            onClick={() => setDialogState({ mode: "edit", preparation })}
+                            onClick={() =>
+                              setDialogState({ mode: "edit", preparation })
+                            }
                           >
                             <Pencil className="size-4" />
                             تعديل
@@ -325,14 +379,19 @@ export function WorkshopPreparationsTab() {
                               )}
                               اعتماد
                             </DropdownMenuItem>
-                            <DropdownMenuItem onClick={() => setRejectTarget(preparation.id)}>
+                            <DropdownMenuItem
+                              onClick={() => setRejectTarget(preparation.id)}
+                            >
                               <X className="size-4" />
                               رفض
                             </DropdownMenuItem>
                           </>
                         ) : null}
                         <DropdownMenuSeparator />
-                        <DropdownMenuItem variant="destructive" onClick={() => setDeleteTarget(preparation)}>
+                        <DropdownMenuItem
+                          variant="destructive"
+                          onClick={() => setDeleteTarget(preparation)}
+                        >
                           <Trash2 className="size-4" />
                           حذف
                         </DropdownMenuItem>
@@ -375,7 +434,11 @@ export function WorkshopPreparationsTab() {
       ) : null}
 
       <WorkshopPreparationFormDialog
-        key={dialogState?.mode === "edit" ? `edit-${dialogState.preparation?.id}` : "create"}
+        key={
+          dialogState?.mode === "edit"
+            ? `edit-${dialogState.preparation?.id}`
+            : "create"
+        }
         mode={dialogState?.mode ?? "create"}
         preparation={dialogState?.preparation}
         open={dialogState !== null}
@@ -389,17 +452,25 @@ export function WorkshopPreparationsTab() {
         onSuccess={fetchPreparations}
       />
 
-      <AlertDialog open={deleteTarget !== null} onOpenChange={(open) => !open && setDeleteTarget(null)}>
+      <AlertDialog
+        open={deleteTarget !== null}
+        onOpenChange={(open) => !open && setDeleteTarget(null)}
+      >
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>حذف التحضير</AlertDialogTitle>
             <AlertDialogDescription>
-              هل أنت متأكد من حذف تحضير هذه الجلسة؟ لا يمكن التراجع عن هذا الإجراء.
+              هل أنت متأكد من حذف تحضير هذه الجلسة؟ لا يمكن التراجع عن هذا
+              الإجراء.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>إلغاء</AlertDialogCancel>
-            <AlertDialogAction variant="destructive" disabled={isDeleting} onClick={handleConfirmDelete}>
+            <AlertDialogAction
+              variant="destructive"
+              disabled={isDeleting}
+              onClick={handleConfirmDelete}
+            >
               حذف
             </AlertDialogAction>
           </AlertDialogFooter>

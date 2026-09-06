@@ -122,3 +122,30 @@ export async function addBehaviorAction(
     { method: "POST", body: JSON.stringify(input) },
   );
 }
+
+export interface GroupBehaviorStudentSummary {
+  student_id: number;
+  student_name: string;
+  total_incidents: number;
+  positive_count: number;
+  negative_count: number;
+  incidents: BehaviorIncidentResource[];
+}
+
+export interface GroupBehaviorSummary {
+  group_id: number;
+  group_name: string;
+  group_code: string | null;
+  guide: { id: number; name: string } | null;
+  total_incidents: number;
+  students: GroupBehaviorStudentSummary[];
+}
+
+/** Groups overview for the behavior list — each group with its guide and students' behavior records. */
+export async function getBehaviorGroupsSummary(filters?: {
+  academic_term_id?: number;
+}): Promise<GroupBehaviorSummary[]> {
+  return apiFetch<GroupBehaviorSummary[]>(
+    `/behavior-incidents/groups-summary${buildQuery(filters)}`,
+  );
+}

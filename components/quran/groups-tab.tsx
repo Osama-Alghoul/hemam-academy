@@ -21,7 +21,10 @@ import {
   removeStudentFromGroup,
   type GroupResource,
 } from "@/lib/api/resources/groups";
-import { listTerms, type AcademicTermResource } from "@/lib/api/resources/terms";
+import {
+  listTerms,
+  type AcademicTermResource,
+} from "@/lib/api/resources/terms";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -96,7 +99,10 @@ export function GroupsTab() {
     setError(null);
     listGroups({
       academic_term_id: termFilter !== "all" ? Number(termFilter) : undefined,
-      gender: genderFilter !== "all" ? (genderFilter as GroupResource["gender"]) : undefined,
+      gender:
+        genderFilter !== "all"
+          ? (genderFilter as GroupResource["gender"])
+          : undefined,
       page,
       per_page: PER_PAGE,
     })
@@ -115,12 +121,18 @@ export function GroupsTab() {
   }, [fetchGroups]);
 
   async function handleConfirmDelete() {
-    if (!deleteTarget) return;
+    if (!deleteTarget) {
+      return;
+    }
     setIsDeleting(true);
     const result = await deleteGroup(deleteTarget.id);
     setIsDeleting(false);
     if (!result.success) {
-      toast.add({ title: "تعذر حذف المجموعة", description: result.message, type: "error" });
+      toast.add({
+        title: "تعذر حذف المجموعة",
+        description: result.message,
+        type: "error",
+      });
       return;
     }
     toast.add({ title: "تم حذف المجموعة", type: "success" });
@@ -133,7 +145,10 @@ export function GroupsTab() {
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div className="flex flex-wrap items-center gap-2">
           <Select
-            items={{ all: "كل الفصول", ...Object.fromEntries(terms.map((t) => [String(t.id), t.name])) }}
+            items={{
+              all: "كل الفصول",
+              ...Object.fromEntries(terms.map((t) => [String(t.id), t.name])),
+            }}
             value={termFilter}
             onValueChange={(value) => {
               setTermFilter(value as string);
@@ -230,7 +245,9 @@ export function GroupsTab() {
                     {group.name}
                   </TableCell>
                   <TableCell>{group.supervisor?.name ?? "—"}</TableCell>
-                  <TableCell>{genderLabels[group.gender] ?? group.gender}</TableCell>
+                  <TableCell>
+                    {genderLabels[group.gender] ?? group.gender}
+                  </TableCell>
                   <TableCell>{group.students_count ?? "—"}</TableCell>
                   <TableCell>
                     <Badge variant={group.is_active ? "default" : "outline"}>
@@ -239,20 +256,31 @@ export function GroupsTab() {
                   </TableCell>
                   <TableCell className="text-left">
                     <DropdownMenu>
-                      <DropdownMenuTrigger render={<Button variant="ghost" size="icon-sm" />}>
+                      <DropdownMenuTrigger
+                        render={<Button variant="ghost" size="icon-sm" />}
+                      >
                         <MoreVertical className="size-4" />
                       </DropdownMenuTrigger>
                       <DropdownMenuContent align="end">
-                        <DropdownMenuItem onClick={() => setDialogState({ mode: "edit", group })}>
+                        <DropdownMenuItem
+                          onClick={() =>
+                            setDialogState({ mode: "edit", group })
+                          }
+                        >
                           <Pencil className="size-4" />
                           تعديل
                         </DropdownMenuItem>
-                        <DropdownMenuItem onClick={() => setRosterTarget(group)}>
+                        <DropdownMenuItem
+                          onClick={() => setRosterTarget(group)}
+                        >
                           <Users className="size-4" />
                           الطلاب
                         </DropdownMenuItem>
                         <DropdownMenuSeparator />
-                        <DropdownMenuItem variant="destructive" onClick={() => setDeleteTarget(group)}>
+                        <DropdownMenuItem
+                          variant="destructive"
+                          onClick={() => setDeleteTarget(group)}
+                        >
                           <Trash2 className="size-4" />
                           حذف
                         </DropdownMenuItem>
@@ -295,7 +323,11 @@ export function GroupsTab() {
       ) : null}
 
       <GroupFormDialog
-        key={dialogState?.mode === "edit" ? `edit-${dialogState.group?.id}` : "create"}
+        key={
+          dialogState?.mode === "edit"
+            ? `edit-${dialogState.group?.id}`
+            : "create"
+        }
         mode={dialogState?.mode ?? "create"}
         group={dialogState?.group}
         open={dialogState !== null}
@@ -309,22 +341,34 @@ export function GroupsTab() {
           open={rosterTarget !== null}
           onOpenChange={(open) => !open && setRosterTarget(null)}
           loadRoster={() => getGroupStudents(rosterTarget.id)}
-          onAdd={(studentId) => assignStudentsToGroup(rosterTarget.id, [studentId])}
-          onRemove={(studentId) => removeStudentFromGroup(rosterTarget.id, studentId)}
+          onAdd={(studentId) =>
+            assignStudentsToGroup(rosterTarget.id, [studentId])
+          }
+          onRemove={(studentId) =>
+            removeStudentFromGroup(rosterTarget.id, studentId)
+          }
         />
       ) : null}
 
-      <AlertDialog open={deleteTarget !== null} onOpenChange={(open) => !open && setDeleteTarget(null)}>
+      <AlertDialog
+        open={deleteTarget !== null}
+        onOpenChange={(open) => !open && setDeleteTarget(null)}
+      >
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>حذف المجموعة</AlertDialogTitle>
             <AlertDialogDescription>
-              هل أنت متأكد من حذف &quot;{deleteTarget?.name}&quot;؟ لا يمكن التراجع عن هذا الإجراء.
+              هل أنت متأكد من حذف &quot;{deleteTarget?.name}&quot;؟ لا يمكن
+              التراجع عن هذا الإجراء.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>إلغاء</AlertDialogCancel>
-            <AlertDialogAction variant="destructive" disabled={isDeleting} onClick={handleConfirmDelete}>
+            <AlertDialogAction
+              variant="destructive"
+              disabled={isDeleting}
+              onClick={handleConfirmDelete}
+            >
               حذف
             </AlertDialogAction>
           </AlertDialogFooter>

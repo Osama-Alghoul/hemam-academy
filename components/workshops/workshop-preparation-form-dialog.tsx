@@ -13,8 +13,14 @@ import {
   type WorkshopPreparationResource,
 } from "@/lib/api/resources/workshop-preparations";
 import { listGroups, type GroupResource } from "@/lib/api/resources/groups";
-import { listTerms, type AcademicTermResource } from "@/lib/api/resources/terms";
-import { listWorkshops, type WorkshopResource } from "@/lib/api/resources/workshops";
+import {
+  listTerms,
+  type AcademicTermResource,
+} from "@/lib/api/resources/terms";
+import {
+  listWorkshops,
+  type WorkshopResource,
+} from "@/lib/api/resources/workshops";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -33,7 +39,12 @@ import {
   DialogTitle,
   DialogDescription,
 } from "@/components/ui/dialog";
-import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
+import {
+  Field,
+  FieldError,
+  FieldGroup,
+  FieldLabel,
+} from "@/components/ui/field";
 import { toast } from "@/components/ui/toast";
 
 const schema = z.object({
@@ -44,7 +55,10 @@ const schema = z.object({
     .string()
     .trim()
     .min(1, "رقم الجلسة مطلوب.")
-    .refine((v) => /^\d+$/.test(v) && Number(v) >= 1, "رقم الجلسة يجب أن يكون رقمًا صحيحًا 1 أو أكثر."),
+    .refine(
+      (v) => /^\d+$/.test(v) && Number(v) >= 1,
+      "رقم الجلسة يجب أن يكون رقمًا صحيحًا 1 أو أكثر.",
+    ),
   date: z.string().trim().min(1, "التاريخ مطلوب."),
   topic: z.string().trim().min(1, "موضوع الجلسة مطلوب."),
   preparation_stage: z.string().trim().min(1, "مرحلة التحضير مطلوبة."),
@@ -76,7 +90,9 @@ export function WorkshopPreparationFormDialog({
   const [workshops, setWorkshops] = useState<WorkshopResource[]>([]);
 
   useEffect(() => {
-    if (!open) return;
+    if (!open) {
+      return;
+    }
     listTerms({ per_page: 50 }).then((r) => setTerms(r.items));
     listGroups({ per_page: 100 }).then((r) => setGroups(r.items));
     listWorkshops({ per_page: 100 }).then((r) => setWorkshops(r.items));
@@ -91,10 +107,16 @@ export function WorkshopPreparationFormDialog({
   } = useForm<FormValues>({
     resolver: zodResolver(schema),
     defaultValues: {
-      academic_term_id: preparation?.academic_term_id ? String(preparation.academic_term_id) : "",
+      academic_term_id: preparation?.academic_term_id
+        ? String(preparation.academic_term_id)
+        : "",
       group_id: preparation?.group_id ? String(preparation.group_id) : "",
-      workshop_id: preparation?.workshop_id ? String(preparation.workshop_id) : "",
-      session_number: preparation?.session_number ? String(preparation.session_number) : "",
+      workshop_id: preparation?.workshop_id
+        ? String(preparation.workshop_id)
+        : "",
+      session_number: preparation?.session_number
+        ? String(preparation.session_number)
+        : "",
       date: preparation?.date ?? "",
       topic: preparation?.topic ?? "",
       preparation_stage: preparation?.preparation_stage ?? "",
@@ -121,8 +143,13 @@ export function WorkshopPreparationFormDialog({
 
       const result =
         mode === "create"
-          ? await createWorkshopPreparation(payload satisfies StoreWorkshopPreparationRequest)
-          : await updateWorkshopPreparation(preparation!.id, payload satisfies UpdateWorkshopPreparationRequest);
+          ? await createWorkshopPreparation(
+              payload satisfies StoreWorkshopPreparationRequest,
+            )
+          : await updateWorkshopPreparation(
+              preparation!.id,
+              payload satisfies UpdateWorkshopPreparationRequest,
+            );
 
       if (!result.success) {
         const knownFields: (keyof FormValues)[] = [
@@ -141,7 +168,8 @@ export function WorkshopPreparationFormDialog({
           }
         }
         toast.add({
-          title: mode === "create" ? "تعذر إضافة التحضير" : "تعذر تحديث التحضير",
+          title:
+            mode === "create" ? "تعذر إضافة التحضير" : "تعذر تحديث التحضير",
           description: result.message,
           type: "error",
         });
@@ -162,9 +190,13 @@ export function WorkshopPreparationFormDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle>{mode === "create" ? "إضافة تحضير جلسة" : "تعديل تحضير الجلسة"}</DialogTitle>
+          <DialogTitle>
+            {mode === "create" ? "إضافة تحضير جلسة" : "تعديل تحضير الجلسة"}
+          </DialogTitle>
           <DialogDescription>
-            {mode === "create" ? "أدخل بيانات تحضير الجلسة الجديدة." : "حدّث بيانات تحضير الجلسة."}
+            {mode === "create"
+              ? "أدخل بيانات تحضير الجلسة الجديدة."
+              : "حدّث بيانات تحضير الجلسة."}
           </DialogDescription>
         </DialogHeader>
 
@@ -178,7 +210,9 @@ export function WorkshopPreparationFormDialog({
                   name="academic_term_id"
                   render={({ field }) => (
                     <Select
-                      items={Object.fromEntries(terms.map((t) => [String(t.id), t.name]))}
+                      items={Object.fromEntries(
+                        terms.map((t) => [String(t.id), t.name]),
+                      )}
                       value={field.value}
                       onValueChange={(v) => field.onChange(v ?? "")}
                     >
@@ -195,7 +229,13 @@ export function WorkshopPreparationFormDialog({
                     </Select>
                   )}
                 />
-                <FieldError errors={errors.academic_term_id ? [errors.academic_term_id] : undefined} />
+                <FieldError
+                  errors={
+                    errors.academic_term_id
+                      ? [errors.academic_term_id]
+                      : undefined
+                  }
+                />
               </Field>
               <Field data-invalid={!!errors.group_id}>
                 <FieldLabel>المجموعة</FieldLabel>
@@ -204,7 +244,9 @@ export function WorkshopPreparationFormDialog({
                   name="group_id"
                   render={({ field }) => (
                     <Select
-                      items={Object.fromEntries(groups.map((g) => [String(g.id), g.name]))}
+                      items={Object.fromEntries(
+                        groups.map((g) => [String(g.id), g.name]),
+                      )}
                       value={field.value}
                       onValueChange={(v) => field.onChange(v ?? "")}
                     >
@@ -221,7 +263,9 @@ export function WorkshopPreparationFormDialog({
                     </Select>
                   )}
                 />
-                <FieldError errors={errors.group_id ? [errors.group_id] : undefined} />
+                <FieldError
+                  errors={errors.group_id ? [errors.group_id] : undefined}
+                />
               </Field>
             </div>
 
@@ -233,7 +277,9 @@ export function WorkshopPreparationFormDialog({
                   name="workshop_id"
                   render={({ field }) => (
                     <Select
-                      items={Object.fromEntries(workshops.map((w) => [String(w.id), w.name]))}
+                      items={Object.fromEntries(
+                        workshops.map((w) => [String(w.id), w.name]),
+                      )}
                       value={field.value}
                       onValueChange={(v) => field.onChange(v ?? "")}
                     >
@@ -252,7 +298,9 @@ export function WorkshopPreparationFormDialog({
                 />
               </Field>
               <Field data-invalid={!!errors.session_number}>
-                <FieldLabel htmlFor="prep-session-number">رقم الجلسة</FieldLabel>
+                <FieldLabel htmlFor="prep-session-number">
+                  رقم الجلسة
+                </FieldLabel>
                 <Input
                   id="prep-session-number"
                   type="number"
@@ -260,54 +308,91 @@ export function WorkshopPreparationFormDialog({
                   aria-invalid={!!errors.session_number}
                   {...register("session_number")}
                 />
-                <FieldError errors={errors.session_number ? [errors.session_number] : undefined} />
+                <FieldError
+                  errors={
+                    errors.session_number ? [errors.session_number] : undefined
+                  }
+                />
               </Field>
             </div>
 
             <div className="grid grid-cols-2 gap-3">
               <Field data-invalid={!!errors.date}>
                 <FieldLabel htmlFor="prep-date">التاريخ</FieldLabel>
-                <Input id="prep-date" type="date" aria-invalid={!!errors.date} {...register("date")} />
+                <Input
+                  id="prep-date"
+                  type="date"
+                  aria-invalid={!!errors.date}
+                  {...register("date")}
+                />
                 <FieldError errors={errors.date ? [errors.date] : undefined} />
               </Field>
               <Field data-invalid={!!errors.topic}>
                 <FieldLabel htmlFor="prep-topic">موضوع الجلسة</FieldLabel>
-                <Input id="prep-topic" aria-invalid={!!errors.topic} {...register("topic")} />
-                <FieldError errors={errors.topic ? [errors.topic] : undefined} />
+                <Input
+                  id="prep-topic"
+                  aria-invalid={!!errors.topic}
+                  {...register("topic")}
+                />
+                <FieldError
+                  errors={errors.topic ? [errors.topic] : undefined}
+                />
               </Field>
             </div>
 
             <Field data-invalid={!!errors.preparation_stage}>
-              <FieldLabel htmlFor="prep-preparation-stage">مرحلة التحضير</FieldLabel>
+              <FieldLabel htmlFor="prep-preparation-stage">
+                مرحلة التحضير
+              </FieldLabel>
               <Textarea
                 id="prep-preparation-stage"
                 rows={2}
                 aria-invalid={!!errors.preparation_stage}
                 {...register("preparation_stage")}
               />
-              <FieldError errors={errors.preparation_stage ? [errors.preparation_stage] : undefined} />
+              <FieldError
+                errors={
+                  errors.preparation_stage
+                    ? [errors.preparation_stage]
+                    : undefined
+                }
+              />
             </Field>
 
             <Field data-invalid={!!errors.deepening_stage}>
-              <FieldLabel htmlFor="prep-deepening-stage">مرحلة التعميق</FieldLabel>
+              <FieldLabel htmlFor="prep-deepening-stage">
+                مرحلة التعميق
+              </FieldLabel>
               <Textarea
                 id="prep-deepening-stage"
                 rows={2}
                 aria-invalid={!!errors.deepening_stage}
                 {...register("deepening_stage")}
               />
-              <FieldError errors={errors.deepening_stage ? [errors.deepening_stage] : undefined} />
+              <FieldError
+                errors={
+                  errors.deepening_stage ? [errors.deepening_stage] : undefined
+                }
+              />
             </Field>
 
             <Field data-invalid={!!errors.application_stage}>
-              <FieldLabel htmlFor="prep-application-stage">مرحلة التطبيق</FieldLabel>
+              <FieldLabel htmlFor="prep-application-stage">
+                مرحلة التطبيق
+              </FieldLabel>
               <Textarea
                 id="prep-application-stage"
                 rows={2}
                 aria-invalid={!!errors.application_stage}
                 {...register("application_stage")}
               />
-              <FieldError errors={errors.application_stage ? [errors.application_stage] : undefined} />
+              <FieldError
+                errors={
+                  errors.application_stage
+                    ? [errors.application_stage]
+                    : undefined
+                }
+              />
             </Field>
 
             <Field>
@@ -317,7 +402,11 @@ export function WorkshopPreparationFormDialog({
           </FieldGroup>
 
           <DialogFooter className="mt-2">
-            <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => onOpenChange(false)}
+            >
               إلغاء
             </Button>
             <Button type="submit" disabled={isPending}>

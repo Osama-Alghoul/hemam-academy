@@ -12,7 +12,10 @@ import {
   type StoreGroupRequest,
   type UpdateGroupRequest,
 } from "@/lib/api/resources/groups";
-import { listTerms, type AcademicTermResource } from "@/lib/api/resources/terms";
+import {
+  listTerms,
+  type AcademicTermResource,
+} from "@/lib/api/resources/terms";
 import { listUsers } from "@/lib/api/resources/users";
 import type { UserResource } from "@/lib/auth";
 import { Button } from "@/components/ui/button";
@@ -34,7 +37,12 @@ import {
   DialogTitle,
   DialogDescription,
 } from "@/components/ui/dialog";
-import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
+import {
+  Field,
+  FieldError,
+  FieldGroup,
+  FieldLabel,
+} from "@/components/ui/field";
 import { toast } from "@/components/ui/toast";
 
 const genderLabels: Record<string, string> = {
@@ -53,7 +61,10 @@ const schema = z.object({
     .string()
     .trim()
     .optional()
-    .refine((v) => !v || (/^\d+$/.test(v) && Number(v) >= 1), "السعة يجب أن تكون رقمًا صحيحًا 1 أو أكثر."),
+    .refine(
+      (v) => !v || (/^\d+$/.test(v) && Number(v) >= 1),
+      "السعة يجب أن تكون رقمًا صحيحًا 1 أو أكثر.",
+    ),
   is_active: z.boolean(),
 });
 
@@ -67,13 +78,21 @@ export interface GroupFormDialogProps {
   onSuccess: () => void;
 }
 
-export function GroupFormDialog({ mode, group, open, onOpenChange, onSuccess }: GroupFormDialogProps) {
+export function GroupFormDialog({
+  mode,
+  group,
+  open,
+  onOpenChange,
+  onSuccess,
+}: GroupFormDialogProps) {
   const [isPending, startTransition] = useTransition();
   const [terms, setTerms] = useState<AcademicTermResource[]>([]);
   const [supervisors, setSupervisors] = useState<UserResource[]>([]);
 
   useEffect(() => {
-    if (!open) return;
+    if (!open) {
+      return;
+    }
     listTerms({ per_page: 50 }).then((r) => setTerms(r.items));
     listUsers({ role: "group_guide", per_page: 100 })
       .then((r) => setSupervisors(r.items))
@@ -89,7 +108,9 @@ export function GroupFormDialog({ mode, group, open, onOpenChange, onSuccess }: 
   } = useForm<FormValues>({
     resolver: zodResolver(schema),
     defaultValues: {
-      academic_term_id: group?.academic_term_id ? String(group.academic_term_id) : "",
+      academic_term_id: group?.academic_term_id
+        ? String(group.academic_term_id)
+        : "",
       supervisor_id: group?.supervisor_id ? String(group.supervisor_id) : "",
       name: group?.name ?? "",
       gender: group?.gender ?? "mixed",
@@ -103,11 +124,15 @@ export function GroupFormDialog({ mode, group, open, onOpenChange, onSuccess }: 
     startTransition(async () => {
       const payload = {
         academic_term_id: Number(values.academic_term_id),
-        supervisor_id: values.supervisor_id ? Number(values.supervisor_id) : null,
+        supervisor_id: values.supervisor_id
+          ? Number(values.supervisor_id)
+          : null,
         name: values.name,
         gender: values.gender,
         description: values.description || null,
-        max_capacity: values.max_capacity ? Number(values.max_capacity) : undefined,
+        max_capacity: values.max_capacity
+          ? Number(values.max_capacity)
+          : undefined,
         is_active: values.is_active,
       };
 
@@ -117,7 +142,13 @@ export function GroupFormDialog({ mode, group, open, onOpenChange, onSuccess }: 
           : await updateGroup(group!.id, payload satisfies UpdateGroupRequest);
 
       if (!result.success) {
-        const knownFields: (keyof FormValues)[] = ["academic_term_id", "supervisor_id", "name", "gender", "max_capacity"];
+        const knownFields: (keyof FormValues)[] = [
+          "academic_term_id",
+          "supervisor_id",
+          "name",
+          "gender",
+          "max_capacity",
+        ];
         if (result.errors) {
           for (const [field, messages] of Object.entries(result.errors)) {
             if ((knownFields as string[]).includes(field)) {
@@ -126,7 +157,8 @@ export function GroupFormDialog({ mode, group, open, onOpenChange, onSuccess }: 
           }
         }
         toast.add({
-          title: mode === "create" ? "تعذر إضافة المجموعة" : "تعذر تحديث المجموعة",
+          title:
+            mode === "create" ? "تعذر إضافة المجموعة" : "تعذر تحديث المجموعة",
           description: result.message,
           type: "error",
         });
@@ -147,9 +179,13 @@ export function GroupFormDialog({ mode, group, open, onOpenChange, onSuccess }: 
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>{mode === "create" ? "إضافة مجموعة" : "تعديل المجموعة"}</DialogTitle>
+          <DialogTitle>
+            {mode === "create" ? "إضافة مجموعة" : "تعديل المجموعة"}
+          </DialogTitle>
           <DialogDescription>
-            {mode === "create" ? "أدخل بيانات المجموعة الجديدة." : "حدّث بيانات المجموعة."}
+            {mode === "create"
+              ? "أدخل بيانات المجموعة الجديدة."
+              : "حدّث بيانات المجموعة."}
           </DialogDescription>
         </DialogHeader>
 
@@ -157,7 +193,11 @@ export function GroupFormDialog({ mode, group, open, onOpenChange, onSuccess }: 
           <FieldGroup className="gap-4">
             <Field data-invalid={!!errors.name}>
               <FieldLabel htmlFor="group-name">اسم المجموعة</FieldLabel>
-              <Input id="group-name" aria-invalid={!!errors.name} {...register("name")} />
+              <Input
+                id="group-name"
+                aria-invalid={!!errors.name}
+                {...register("name")}
+              />
               <FieldError errors={errors.name ? [errors.name] : undefined} />
             </Field>
 
@@ -169,7 +209,9 @@ export function GroupFormDialog({ mode, group, open, onOpenChange, onSuccess }: 
                   name="academic_term_id"
                   render={({ field }) => (
                     <Select
-                      items={Object.fromEntries(terms.map((t) => [String(t.id), t.name]))}
+                      items={Object.fromEntries(
+                        terms.map((t) => [String(t.id), t.name]),
+                      )}
                       value={field.value}
                       onValueChange={(v) => field.onChange(v ?? "")}
                     >
@@ -186,7 +228,13 @@ export function GroupFormDialog({ mode, group, open, onOpenChange, onSuccess }: 
                     </Select>
                   )}
                 />
-                <FieldError errors={errors.academic_term_id ? [errors.academic_term_id] : undefined} />
+                <FieldError
+                  errors={
+                    errors.academic_term_id
+                      ? [errors.academic_term_id]
+                      : undefined
+                  }
+                />
               </Field>
               <Field>
                 <FieldLabel>الموجّه</FieldLabel>
@@ -195,7 +243,9 @@ export function GroupFormDialog({ mode, group, open, onOpenChange, onSuccess }: 
                   name="supervisor_id"
                   render={({ field }) => (
                     <Select
-                      items={Object.fromEntries(supervisors.map((s) => [String(s.id), s.name]))}
+                      items={Object.fromEntries(
+                        supervisors.map((s) => [String(s.id), s.name]),
+                      )}
                       value={field.value}
                       onValueChange={(v) => field.onChange(v ?? "")}
                     >
@@ -222,7 +272,11 @@ export function GroupFormDialog({ mode, group, open, onOpenChange, onSuccess }: 
                   control={control}
                   name="gender"
                   render={({ field }) => (
-                    <Select items={genderLabels} value={field.value} onValueChange={(v) => field.onChange(v)}>
+                    <Select
+                      items={genderLabels}
+                      value={field.value}
+                      onValueChange={(v) => field.onChange(v)}
+                    >
                       <SelectTrigger className="w-full">
                         <SelectValue />
                       </SelectTrigger>
@@ -246,29 +300,48 @@ export function GroupFormDialog({ mode, group, open, onOpenChange, onSuccess }: 
                   aria-invalid={!!errors.max_capacity}
                   {...register("max_capacity")}
                 />
-                <FieldError errors={errors.max_capacity ? [errors.max_capacity] : undefined} />
+                <FieldError
+                  errors={
+                    errors.max_capacity ? [errors.max_capacity] : undefined
+                  }
+                />
               </Field>
             </div>
 
             <Field>
               <FieldLabel htmlFor="group-description">الوصف</FieldLabel>
-              <Textarea id="group-description" rows={3} {...register("description")} />
+              <Textarea
+                id="group-description"
+                rows={3}
+                {...register("description")}
+              />
             </Field>
 
-            <Field orientation="horizontal" className="items-center justify-between">
+            <Field
+              orientation="horizontal"
+              className="items-center justify-between"
+            >
               <FieldLabel htmlFor="group-is-active">مفعّلة</FieldLabel>
               <Controller
                 control={control}
                 name="is_active"
                 render={({ field }) => (
-                  <Switch id="group-is-active" checked={field.value} onCheckedChange={field.onChange} />
+                  <Switch
+                    id="group-is-active"
+                    checked={field.value}
+                    onCheckedChange={field.onChange}
+                  />
                 )}
               />
             </Field>
           </FieldGroup>
 
           <DialogFooter className="mt-2">
-            <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => onOpenChange(false)}
+            >
               إلغاء
             </Button>
             <Button type="submit" disabled={isPending}>

@@ -66,7 +66,10 @@ const statusLabels: Record<SportsActivityStatus, string> = {
   cancelled: "ملغى",
 };
 
-type DialogState = { mode: "create" | "edit"; activity?: SportsActivityResource } | null;
+type DialogState = {
+  mode: "create" | "edit";
+  activity?: SportsActivityResource;
+} | null;
 
 export function SportsActivitiesTab() {
   const [activities, setActivities] = useState<SportsActivityResource[]>([]);
@@ -78,7 +81,8 @@ export function SportsActivitiesTab() {
   const [page, setPage] = useState(1);
 
   const [dialogState, setDialogState] = useState<DialogState>(null);
-  const [deleteTarget, setDeleteTarget] = useState<SportsActivityResource | null>(null);
+  const [deleteTarget, setDeleteTarget] =
+    useState<SportsActivityResource | null>(null);
   const [detailTarget, setDetailTarget] = useState<number | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
 
@@ -86,7 +90,10 @@ export function SportsActivitiesTab() {
     setLoading(true);
     setError(null);
     listSportsActivities({
-      status: statusFilter !== "all" ? (statusFilter as SportsActivityStatus) : undefined,
+      status:
+        statusFilter !== "all"
+          ? (statusFilter as SportsActivityStatus)
+          : undefined,
       page,
       per_page: PER_PAGE,
     })
@@ -95,7 +102,9 @@ export function SportsActivitiesTab() {
         setMeta(result.meta);
       })
       .catch((err: unknown) => {
-        setError(err instanceof Error ? err.message : "تعذر تحميل الأنشطة الرياضية.");
+        setError(
+          err instanceof Error ? err.message : "تعذر تحميل الأنشطة الرياضية.",
+        );
       })
       .finally(() => setLoading(false));
   }, [statusFilter, page]);
@@ -105,12 +114,18 @@ export function SportsActivitiesTab() {
   }, [fetchActivities]);
 
   async function handleConfirmDelete() {
-    if (!deleteTarget) return;
+    if (!deleteTarget) {
+      return;
+    }
     setIsDeleting(true);
     const result = await deleteSportsActivity(deleteTarget.id);
     setIsDeleting(false);
     if (!result.success) {
-      toast.add({ title: "تعذر حذف النشاط", description: result.message, type: "error" });
+      toast.add({
+        title: "تعذر حذف النشاط",
+        description: result.message,
+        type: "error",
+      });
       return;
     }
     toast.add({ title: "تم حذف النشاط", type: "success" });
@@ -176,7 +191,11 @@ export function SportsActivitiesTab() {
                   <div className="flex flex-col items-center gap-3 text-sm text-muted-foreground">
                     <AlertCircle className="size-6 text-destructive" />
                     {error}
-                    <Button variant="outline" size="sm" onClick={fetchActivities}>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={fetchActivities}
+                    >
                       إعادة المحاولة
                     </Button>
                   </div>
@@ -201,26 +220,41 @@ export function SportsActivitiesTab() {
                   <TableCell>{activity.activity_date}</TableCell>
                   <TableCell>{activity.location ?? "—"}</TableCell>
                   <TableCell>
-                    <Badge variant={activity.status === "completed" ? "default" : "outline"}>
+                    <Badge
+                      variant={
+                        activity.status === "completed" ? "default" : "outline"
+                      }
+                    >
                       {statusLabels[activity.status] ?? activity.status}
                     </Badge>
                   </TableCell>
                   <TableCell className="text-left">
                     <DropdownMenu>
-                      <DropdownMenuTrigger render={<Button variant="ghost" size="icon-sm" />}>
+                      <DropdownMenuTrigger
+                        render={<Button variant="ghost" size="icon-sm" />}
+                      >
                         <MoreVertical className="size-4" />
                       </DropdownMenuTrigger>
                       <DropdownMenuContent align="end">
-                        <DropdownMenuItem onClick={() => setDialogState({ mode: "edit", activity })}>
+                        <DropdownMenuItem
+                          onClick={() =>
+                            setDialogState({ mode: "edit", activity })
+                          }
+                        >
                           <Pencil className="size-4" />
                           تعديل
                         </DropdownMenuItem>
-                        <DropdownMenuItem onClick={() => setDetailTarget(activity.id)}>
+                        <DropdownMenuItem
+                          onClick={() => setDetailTarget(activity.id)}
+                        >
                           <ClipboardList className="size-4" />
                           التحضير والتقييمات
                         </DropdownMenuItem>
                         <DropdownMenuSeparator />
-                        <DropdownMenuItem variant="destructive" onClick={() => setDeleteTarget(activity)}>
+                        <DropdownMenuItem
+                          variant="destructive"
+                          onClick={() => setDeleteTarget(activity)}
+                        >
                           <Trash2 className="size-4" />
                           حذف
                         </DropdownMenuItem>
@@ -263,7 +297,11 @@ export function SportsActivitiesTab() {
       ) : null}
 
       <SportsActivityFormDialog
-        key={dialogState?.mode === "edit" ? `edit-${dialogState.activity?.id}` : "create"}
+        key={
+          dialogState?.mode === "edit"
+            ? `edit-${dialogState.activity?.id}`
+            : "create"
+        }
         mode={dialogState?.mode ?? "create"}
         activity={dialogState?.activity}
         open={dialogState !== null}
@@ -276,17 +314,25 @@ export function SportsActivitiesTab() {
         onOpenChange={(open) => !open && setDetailTarget(null)}
       />
 
-      <AlertDialog open={deleteTarget !== null} onOpenChange={(open) => !open && setDeleteTarget(null)}>
+      <AlertDialog
+        open={deleteTarget !== null}
+        onOpenChange={(open) => !open && setDeleteTarget(null)}
+      >
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>حذف النشاط</AlertDialogTitle>
             <AlertDialogDescription>
-              هل أنت متأكد من حذف &quot;{deleteTarget?.title}&quot;؟ لا يمكن التراجع عن هذا الإجراء.
+              هل أنت متأكد من حذف &quot;{deleteTarget?.title}&quot;؟ لا يمكن
+              التراجع عن هذا الإجراء.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>إلغاء</AlertDialogCancel>
-            <AlertDialogAction variant="destructive" disabled={isDeleting} onClick={handleConfirmDelete}>
+            <AlertDialogAction
+              variant="destructive"
+              disabled={isDeleting}
+              onClick={handleConfirmDelete}
+            >
               حذف
             </AlertDialogAction>
           </AlertDialogFooter>

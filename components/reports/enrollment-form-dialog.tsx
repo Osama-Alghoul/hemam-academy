@@ -12,8 +12,14 @@ import {
   type StoreEnrollmentRequest,
   type UpdateEnrollmentRequest,
 } from "@/lib/api/resources/enrollments";
-import { listStudents, type StudentResource } from "@/lib/api/resources/students";
-import { listTerms, type AcademicTermResource } from "@/lib/api/resources/terms";
+import {
+  listStudents,
+  type StudentResource,
+} from "@/lib/api/resources/students";
+import {
+  listTerms,
+  type AcademicTermResource,
+} from "@/lib/api/resources/terms";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -32,7 +38,12 @@ import {
   DialogTitle,
   DialogDescription,
 } from "@/components/ui/dialog";
-import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
+import {
+  Field,
+  FieldError,
+  FieldGroup,
+  FieldLabel,
+} from "@/components/ui/field";
 import { toast } from "@/components/ui/toast";
 
 const statusLabels: Record<string, string> = {
@@ -66,13 +77,21 @@ export interface EnrollmentFormDialogProps {
   onSuccess: () => void;
 }
 
-export function EnrollmentFormDialog({ mode, enrollment, open, onOpenChange, onSuccess }: EnrollmentFormDialogProps) {
+export function EnrollmentFormDialog({
+  mode,
+  enrollment,
+  open,
+  onOpenChange,
+  onSuccess,
+}: EnrollmentFormDialogProps) {
   const [isPending, startTransition] = useTransition();
   const [students, setStudents] = useState<StudentResource[]>([]);
   const [terms, setTerms] = useState<AcademicTermResource[]>([]);
 
   useEffect(() => {
-    if (!open) return;
+    if (!open) {
+      return;
+    }
     listStudents({ per_page: 200 }).then((r) => setStudents(r.items));
     listTerms({ per_page: 50 }).then((r) => setTerms(r.items));
   }, [open]);
@@ -87,7 +106,9 @@ export function EnrollmentFormDialog({ mode, enrollment, open, onOpenChange, onS
     resolver: zodResolver(schema),
     defaultValues: {
       student_id: enrollment?.student_id ? String(enrollment.student_id) : "",
-      academic_term_id: enrollment?.academic_term_id ? String(enrollment.academic_term_id) : "",
+      academic_term_id: enrollment?.academic_term_id
+        ? String(enrollment.academic_term_id)
+        : "",
       enrollment_date: enrollment?.enrollment_date ?? "",
       status: enrollment?.status ?? "enrolled",
       quran_path: enrollment?.quran_path ?? "general",
@@ -115,7 +136,11 @@ export function EnrollmentFormDialog({ mode, enrollment, open, onOpenChange, onS
             } satisfies UpdateEnrollmentRequest);
 
       if (!result.success) {
-        const knownFields: (keyof FormValues)[] = ["student_id", "academic_term_id", "enrollment_date"];
+        const knownFields: (keyof FormValues)[] = [
+          "student_id",
+          "academic_term_id",
+          "enrollment_date",
+        ];
         if (result.errors) {
           for (const [field, messages] of Object.entries(result.errors)) {
             if ((knownFields as string[]).includes(field)) {
@@ -124,7 +149,8 @@ export function EnrollmentFormDialog({ mode, enrollment, open, onOpenChange, onS
           }
         }
         toast.add({
-          title: mode === "create" ? "تعذر إضافة التسجيل" : "تعذر تحديث التسجيل",
+          title:
+            mode === "create" ? "تعذر إضافة التسجيل" : "تعذر تحديث التسجيل",
           description: result.message,
           type: "error",
         });
@@ -145,9 +171,13 @@ export function EnrollmentFormDialog({ mode, enrollment, open, onOpenChange, onS
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>{mode === "create" ? "إضافة تسجيل" : "تعديل التسجيل"}</DialogTitle>
+          <DialogTitle>
+            {mode === "create" ? "إضافة تسجيل" : "تعديل التسجيل"}
+          </DialogTitle>
           <DialogDescription>
-            {mode === "create" ? "سجّل طالبًا في فصل دراسي." : "حدّث بيانات التسجيل."}
+            {mode === "create"
+              ? "سجّل طالبًا في فصل دراسي."
+              : "حدّث بيانات التسجيل."}
           </DialogDescription>
         </DialogHeader>
 
@@ -161,7 +191,9 @@ export function EnrollmentFormDialog({ mode, enrollment, open, onOpenChange, onS
                   name="student_id"
                   render={({ field }) => (
                     <Select
-                      items={Object.fromEntries(students.map((s) => [String(s.id), s.full_name]))}
+                      items={Object.fromEntries(
+                        students.map((s) => [String(s.id), s.full_name]),
+                      )}
                       value={field.value}
                       onValueChange={(v) => field.onChange(v ?? "")}
                       disabled={mode === "edit"}
@@ -179,7 +211,9 @@ export function EnrollmentFormDialog({ mode, enrollment, open, onOpenChange, onS
                     </Select>
                   )}
                 />
-                <FieldError errors={errors.student_id ? [errors.student_id] : undefined} />
+                <FieldError
+                  errors={errors.student_id ? [errors.student_id] : undefined}
+                />
               </Field>
               <Field data-invalid={!!errors.academic_term_id}>
                 <FieldLabel>الفصل الدراسي</FieldLabel>
@@ -188,7 +222,9 @@ export function EnrollmentFormDialog({ mode, enrollment, open, onOpenChange, onS
                   name="academic_term_id"
                   render={({ field }) => (
                     <Select
-                      items={Object.fromEntries(terms.map((t) => [String(t.id), t.name]))}
+                      items={Object.fromEntries(
+                        terms.map((t) => [String(t.id), t.name]),
+                      )}
                       value={field.value}
                       onValueChange={(v) => field.onChange(v ?? "")}
                       disabled={mode === "edit"}
@@ -206,14 +242,24 @@ export function EnrollmentFormDialog({ mode, enrollment, open, onOpenChange, onS
                     </Select>
                   )}
                 />
-                <FieldError errors={errors.academic_term_id ? [errors.academic_term_id] : undefined} />
+                <FieldError
+                  errors={
+                    errors.academic_term_id
+                      ? [errors.academic_term_id]
+                      : undefined
+                  }
+                />
               </Field>
             </div>
 
             <div className="grid grid-cols-2 gap-3">
               <Field>
                 <FieldLabel htmlFor="enrollment-date">تاريخ التسجيل</FieldLabel>
-                <Input id="enrollment-date" type="date" {...register("enrollment_date")} />
+                <Input
+                  id="enrollment-date"
+                  type="date"
+                  {...register("enrollment_date")}
+                />
               </Field>
               <Field>
                 <FieldLabel>المسار القرآني</FieldLabel>
@@ -221,16 +267,22 @@ export function EnrollmentFormDialog({ mode, enrollment, open, onOpenChange, onS
                   control={control}
                   name="quran_path"
                   render={({ field }) => (
-                    <Select items={quranPathLabels} value={field.value} onValueChange={(v) => field.onChange(v)}>
+                    <Select
+                      items={quranPathLabels}
+                      value={field.value}
+                      onValueChange={(v) => field.onChange(v)}
+                    >
                       <SelectTrigger className="w-full">
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
-                        {Object.entries(quranPathLabels).map(([value, label]) => (
-                          <SelectItem key={value} value={value}>
-                            {label}
-                          </SelectItem>
-                        ))}
+                        {Object.entries(quranPathLabels).map(
+                          ([value, label]) => (
+                            <SelectItem key={value} value={value}>
+                              {label}
+                            </SelectItem>
+                          ),
+                        )}
                       </SelectContent>
                     </Select>
                   )}
@@ -244,7 +296,11 @@ export function EnrollmentFormDialog({ mode, enrollment, open, onOpenChange, onS
                 control={control}
                 name="status"
                 render={({ field }) => (
-                  <Select items={statusLabels} value={field.value} onValueChange={(v) => field.onChange(v)}>
+                  <Select
+                    items={statusLabels}
+                    value={field.value}
+                    onValueChange={(v) => field.onChange(v)}
+                  >
                     <SelectTrigger className="w-full">
                       <SelectValue />
                     </SelectTrigger>
@@ -267,7 +323,11 @@ export function EnrollmentFormDialog({ mode, enrollment, open, onOpenChange, onS
           </FieldGroup>
 
           <DialogFooter className="mt-2">
-            <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => onOpenChange(false)}
+            >
               إلغاء
             </Button>
             <Button type="submit" disabled={isPending}>

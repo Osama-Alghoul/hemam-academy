@@ -22,16 +22,29 @@ export interface RejectPreparationDialogProps {
   onSuccess: () => void;
 }
 
-export function RejectPreparationDialog({ preparationId, onOpenChange, onSuccess }: RejectPreparationDialogProps) {
+export function RejectPreparationDialog({
+  preparationId,
+  onOpenChange,
+  onSuccess,
+}: RejectPreparationDialogProps) {
   const [reason, setReason] = useState("");
   const [isPending, startTransition] = useTransition();
 
   function handleReject() {
-    if (preparationId === null || !reason.trim()) return;
+    if (preparationId === null || !reason.trim()) {
+      return;
+    }
     startTransition(async () => {
-      const result = await rejectWorkshopPreparation(preparationId, reason.trim());
+      const result = await rejectWorkshopPreparation(
+        preparationId,
+        reason.trim(),
+      );
       if (!result.success) {
-        toast.add({ title: "تعذر رفض التحضير", description: result.message, type: "error" });
+        toast.add({
+          title: "تعذر رفض التحضير",
+          description: result.message,
+          type: "error",
+        });
         return;
       }
       toast.add({ title: "تم رفض التحضير", type: "success" });
@@ -46,17 +59,33 @@ export function RejectPreparationDialog({ preparationId, onOpenChange, onSuccess
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle>رفض التحضير</DialogTitle>
-          <DialogDescription>يرجى ذكر سبب الرفض ليتم إبلاغ من قام بالتحضير.</DialogDescription>
+          <DialogDescription>
+            يرجى ذكر سبب الرفض ليتم إبلاغ من قام بالتحضير.
+          </DialogDescription>
         </DialogHeader>
         <Field>
           <FieldLabel htmlFor="rejection-reason">سبب الرفض</FieldLabel>
-          <Textarea id="rejection-reason" rows={3} value={reason} onChange={(e) => setReason(e.target.value)} />
+          <Textarea
+            id="rejection-reason"
+            rows={3}
+            value={reason}
+            onChange={(e) => setReason(e.target.value)}
+          />
         </Field>
         <DialogFooter className="mt-2">
-          <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => onOpenChange(false)}
+          >
             إلغاء
           </Button>
-          <Button type="button" variant="destructive" disabled={isPending || !reason.trim()} onClick={handleReject}>
+          <Button
+            type="button"
+            variant="destructive"
+            disabled={isPending || !reason.trim()}
+            onClick={handleReject}
+          >
             {isPending ? <Loader2 className="size-4 animate-spin" /> : null}
             رفض
           </Button>

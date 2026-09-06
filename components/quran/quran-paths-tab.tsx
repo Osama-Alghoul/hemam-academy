@@ -1,7 +1,14 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { AlertCircle, Layers, MoreVertical, Pencil, Plus, Trash2 } from "lucide-react";
+import {
+  AlertCircle,
+  Layers,
+  MoreVertical,
+  Pencil,
+  Plus,
+  Trash2,
+} from "lucide-react";
 import {
   deleteQuranPath,
   listQuranPaths,
@@ -45,7 +52,9 @@ export function QuranPathsTab() {
   const [error, setError] = useState<string | null>(null);
 
   const [dialogState, setDialogState] = useState<DialogState>(null);
-  const [deleteTarget, setDeleteTarget] = useState<QuranPathResource | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<QuranPathResource | null>(
+    null,
+  );
   const [isDeleting, setIsDeleting] = useState(false);
 
   const fetchPaths = useCallback(() => {
@@ -54,7 +63,9 @@ export function QuranPathsTab() {
     listQuranPaths()
       .then(setPaths)
       .catch((err: unknown) => {
-        setError(err instanceof Error ? err.message : "تعذر تحميل المسارات القرآنية.");
+        setError(
+          err instanceof Error ? err.message : "تعذر تحميل المسارات القرآنية.",
+        );
       })
       .finally(() => setLoading(false));
   }, []);
@@ -64,12 +75,18 @@ export function QuranPathsTab() {
   }, [fetchPaths]);
 
   async function handleConfirmDelete() {
-    if (!deleteTarget) return;
+    if (!deleteTarget) {
+      return;
+    }
     setIsDeleting(true);
     const result = await deleteQuranPath(deleteTarget.key);
     setIsDeleting(false);
     if (!result.success) {
-      toast.add({ title: "تعذر حذف المسار", description: result.message, type: "error" });
+      toast.add({
+        title: "تعذر حذف المسار",
+        description: result.message,
+        type: "error",
+      });
       return;
     }
     toast.add({ title: "تم حذف المسار", type: "success" });
@@ -138,16 +155,23 @@ export function QuranPathsTab() {
                   <TableCell>{path.weekly_target_pages ?? "—"}</TableCell>
                   <TableCell className="text-left">
                     <DropdownMenu>
-                      <DropdownMenuTrigger render={<Button variant="ghost" size="icon-sm" />}>
+                      <DropdownMenuTrigger
+                        render={<Button variant="ghost" size="icon-sm" />}
+                      >
                         <MoreVertical className="size-4" />
                       </DropdownMenuTrigger>
                       <DropdownMenuContent align="end">
-                        <DropdownMenuItem onClick={() => setDialogState({ mode: "edit", path })}>
+                        <DropdownMenuItem
+                          onClick={() => setDialogState({ mode: "edit", path })}
+                        >
                           <Pencil className="size-4" />
                           تعديل
                         </DropdownMenuItem>
                         <DropdownMenuSeparator />
-                        <DropdownMenuItem variant="destructive" onClick={() => setDeleteTarget(path)}>
+                        <DropdownMenuItem
+                          variant="destructive"
+                          onClick={() => setDeleteTarget(path)}
+                        >
                           <Trash2 className="size-4" />
                           حذف
                         </DropdownMenuItem>
@@ -162,7 +186,11 @@ export function QuranPathsTab() {
       </div>
 
       <QuranPathFormDialog
-        key={dialogState?.mode === "edit" ? `edit-${dialogState.path?.id}` : "create"}
+        key={
+          dialogState?.mode === "edit"
+            ? `edit-${dialogState.path?.id}`
+            : "create"
+        }
         mode={dialogState?.mode ?? "create"}
         path={dialogState?.path}
         open={dialogState !== null}
@@ -170,17 +198,25 @@ export function QuranPathsTab() {
         onSuccess={fetchPaths}
       />
 
-      <AlertDialog open={deleteTarget !== null} onOpenChange={(open) => !open && setDeleteTarget(null)}>
+      <AlertDialog
+        open={deleteTarget !== null}
+        onOpenChange={(open) => !open && setDeleteTarget(null)}
+      >
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>حذف المسار</AlertDialogTitle>
             <AlertDialogDescription>
-              هل أنت متأكد من حذف &quot;{deleteTarget?.name}&quot;؟ لا يمكن التراجع عن هذا الإجراء.
+              هل أنت متأكد من حذف &quot;{deleteTarget?.name}&quot;؟ لا يمكن
+              التراجع عن هذا الإجراء.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>إلغاء</AlertDialogCancel>
-            <AlertDialogAction variant="destructive" disabled={isDeleting} onClick={handleConfirmDelete}>
+            <AlertDialogAction
+              variant="destructive"
+              disabled={isDeleting}
+              onClick={handleConfirmDelete}
+            >
               حذف
             </AlertDialogAction>
           </AlertDialogFooter>

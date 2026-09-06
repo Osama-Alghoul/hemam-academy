@@ -8,10 +8,20 @@ import {
   type AttendanceType,
 } from "@/lib/api/resources/attendance";
 import { listGroups, type GroupResource } from "@/lib/api/resources/groups";
-import { getQuranCircleStudents, listQuranCircles, type QuranCircleResource } from "@/lib/api/resources/quran-circles";
+import {
+  getQuranCircleStudents,
+  listQuranCircles,
+  type QuranCircleResource,
+} from "@/lib/api/resources/quran-circles";
 import { getGroupStudents } from "@/lib/api/resources/groups";
-import { listStudents, type StudentResource } from "@/lib/api/resources/students";
-import { listTerms, type AcademicTermResource } from "@/lib/api/resources/terms";
+import {
+  listStudents,
+  type StudentResource,
+} from "@/lib/api/resources/students";
+import {
+  listTerms,
+  type AcademicTermResource,
+} from "@/lib/api/resources/terms";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -88,14 +98,20 @@ export function RecordAttendanceDialog({
 
   // student_id -> group name, used to bucket the sports/general picker below
   // so it reads as "students by group" instead of one long alphabetic list.
-  const [studentGroupNames, setStudentGroupNames] = useState<Map<number, string>>(new Map());
+  const [studentGroupNames, setStudentGroupNames] = useState<
+    Map<number, string>
+  >(new Map());
 
   useEffect(() => {
-    if (!open) return;
+    if (!open) {
+      return;
+    }
     listTerms({ per_page: 50 }).then((r) => {
       setTerms(r.items);
       const current = r.items.find((t) => t.is_current);
-      if (current) setTermId(String(current.id));
+      if (current) {
+        setTermId(String(current.id));
+      }
     });
     listGroups({ per_page: 100 }).then((r) => setGroups(r.items));
     listQuranCircles({ per_page: 100 }).then((r) => setCircles(r.items));
@@ -103,7 +119,9 @@ export function RecordAttendanceDialog({
   }, [open]);
 
   useEffect(() => {
-    if (!open || groups.length === 0) return;
+    if (!open || groups.length === 0) {
+      return;
+    }
     Promise.all(
       groups.map((g) =>
         getGroupStudents(g.id)
@@ -118,11 +136,18 @@ export function RecordAttendanceDialog({
     for (const student of allStudents) {
       const groupName = studentGroupNames.get(student.id) ?? "بدون مجموعة";
       const bucket = buckets.get(groupName);
-      if (bucket) bucket.push(student);
-      else buckets.set(groupName, [student]);
+      if (bucket) {
+        bucket.push(student);
+      } else {
+        buckets.set(groupName, [student]);
+      }
     }
     return [...buckets.entries()].sort(([a], [b]) =>
-      a === "بدون مجموعة" ? 1 : b === "بدون مجموعة" ? -1 : a.localeCompare(b, "ar"),
+      a === "بدون مجموعة"
+        ? 1
+        : b === "بدون مجموعة"
+          ? -1
+          : a.localeCompare(b, "ar"),
     );
   }, [allStudents, studentGroupNames]);
 
@@ -140,7 +165,12 @@ export function RecordAttendanceDialog({
       getGroupStudents(Number(groupId))
         .then((students) => {
           setRoster(
-            students.map((s) => ({ student_id: s.id, full_name: s.full_name, status: "present", notes: "" })),
+            students.map((s) => ({
+              student_id: s.id,
+              full_name: s.full_name,
+              status: "present",
+              notes: "",
+            })),
           );
         })
         .catch(() => setRoster([]))
@@ -175,7 +205,8 @@ export function RecordAttendanceDialog({
           (id) =>
             byId.get(id) ?? {
               student_id: id,
-              full_name: allStudents.find((s) => s.id === id)?.full_name ?? `#${id}`,
+              full_name:
+                allStudents.find((s) => s.id === id)?.full_name ?? `#${id}`,
               status: "present",
               notes: "",
             },
@@ -185,7 +216,9 @@ export function RecordAttendanceDialog({
   }, [type, manualStudentIds, allStudents]);
 
   function updateRosterRow(studentId: number, patch: Partial<RosterRow>) {
-    setRoster((prev) => prev.map((r) => (r.student_id === studentId ? { ...r, ...patch } : r)));
+    setRoster((prev) =>
+      prev.map((r) => (r.student_id === studentId ? { ...r, ...patch } : r)),
+    );
   }
 
   function handleSubmit() {
@@ -221,11 +254,19 @@ export function RecordAttendanceDialog({
       });
 
       if (!result.success) {
-        toast.add({ title: "تعذر تسجيل الحضور", description: result.message, type: "error" });
+        toast.add({
+          title: "تعذر تسجيل الحضور",
+          description: result.message,
+          type: "error",
+        });
         return;
       }
 
-      toast.add({ title: "تم تسجيل الحضور", description: result.message, type: "success" });
+      toast.add({
+        title: "تم تسجيل الحضور",
+        description: result.message,
+        type: "success",
+      });
       onOpenChange(false);
       onSuccess();
     });
@@ -247,7 +288,10 @@ export function RecordAttendanceDialog({
               <FieldLabel>الفصل الدراسي</FieldLabel>
               <Select
                 items={Object.fromEntries(
-                  terms.map((t) => [String(t.id), t.name + (t.is_current ? " (الحالي)" : "")]),
+                  terms.map((t) => [
+                    String(t.id),
+                    t.name + (t.is_current ? " (الحالي)" : ""),
+                  ]),
                 )}
                 value={termId}
                 onValueChange={(v) => setTermId(v ?? "")}
@@ -267,7 +311,11 @@ export function RecordAttendanceDialog({
             </Field>
             <Field>
               <FieldLabel>التاريخ</FieldLabel>
-              <Input type="date" value={date} onChange={(e) => setDate(e.target.value)} />
+              <Input
+                type="date"
+                value={date}
+                onChange={(e) => setDate(e.target.value)}
+              />
             </Field>
           </div>
 
@@ -295,7 +343,9 @@ export function RecordAttendanceDialog({
             <Field>
               <FieldLabel>المجموعة</FieldLabel>
               <Select
-                items={Object.fromEntries(groups.map((g) => [String(g.id), g.name]))}
+                items={Object.fromEntries(
+                  groups.map((g) => [String(g.id), g.name]),
+                )}
                 value={groupId}
                 onValueChange={(v) => setGroupId(v ?? "")}
               >
@@ -315,7 +365,9 @@ export function RecordAttendanceDialog({
             <Field>
               <FieldLabel>الحلقة القرآنية</FieldLabel>
               <Select
-                items={Object.fromEntries(circles.map((c) => [String(c.id), c.name]))}
+                items={Object.fromEntries(
+                  circles.map((c) => [String(c.id), c.name]),
+                )}
                 value={circleId}
                 onValueChange={(v) => setCircleId(v ?? "")}
               >
@@ -342,12 +394,17 @@ export function RecordAttendanceDialog({
                     </p>
                     <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
                       {students.map((s) => (
-                        <label key={s.id} className="flex items-center gap-2 text-sm">
+                        <label
+                          key={s.id}
+                          className="flex items-center gap-2 text-sm"
+                        >
                           <Checkbox
                             checked={manualStudentIds.includes(s.id)}
                             onCheckedChange={(checked) => {
                               setManualStudentIds((prev) =>
-                                checked ? [...prev, s.id] : prev.filter((id) => id !== s.id),
+                                checked
+                                  ? [...prev, s.id]
+                                  : prev.filter((id) => id !== s.id),
                               );
                             }}
                           />
@@ -362,9 +419,13 @@ export function RecordAttendanceDialog({
           )}
 
           <div>
-            <p className="mb-2 text-sm font-semibold text-foreground">قائمة الحضور</p>
+            <p className="mb-2 text-sm font-semibold text-foreground">
+              قائمة الحضور
+            </p>
             {loadingRoster ? (
-              <p className="py-4 text-center text-sm text-muted-foreground">جاري تحميل الطلاب...</p>
+              <p className="py-4 text-center text-sm text-muted-foreground">
+                جاري تحميل الطلاب...
+              </p>
             ) : roster.length === 0 ? (
               <div className="flex flex-col items-center gap-2 rounded-lg border border-dashed border-border py-8 text-sm text-muted-foreground">
                 <Users className="size-6" />
@@ -379,7 +440,9 @@ export function RecordAttendanceDialog({
                       items={statusLabels}
                       value={row.status}
                       onValueChange={(v) =>
-                        updateRosterRow(row.student_id, { status: v as AttendanceStatus })
+                        updateRosterRow(row.student_id, {
+                          status: v as AttendanceStatus,
+                        })
                       }
                     >
                       <SelectTrigger className="w-28" size="sm">
@@ -396,7 +459,11 @@ export function RecordAttendanceDialog({
                     <Input
                       placeholder="ملاحظات"
                       value={row.notes}
-                      onChange={(e) => updateRosterRow(row.student_id, { notes: e.target.value })}
+                      onChange={(e) =>
+                        updateRosterRow(row.student_id, {
+                          notes: e.target.value,
+                        })
+                      }
                       className="w-32"
                     />
                   </div>
@@ -407,7 +474,11 @@ export function RecordAttendanceDialog({
         </div>
 
         <DialogFooter className="mt-2">
-          <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => onOpenChange(false)}
+          >
             إلغاء
           </Button>
           <Button type="button" disabled={isPending} onClick={handleSubmit}>

@@ -134,3 +134,65 @@ export async function getAttendanceSummary(
     attendanceRatePct: raw.attendance_rate_pct,
   };
 }
+
+export interface GroupAttendanceStudentSummary {
+  student_id: number;
+  student_name: string;
+  total_days: number;
+  present_days: number;
+  absent_days: number;
+  excused_days: number;
+  attendance_rate: number;
+}
+
+export interface GroupAttendanceSummary {
+  group_id: number;
+  group_name: string;
+  group_code: string | null;
+  guide: { id: number; name: string } | null;
+  students_count: number;
+  group_attendance_rate: number;
+  students: GroupAttendanceStudentSummary[];
+}
+
+/** Groups overview for the attendance homepage — each group with its guide, rate, and students. */
+export async function getAttendanceGroupsSummary(filters?: {
+  academic_term_id?: number;
+}): Promise<GroupAttendanceSummary[]> {
+  return apiFetch<GroupAttendanceSummary[]>(
+    `/attendance/groups-summary${buildQuery(filters)}`,
+  );
+}
+
+export interface AttendanceMatrixDay {
+  date: string;
+  status: AttendanceStatus | "unrecorded";
+  color_code: string;
+  notes: string | null;
+}
+
+export interface AttendanceMatrixStudent {
+  student_id: number;
+  student_name: string;
+  attendance_rate: number;
+  days: AttendanceMatrixDay[];
+}
+
+export interface AttendanceMatrix {
+  total_days: number;
+  dates: string[];
+  students: AttendanceMatrixStudent[];
+}
+
+export interface AttendanceMatrixFilters {
+  group_id?: number;
+  quran_circle_id?: number;
+  academic_term_id?: number;
+}
+
+/** GitHub-style day-by-day attendance heatmap for a group/circle over the term. */
+export async function getAttendanceMatrix(
+  filters?: AttendanceMatrixFilters,
+): Promise<AttendanceMatrix> {
+  return apiFetch<AttendanceMatrix>(`/attendance/matrix${buildQuery(filters)}`);
+}

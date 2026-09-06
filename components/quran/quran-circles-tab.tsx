@@ -21,7 +21,10 @@ import {
   removeStudentFromQuranCircle,
   type QuranCircleResource,
 } from "@/lib/api/resources/quran-circles";
-import { listTerms, type AcademicTermResource } from "@/lib/api/resources/terms";
+import {
+  listTerms,
+  type AcademicTermResource,
+} from "@/lib/api/resources/terms";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -63,7 +66,10 @@ import { QuranCircleFormDialog } from "./quran-circle-form-dialog";
 
 const PER_PAGE = 10;
 
-type DialogState = { mode: "create" | "edit"; circle?: QuranCircleResource } | null;
+type DialogState = {
+  mode: "create" | "edit";
+  circle?: QuranCircleResource;
+} | null;
 
 export function QuranCirclesTab() {
   const [circles, setCircles] = useState<QuranCircleResource[]>([]);
@@ -77,8 +83,12 @@ export function QuranCirclesTab() {
   const [page, setPage] = useState(1);
 
   const [dialogState, setDialogState] = useState<DialogState>(null);
-  const [deleteTarget, setDeleteTarget] = useState<QuranCircleResource | null>(null);
-  const [rosterTarget, setRosterTarget] = useState<QuranCircleResource | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<QuranCircleResource | null>(
+    null,
+  );
+  const [rosterTarget, setRosterTarget] = useState<QuranCircleResource | null>(
+    null,
+  );
   const [isDeleting, setIsDeleting] = useState(false);
 
   useEffect(() => {
@@ -99,7 +109,9 @@ export function QuranCirclesTab() {
         setMeta(result.meta);
       })
       .catch((err: unknown) => {
-        setError(err instanceof Error ? err.message : "تعذر تحميل الحلقات القرآنية.");
+        setError(
+          err instanceof Error ? err.message : "تعذر تحميل الحلقات القرآنية.",
+        );
       })
       .finally(() => setLoading(false));
   }, [termFilter, activeFilter, page]);
@@ -109,12 +121,18 @@ export function QuranCirclesTab() {
   }, [fetchCircles]);
 
   async function handleConfirmDelete() {
-    if (!deleteTarget) return;
+    if (!deleteTarget) {
+      return;
+    }
     setIsDeleting(true);
     const result = await deleteQuranCircle(deleteTarget.id);
     setIsDeleting(false);
     if (!result.success) {
-      toast.add({ title: "تعذر حذف الحلقة", description: result.message, type: "error" });
+      toast.add({
+        title: "تعذر حذف الحلقة",
+        description: result.message,
+        type: "error",
+      });
       return;
     }
     toast.add({ title: "تم حذف الحلقة", type: "success" });
@@ -127,7 +145,10 @@ export function QuranCirclesTab() {
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div className="flex flex-wrap items-center gap-2">
           <Select
-            items={{ all: "كل الفصول", ...Object.fromEntries(terms.map((t) => [String(t.id), t.name])) }}
+            items={{
+              all: "كل الفصول",
+              ...Object.fromEntries(terms.map((t) => [String(t.id), t.name])),
+            }}
             value={termFilter}
             onValueChange={(value) => {
               setTermFilter(value as string);
@@ -230,20 +251,31 @@ export function QuranCirclesTab() {
                   </TableCell>
                   <TableCell className="text-left">
                     <DropdownMenu>
-                      <DropdownMenuTrigger render={<Button variant="ghost" size="icon-sm" />}>
+                      <DropdownMenuTrigger
+                        render={<Button variant="ghost" size="icon-sm" />}
+                      >
                         <MoreVertical className="size-4" />
                       </DropdownMenuTrigger>
                       <DropdownMenuContent align="end">
-                        <DropdownMenuItem onClick={() => setDialogState({ mode: "edit", circle })}>
+                        <DropdownMenuItem
+                          onClick={() =>
+                            setDialogState({ mode: "edit", circle })
+                          }
+                        >
                           <Pencil className="size-4" />
                           تعديل
                         </DropdownMenuItem>
-                        <DropdownMenuItem onClick={() => setRosterTarget(circle)}>
+                        <DropdownMenuItem
+                          onClick={() => setRosterTarget(circle)}
+                        >
                           <Users className="size-4" />
                           الطلاب
                         </DropdownMenuItem>
                         <DropdownMenuSeparator />
-                        <DropdownMenuItem variant="destructive" onClick={() => setDeleteTarget(circle)}>
+                        <DropdownMenuItem
+                          variant="destructive"
+                          onClick={() => setDeleteTarget(circle)}
+                        >
                           <Trash2 className="size-4" />
                           حذف
                         </DropdownMenuItem>
@@ -286,7 +318,11 @@ export function QuranCirclesTab() {
       ) : null}
 
       <QuranCircleFormDialog
-        key={dialogState?.mode === "edit" ? `edit-${dialogState.circle?.id}` : "create"}
+        key={
+          dialogState?.mode === "edit"
+            ? `edit-${dialogState.circle?.id}`
+            : "create"
+        }
         mode={dialogState?.mode ?? "create"}
         circle={dialogState?.circle}
         open={dialogState !== null}
@@ -299,23 +335,37 @@ export function QuranCirclesTab() {
           title={rosterTarget.name}
           open={rosterTarget !== null}
           onOpenChange={(open) => !open && setRosterTarget(null)}
-          loadRoster={() => getQuranCircleStudents(rosterTarget.id, 200).then((r) => r.items)}
-          onAdd={(studentId) => assignStudentsToQuranCircle(rosterTarget.id, [studentId])}
-          onRemove={(studentId) => removeStudentFromQuranCircle(rosterTarget.id, studentId)}
+          loadRoster={() =>
+            getQuranCircleStudents(rosterTarget.id, 200).then((r) => r.items)
+          }
+          onAdd={(studentId) =>
+            assignStudentsToQuranCircle(rosterTarget.id, [studentId])
+          }
+          onRemove={(studentId) =>
+            removeStudentFromQuranCircle(rosterTarget.id, studentId)
+          }
         />
       ) : null}
 
-      <AlertDialog open={deleteTarget !== null} onOpenChange={(open) => !open && setDeleteTarget(null)}>
+      <AlertDialog
+        open={deleteTarget !== null}
+        onOpenChange={(open) => !open && setDeleteTarget(null)}
+      >
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>حذف الحلقة</AlertDialogTitle>
             <AlertDialogDescription>
-              هل أنت متأكد من حذف &quot;{deleteTarget?.name}&quot;؟ لا يمكن التراجع عن هذا الإجراء.
+              هل أنت متأكد من حذف &quot;{deleteTarget?.name}&quot;؟ لا يمكن
+              التراجع عن هذا الإجراء.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>إلغاء</AlertDialogCancel>
-            <AlertDialogAction variant="destructive" disabled={isDeleting} onClick={handleConfirmDelete}>
+            <AlertDialogAction
+              variant="destructive"
+              disabled={isDeleting}
+              onClick={handleConfirmDelete}
+            >
               حذف
             </AlertDialogAction>
           </AlertDialogFooter>

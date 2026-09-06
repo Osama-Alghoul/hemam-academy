@@ -1,9 +1,24 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { AlertCircle, Loader2, MoreVertical, Pencil, Plus, ShieldCheck, Trash2 } from "lucide-react";
-import { deleteRole, listRoles, type RoleResource } from "@/lib/api/resources/roles";
-import { listPermissions, type PermissionResource } from "@/lib/api/resources/permissions";
+import {
+  AlertCircle,
+  Loader2,
+  MoreVertical,
+  Pencil,
+  Plus,
+  ShieldCheck,
+  Trash2,
+} from "lucide-react";
+import {
+  deleteRole,
+  listRoles,
+  type RoleResource,
+} from "@/lib/api/resources/roles";
+import {
+  listPermissions,
+  type PermissionResource,
+} from "@/lib/api/resources/permissions";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -51,7 +66,9 @@ export function RolesTab() {
     listRoles()
       .then(setRoles)
       .catch((err: unknown) => {
-        setError(err instanceof Error ? err.message : "تعذر تحميل قائمة الأدوار.");
+        setError(
+          err instanceof Error ? err.message : "تعذر تحميل قائمة الأدوار.",
+        );
       });
   }, []);
 
@@ -65,12 +82,18 @@ export function RolesTab() {
   }, [fetchRoles]);
 
   async function handleConfirmDelete() {
-    if (!deleteTarget) return;
+    if (!deleteTarget) {
+      return;
+    }
     setIsDeleting(true);
     const result = await deleteRole(deleteTarget.id);
     setIsDeleting(false);
     if (!result.success) {
-      toast.add({ title: "تعذر حذف الدور", description: result.message, type: "error" });
+      toast.add({
+        title: "تعذر حذف الدور",
+        description: result.message,
+        type: "error",
+      });
       return;
     }
     toast.add({ title: "تم حذف الدور", type: "success" });
@@ -141,15 +164,21 @@ export function RolesTab() {
                     </code>
                   </TableCell>
                   <TableCell>
-                    <Badge variant="outline">{role.permissions?.length ?? 0} صلاحية</Badge>
+                    <Badge variant="outline">
+                      {role.permissions?.length ?? 0} صلاحية
+                    </Badge>
                   </TableCell>
                   <TableCell className="text-left">
                     <DropdownMenu>
-                      <DropdownMenuTrigger render={<Button variant="ghost" size="icon-sm" />}>
+                      <DropdownMenuTrigger
+                        render={<Button variant="ghost" size="icon-sm" />}
+                      >
                         <MoreVertical className="size-4" />
                       </DropdownMenuTrigger>
                       <DropdownMenuContent align="end">
-                        <DropdownMenuItem onClick={() => setDialogState({ mode: "edit", role })}>
+                        <DropdownMenuItem
+                          onClick={() => setDialogState({ mode: "edit", role })}
+                        >
                           <Pencil className="size-4" />
                           تعديل
                         </DropdownMenuItem>
@@ -172,7 +201,11 @@ export function RolesTab() {
       </div>
 
       <RoleFormDialog
-        key={dialogState?.mode === "edit" ? `edit-${dialogState.role?.id}` : "create"}
+        key={
+          dialogState?.mode === "edit"
+            ? `edit-${dialogState.role?.id}`
+            : "create"
+        }
         mode={dialogState?.mode ?? "create"}
         role={dialogState?.role}
         permissions={permissions}
@@ -189,8 +222,9 @@ export function RolesTab() {
           <AlertDialogHeader>
             <AlertDialogTitle>حذف الدور</AlertDialogTitle>
             <AlertDialogDescription>
-              هل أنت متأكد من حذف {deleteTarget?.label || deleteTarget?.name}؟ سيفقد المستخدمون
-              المرتبطون بهذا الدور صلاحياتهم المرتبطة به. لا يمكن التراجع عن هذا الإجراء.
+              هل أنت متأكد من حذف {deleteTarget?.label || deleteTarget?.name}؟
+              سيفقد المستخدمون المرتبطون بهذا الدور صلاحياتهم المرتبطة به. لا
+              يمكن التراجع عن هذا الإجراء.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

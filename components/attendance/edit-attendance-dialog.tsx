@@ -40,17 +40,32 @@ export interface EditAttendanceDialogProps {
   onSuccess: () => void;
 }
 
-export function EditAttendanceDialog({ record, onOpenChange, onSuccess }: EditAttendanceDialogProps) {
+export function EditAttendanceDialog({
+  record,
+  onOpenChange,
+  onSuccess,
+}: EditAttendanceDialogProps) {
   const [isPending, startTransition] = useTransition();
-  const [status, setStatus] = useState<AttendanceStatus>(record?.status ?? "present");
+  const [status, setStatus] = useState<AttendanceStatus>(
+    record?.status ?? "present",
+  );
   const [notes, setNotes] = useState(record?.notes ?? "");
 
   function handleSubmit() {
-    if (!record) return;
+    if (!record) {
+      return;
+    }
     startTransition(async () => {
-      const result = await updateAttendance(record.id, { status, notes: notes || null });
+      const result = await updateAttendance(record.id, {
+        status,
+        notes: notes || null,
+      });
       if (!result.success) {
-        toast.add({ title: "تعذر تحديث السجل", description: result.message, type: "error" });
+        toast.add({
+          title: "تعذر تحديث السجل",
+          description: result.message,
+          type: "error",
+        });
         return;
       }
       toast.add({ title: "تم تحديث سجل الحضور", type: "success" });
@@ -89,12 +104,20 @@ export function EditAttendanceDialog({ record, onOpenChange, onSuccess }: EditAt
           </Field>
           <Field>
             <FieldLabel htmlFor="attendance-notes">ملاحظات</FieldLabel>
-            <Input id="attendance-notes" value={notes} onChange={(e) => setNotes(e.target.value)} />
+            <Input
+              id="attendance-notes"
+              value={notes}
+              onChange={(e) => setNotes(e.target.value)}
+            />
           </Field>
         </div>
 
         <DialogFooter className="mt-2">
-          <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => onOpenChange(false)}
+          >
             إلغاء
           </Button>
           <Button type="button" disabled={isPending} onClick={handleSubmit}>
