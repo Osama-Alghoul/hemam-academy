@@ -18,6 +18,7 @@ const sectionRoutes: Partial<Record<PermissionKey, string>> = {
   teachers: "/teachers",
   quran: "/quran",
   workshops: "/workshops",
+  "sports-activities": "/sports-activities",
   reports: "/reports",
   terms: "/terms",
 };

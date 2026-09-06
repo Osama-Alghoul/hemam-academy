@@ -7,6 +7,7 @@ import {
   GraduationCap,
   LayoutDashboard,
   Settings,
+  Trophy,
   UserRound,
   Users,
 } from "lucide-react";
@@ -23,6 +24,7 @@ export const navLinks: {
   { key: "attendance", label: "الحضور والغياب", icon: ClipboardCheck },
   { key: "quran", label: "الحلقات القرآنية", icon: BookOpen },
   { key: "workshops", label: "الدورات والورش", icon: CalendarDays },
+  { key: "sports-activities", label: "الأنشطة الرياضية", icon: Trophy },
   { key: "reports", label: "التقارير", icon: FileBarChart },
   { key: "terms", label: "الفصول الدراسية", icon: CalendarRange },
   { key: "users", label: "المستخدمون والصلاحيات", icon: Users },

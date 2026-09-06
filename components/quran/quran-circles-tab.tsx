@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import {
   AlertCircle,
   BookOpen,
@@ -72,6 +73,7 @@ type DialogState = {
 } | null;
 
 export function QuranCirclesTab() {
+  const router = useRouter();
   const [circles, setCircles] = useState<QuranCircleResource[]>([]);
   const [meta, setMeta] = useState<PaginationMeta | null>(null);
   const [terms, setTerms] = useState<AcademicTermResource[]>([]);
@@ -237,7 +239,11 @@ export function QuranCirclesTab() {
               </TableRow>
             ) : (
               circles.map((circle) => (
-                <TableRow key={circle.id}>
+                <TableRow
+                  key={circle.id}
+                  className="cursor-pointer hover:bg-muted/50"
+                  onClick={() => router.push(`/quran/circles/${circle.id}`)}
+                >
                   <TableCell className="whitespace-normal font-semibold text-foreground">
                     {circle.name}
                   </TableCell>
@@ -249,7 +255,10 @@ export function QuranCirclesTab() {
                       {circle.is_active ? "مفعّلة" : "معطّلة"}
                     </Badge>
                   </TableCell>
-                  <TableCell className="text-left">
+                  <TableCell
+                    className="text-left"
+                    onClick={(e) => e.stopPropagation()}
+                  >
                     <DropdownMenu>
                       <DropdownMenuTrigger
                         render={<Button variant="ghost" size="icon-sm" />}

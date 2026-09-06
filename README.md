@@ -47,7 +47,10 @@ app/
     attendance/page.tsx      تبويبا الحضور والغياب + السلوك
     attendance/[id]/page.tsx تفاصيل سجل حضور واحد
     quran/page.tsx           الحلقات القرآنية والمسارات والمجموعات
-    workshops/page.tsx       الدورات والورش وتحضيراتها والأنشطة الرياضية
+    quran/circles/[id]/page.tsx  تفاصيل حلقة قرآنية واحدة (يتطلب quran_circles.view تحديدًا — أضيق من صفحة /quran التي تقبل أيضًا quran_paths.view/groups.view)
+    workshops/page.tsx       الدورات والورش وتحضيراتها (وتبويب الأنشطة الرياضية، لا يزال قائمًا بجانب صفحتها المستقلة أدناه)
+    sports-activities/page.tsx        قائمة مستقلة للأنشطة الرياضية (تتطلب sports.view) — قسم إضافي منفصل عن تبويب الأنشطة الرياضية داخل /workshops، وليس بديلًا عنه
+    sports-activities/[id]/page.tsx   تفاصيل نشاط رياضي واحد + التحضير والتقييمات مباشرة على الصفحة (بدل نافذة منبثقة)
     reports/page.tsx         تسجيلات الطلاب في الفصول الدراسية (enrollments)
     terms/page.tsx           قائمة الفصول الدراسية (+ بطاقة الفصل الحالي)
     terms/[id]/page.tsx      تفاصيل فصل دراسي واحد

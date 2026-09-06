@@ -50,6 +50,10 @@ export const routeGuards: Record<string, (user: PermissionUser) => boolean> = {
       "workshop_preparations.view",
       "sports.create",
     ]),
+  // Standalone top-level section (in addition to the sports tab still living
+  // inside /workshops) — GET /sports-activities and GET
+  // /sports-activities/{id} both need sports.view, per routes/api.php.
+  "sports-activities": (user) => has(user, "sports.view"),
   // enrollments.view (not the near-universal reports.view — see docs, it's
   // granted to every single role) matches this page's real audience: whoever
   // manages the enrollments it lists.
@@ -81,6 +85,13 @@ const dynamicGuards: Array<{
     // broader than the list page's guard (also grants parent), but every
     // attendance.record holder already has attendance.view too.
     guard: (user) => has(user, "attendance.view"),
+  },
+  {
+    test: (pathname) => /^\/quran\/circles\/\d+$/.test(pathname),
+    // The /quran list route also accepts quran_paths.view/groups.view (no
+    // quran_circles.view needed to land on the tabs page), but GET
+    // /quran-circles/{id} itself needs quran_circles.view specifically.
+    guard: (user) => has(user, "quran_circles.view"),
   },
 ];
 

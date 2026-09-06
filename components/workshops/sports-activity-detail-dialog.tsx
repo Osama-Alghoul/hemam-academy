@@ -293,9 +293,10 @@ export function SportsActivityDetailDialog({
                       <FieldLabel htmlFor="eval-fitness">اللياقة</FieldLabel>
                       <Input
                         id="eval-fitness"
+                        placeholder="0-100"
                         type="number"
                         min={0}
-                        max={10}
+                        max={100}
                         value={fitnessScore}
                         onChange={(e) => setFitnessScore(e.target.value)}
                       />
@@ -304,9 +305,10 @@ export function SportsActivityDetailDialog({
                       <FieldLabel htmlFor="eval-skill">المهارة</FieldLabel>
                       <Input
                         id="eval-skill"
+                        placeholder="0-100"
                         type="number"
                         min={0}
-                        max={10}
+                        max={100}
                         value={skillScore}
                         onChange={(e) => setSkillScore(e.target.value)}
                       />
@@ -317,9 +319,10 @@ export function SportsActivityDetailDialog({
                       </FieldLabel>
                       <Input
                         id="eval-sportsmanship"
+                        placeholder="0-100"
                         type="number"
                         min={0}
-                        max={10}
+                        max={100}
                         value={sportsmanshipScore}
                         onChange={(e) => setSportsmanshipScore(e.target.value)}
                       />

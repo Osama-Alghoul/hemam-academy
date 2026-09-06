@@ -11,6 +11,7 @@ type PermissionKey =
   | "attendance"
   | "quran"
   | "workshops"
+  | "sports-activities"
   | "reports"
   | "terms"
   | "users"
