@@ -44,14 +44,14 @@ app/
     students/[id]/page.tsx  الملف الكامل لطالب واحد (يتطلب students.view + users.view)
     teachers/page.tsx       عرض للمعلمين فقط (مبني فوق شاشة المستخدمين، للأدوار التي تملك users.view دون users.create)
     users/page.tsx           إدارة المستخدمين والأدوار (مسار كامل CRUD، محمي بامتلاك أي صلاحية users.create/edit/delete/status)
-    attendance/page.tsx      تبويبا الحضور والغياب + السلوك
+    attendance/page.tsx      تبويبا الحضور والغياب + السلوك (كل تبويب يظهر فقط لمن يملك صلاحيته الخاصة — attendance.view / behavior.view)
     attendance/[id]/page.tsx تفاصيل سجل حضور واحد
-    quran/page.tsx           الحلقات القرآنية والمسارات والمجموعات
+    quran/page.tsx           الحلقات القرآنية والمسارات والمجموعات (كل تبويب يظهر فقط لمن يملك صلاحيته — quran_circles.view / quran_paths.view / groups.view)
     quran/circles/[id]/page.tsx  تفاصيل حلقة قرآنية واحدة (يتطلب quran_circles.view تحديدًا — أضيق من صفحة /quran التي تقبل أيضًا quran_paths.view/groups.view)
-    workshops/page.tsx       الدورات والورش وتحضيراتها (وتبويب الأنشطة الرياضية، لا يزال قائمًا بجانب صفحتها المستقلة أدناه)
+    workshops/page.tsx       الدورات والورش وتحضيراتها (وتبويب الأنشطة الرياضية، لا يزال قائمًا بجانب صفحتها المستقلة أدناه) — كل تبويب يظهر فقط لمن يملك صلاحيته: workshops.view / workshop_preparations.view / sports.view
     sports-activities/page.tsx        قائمة مستقلة للأنشطة الرياضية (تتطلب sports.view) — قسم إضافي منفصل عن تبويب الأنشطة الرياضية داخل /workshops، وليس بديلًا عنه
     sports-activities/[id]/page.tsx   تفاصيل نشاط رياضي واحد + التحضير والتقييمات مباشرة على الصفحة (بدل نافذة منبثقة)
-    reports/page.tsx         تسجيلات الطلاب في الفصول الدراسية (enrollments)
+    reports/page.tsx         محرك التقارير (Reporting Engine): تقارير يومية/أسبوعية/فصلية مجمّعة بالتبويبات، تتطلب reports.view (صلاحية شبه عامة تملكها أغلب الأدوار الإشرافية) — زر تصدير Excel لكل تقرير مقيَّد بالدور لا الصلاحية (super_admin، general_manager، educational_supervisor، quran_supervisor فقط، انظر lib/export-xls.ts)
     terms/page.tsx           قائمة الفصول الدراسية (+ بطاقة الفصل الحالي)
     terms/[id]/page.tsx      تفاصيل فصل دراسي واحد
     settings/page.tsx        الأدوار والصلاحيات فقط (لا تشمل الفصول الدراسية بعد الآن)
@@ -92,9 +92,9 @@ lib/
 - **القراءة** (`list*`, `get*`) تُرجع المورد المُحدَّد النوع مباشرة، و**تطلق استثناء `ApiError`** عند الفشل (401/404/422/إلخ، مع `.status` و`.body`). اتركه ينتقل (bubble) إلى المستدعي في Server Component أو إلى حدود `error.tsx`. ملف `lib/api/http.ts` نفسه يستورد `next/headers`، لذا **لا تستورده مباشرة من مكوّن عميل (Client Component)** (سيفشل البناء) — استورد فقط دوال ملفات الموارد من `lib/api/resources/*`، والتي يعرضها Next كإجراءات خادم (Server Actions) قابلة للاستدعاء. عندما يستدعي مكوّن عميل إحدى دوال القراءة هذه مباشرة (مثلًا لإعادة الجلب) وتطلق استثناءً، يعبر الخطأ حدود اتصال الـ Server Action كـ `Error` عادي — تبقى `.message` سليمة، لكنه ليس نسخة من `ApiError` هناك، فاستخدم `instanceof Error` من جهة العميل وليس `instanceof ApiError`.
 - **الكتابة** (`create*`, `update*`, `delete*`، وإجراءات مثل `submit`/`approve`/`toggleStatus`) **لا تطلق استثناءات أبدًا** — تُرجع `ActionResponse<T> = {success, message?, errors?, data?}`، وهو نفس الشكل الذي يستخدمه `loginAction` أصلًا، بحيث يمكن للنماذج التعامل معه عبر `useTransition` مع أخطاء حقول مضمّنة (انظر `app/(auth)/login/page.tsx` كمثال على هذا النمط).
 
-ملفات الموارد، ملف واحد لكل tag من الـ API: `students`، `parents`، `groups`، `quran-circles`، `quran-paths`، `terms`، `enrollments`، `attendance`، `behavior-incidents`، `workshops`، `workshop-preparations`، `sports-activities`، `users`، `roles`، `permissions`، `dashboard`، `system`. (نقاط نهاية المصادقة الإضافية — التسجيل/نسيت كلمة المرور/إعادة التعيين/التحقق من رمز إعادة التعيين — موجودة في `app/actions/auth.ts` بجانب تسجيل الدخول/الخروج، وليست في `lib/api/resources/`.)
+ملفات الموارد، ملف واحد لكل tag من الـ API: `students`، `parents`، `groups`، `quran-circles`، `quran-paths`، `terms`، `reports`، `attendance`، `behavior-incidents`، `workshops`، `workshop-preparations`، `sports-activities`، `users`، `roles`، `permissions`، `dashboard`، `system`. (نقاط نهاية المصادقة الإضافية — التسجيل/نسيت كلمة المرور/إعادة التعيين/التحقق من رمز إعادة التعيين — موجودة في `app/actions/auth.ts` بجانب تسجيل الدخول/الخروج، وليست في `lib/api/resources/`. `reports.ts` كله نقاط قراءة فقط — GET بلا أي طلبات إنشاء/تعديل/حذف، لأنه يجمّع بيانات موارد أخرى بدل أن يخزّن بياناته الخاصة.)
 
-كل شاشات لوحة التحكم (الطلاب، المستخدمون/المعلمون، الحضور والغياب، السلوك، الحلقات القرآنية، المجموعات، الدورات والورش، الأنشطة الرياضية، التقارير/التسجيلات، الفصول الدراسية، الأدوار والصلاحيات) تستهلك هذه الطبقة الآن.
+كل شاشات لوحة التحكم (الطلاب، المستخدمون/المعلمون، الحضور والغياب، السلوك، الحلقات القرآنية، المجموعات، الدورات والورش، الأنشطة الرياضية، التقارير، الفصول الدراسية، الأدوار والصلاحيات) تستهلك هذه الطبقة الآن.
 
 ## الصلاحيات ونظام الأدوار (RBAC)
 

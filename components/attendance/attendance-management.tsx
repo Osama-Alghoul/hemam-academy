@@ -18,48 +18,65 @@ export function AttendanceManagement() {
   const canSeeAttendanceOverview = permissions.includes("attendance.summary");
   const canSeeBehaviorOverview = permissions.includes("behavior.view");
 
+  // The top-level "attendance"/"behavior" tabs each hit their own BE
+  // endpoint (GET /attendance needs attendance.view, GET /behavior-incidents
+  // needs behavior.view) — distinct from the page guard (attendance.record).
+  // Every attendance.record holder also holds attendance.view in the live
+  // matrix, but sports_officer holds attendance.record without behavior.view,
+  // so the "behavior" tab would 403 for it. Hide tabs the viewer can't
+  // actually use instead of showing that error.
+  const canSeeAttendanceTab = permissions.includes("attendance.view");
+  const canSeeBehaviorTab = permissions.includes("behavior.view");
+  const defaultTab = canSeeAttendanceTab ? "attendance" : "behavior";
+
   return (
-    <Tabs defaultValue="attendance">
+    <Tabs defaultValue={defaultTab}>
       <TabsList>
-        <TabsTrigger value="attendance">الحضور والغياب</TabsTrigger>
-        <TabsTrigger value="behavior">السلوك</TabsTrigger>
+        {canSeeAttendanceTab ? (
+          <TabsTrigger value="attendance">الحضور والغياب</TabsTrigger>
+        ) : null}
+        {canSeeBehaviorTab ? <TabsTrigger value="behavior">السلوك</TabsTrigger> : null}
       </TabsList>
-      <TabsContent value="attendance" className="mt-5">
-        {canSeeAttendanceOverview ? (
-          <Tabs defaultValue="overview">
-            <TabsList variant="line">
-              <TabsTrigger value="overview">المجموعات</TabsTrigger>
-              <TabsTrigger value="records">كل السجلات</TabsTrigger>
-            </TabsList>
-            <TabsContent value="overview" className="mt-5">
-              <AttendanceGroupsView />
-            </TabsContent>
-            <TabsContent value="records" className="mt-5">
-              <AttendanceTab />
-            </TabsContent>
-          </Tabs>
-        ) : (
-          <AttendanceTab />
-        )}
-      </TabsContent>
-      <TabsContent value="behavior" className="mt-5">
-        {canSeeBehaviorOverview ? (
-          <Tabs defaultValue="overview">
-            <TabsList variant="line">
-              <TabsTrigger value="overview">المجموعات</TabsTrigger>
-              <TabsTrigger value="records">كل السجلات</TabsTrigger>
-            </TabsList>
-            <TabsContent value="overview" className="mt-5">
-              <BehaviorGroupsView />
-            </TabsContent>
-            <TabsContent value="records" className="mt-5">
-              <BehaviorTab />
-            </TabsContent>
-          </Tabs>
-        ) : (
-          <BehaviorTab />
-        )}
-      </TabsContent>
+      {canSeeAttendanceTab ? (
+        <TabsContent value="attendance" className="mt-5">
+          {canSeeAttendanceOverview ? (
+            <Tabs defaultValue="overview">
+              <TabsList variant="line">
+                <TabsTrigger value="overview">المجموعات</TabsTrigger>
+                <TabsTrigger value="records">كل السجلات</TabsTrigger>
+              </TabsList>
+              <TabsContent value="overview" className="mt-5">
+                <AttendanceGroupsView />
+              </TabsContent>
+              <TabsContent value="records" className="mt-5">
+                <AttendanceTab />
+              </TabsContent>
+            </Tabs>
+          ) : (
+            <AttendanceTab />
+          )}
+        </TabsContent>
+      ) : null}
+      {canSeeBehaviorTab ? (
+        <TabsContent value="behavior" className="mt-5">
+          {canSeeBehaviorOverview ? (
+            <Tabs defaultValue="overview">
+              <TabsList variant="line">
+                <TabsTrigger value="overview">المجموعات</TabsTrigger>
+                <TabsTrigger value="records">كل السجلات</TabsTrigger>
+              </TabsList>
+              <TabsContent value="overview" className="mt-5">
+                <BehaviorGroupsView />
+              </TabsContent>
+              <TabsContent value="records" className="mt-5">
+                <BehaviorTab />
+              </TabsContent>
+            </Tabs>
+          ) : (
+            <BehaviorTab />
+          )}
+        </TabsContent>
+      ) : null}
     </Tabs>
   );
 }

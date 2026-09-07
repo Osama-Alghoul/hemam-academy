@@ -13,6 +13,7 @@ import {
   Trash2,
 } from "lucide-react";
 import type { PaginationMeta } from "@/lib/api/types";
+import { useUser } from "@/components/user-context";
 import {
   deleteBehaviorIncident,
   listBehaviorIncidents,
@@ -91,6 +92,15 @@ type DialogState = {
 } | null;
 
 export function BehaviorTab() {
+  const { user } = useUser();
+  // GET /terms needs terms.view, which group_guide/quran_teacher (this
+  // tab's main audience) don't hold — skip the fetch instead of 403ing on
+  // page load. The incident form's term selector will simply have no
+  // options for them (a separate, deeper BE permission-matrix gap: creating
+  // an incident requires academic_term_id, but they hold behavior.create
+  // without terms.view).
+  const canListTerms = (user?.permissions ?? []).includes("terms.view");
+
   const [incidents, setIncidents] = useState<BehaviorIncidentResource[]>([]);
   const [meta, setMeta] = useState<PaginationMeta | null>(null);
   const [students, setStudents] = useState<StudentResource[]>([]);
@@ -114,8 +124,10 @@ export function BehaviorTab() {
 
   useEffect(() => {
     listStudents({ per_page: 100 }).then((r) => setStudents(r.items));
-    listTerms({ per_page: 50 }).then((r) => setTerms(r.items));
-  }, []);
+    if (canListTerms) {
+      listTerms({ per_page: 50 }).then((r) => setTerms(r.items));
+    }
+  }, [canListTerms]);
 
   const fetchIncidents = useCallback(() => {
     setLoading(true);

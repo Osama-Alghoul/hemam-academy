@@ -54,10 +54,11 @@ export const routeGuards: Record<string, (user: PermissionUser) => boolean> = {
   // inside /workshops) — GET /sports-activities and GET
   // /sports-activities/{id} both need sports.view, per routes/api.php.
   "sports-activities": (user) => has(user, "sports.view"),
-  // enrollments.view (not the near-universal reports.view — see docs, it's
-  // granted to every single role) matches this page's real audience: whoever
-  // manages the enrollments it lists.
-  reports: (user) => has(user, "enrollments.view"),
+  // reports.view is intentionally near-universal — granted to every
+  // supervisory/management role (see RolePermissionSeeder) since the
+  // Reporting Engine's daily/weekly/term-summary reports are each role's
+  // own dashboard of what happened in the areas it can see.
+  reports: (user) => has(user, "reports.view"),
   // Broader audience than /settings — educational_supervisor and
   // quran_supervisor hold terms.view (read the term list) without
   // roles.view, so they get this dedicated page instead of full Settings.

@@ -1,14 +1,28 @@
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/app/actions/auth";
 import { getRouteGuard } from "@/lib/route-permissions";
-import { Settings } from "lucide-react";
-// import { EnrollmentsManagement } from "@/components/reports/enrollments-management";
+import { ReportsView } from "@/components/reports/reports-view";
+
+// reports.view itself is near-universal (every role holds it, including
+// student/parent), so it can't be used to gate the export button. Excel
+// export is role-based instead — admin roles (super_admin, general_manager)
+// and the two supervisory roles (educational_supervisor, quran_supervisor).
+const EXPORT_ROLES = [
+  "super_admin",
+  "general_manager",
+  "educational_supervisor",
+  "quran_supervisor",
+];
 
 export default async function ReportsPage() {
   const user = await getCurrentUser();
   if (!user || !getRouteGuard("/reports")!(user)) {
     redirect("/");
   }
+
+  const permissions = user.permissions ?? [];
+  const roles = user.roles ?? [];
+  const canExport = roles.some((role) => EXPORT_ROLES.includes(role));
 
   return (
     <main className="mx-auto max-w-375 space-y-7 p-5 md:p-9">
@@ -20,16 +34,15 @@ export default async function ReportsPage() {
           التقارير
         </h2>
         <p className="mt-2 text-sm text-muted-foreground">
-          سجلّات تسجيل الطلاب في الفصول الدراسية.
+          محرك التقارير اليومية والأسبوعية والفصلية.
         </p>
       </section>
-      {/*
-      <EnrollmentsManagement />
-      */}
-      <div className="flex items-center justify-center gap-2 rounded-2xl border border-border bg-card p-10 text-center text-3xl text-muted-foreground shadow-sm">
-        <Settings className="h-16 w-16" />
-        قيد التطوير
-      </div>
+      <ReportsView
+        canFilterByGroup={permissions.includes("groups.view")}
+        canFilterByCircle={permissions.includes("quran_circles.view")}
+        canPickTerm={permissions.includes("terms.view")}
+        canExport={canExport}
+      />
     </main>
   );
 }

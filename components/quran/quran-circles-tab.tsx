@@ -14,6 +14,7 @@ import {
   Users,
 } from "lucide-react";
 import type { PaginationMeta } from "@/lib/api/types";
+import { useUser } from "@/components/user-context";
 import {
   assignStudentsToQuranCircle,
   deleteQuranCircle,
@@ -74,6 +75,12 @@ type DialogState = {
 
 export function QuranCirclesTab() {
   const router = useRouter();
+  const { user } = useUser();
+  // GET /terms needs terms.view, which quran_teacher (this tab's main
+  // audience) doesn't hold — skip the fetch and hide the filter instead of
+  // 403ing on page load.
+  const canFilterByTerm = (user?.permissions ?? []).includes("terms.view");
+
   const [circles, setCircles] = useState<QuranCircleResource[]>([]);
   const [meta, setMeta] = useState<PaginationMeta | null>(null);
   const [terms, setTerms] = useState<AcademicTermResource[]>([]);
@@ -94,8 +101,10 @@ export function QuranCirclesTab() {
   const [isDeleting, setIsDeleting] = useState(false);
 
   useEffect(() => {
-    listTerms({ per_page: 50 }).then((r) => setTerms(r.items));
-  }, []);
+    if (canFilterByTerm) {
+      listTerms({ per_page: 50 }).then((r) => setTerms(r.items));
+    }
+  }, [canFilterByTerm]);
 
   const fetchCircles = useCallback(() => {
     setLoading(true);
@@ -146,29 +155,31 @@ export function QuranCirclesTab() {
     <div className="space-y-5">
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div className="flex flex-wrap items-center gap-2">
-          <Select
-            items={{
-              all: "كل الفصول",
-              ...Object.fromEntries(terms.map((t) => [String(t.id), t.name])),
-            }}
-            value={termFilter}
-            onValueChange={(value) => {
-              setTermFilter(value as string);
-              setPage(1);
-            }}
-          >
-            <SelectTrigger className="w-40">
-              <SelectValue placeholder="كل الفصول" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">كل الفصول</SelectItem>
-              {terms.map((t) => (
-                <SelectItem key={t.id} value={String(t.id)}>
-                  {t.name}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          {canFilterByTerm ? (
+            <Select
+              items={{
+                all: "كل الفصول",
+                ...Object.fromEntries(terms.map((t) => [String(t.id), t.name])),
+              }}
+              value={termFilter}
+              onValueChange={(value) => {
+                setTermFilter(value as string);
+                setPage(1);
+              }}
+            >
+              <SelectTrigger className="w-40">
+                <SelectValue placeholder="كل الفصول" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">كل الفصول</SelectItem>
+                {terms.map((t) => (
+                  <SelectItem key={t.id} value={String(t.id)}>
+                    {t.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          ) : null}
           <Select
             items={{ all: "كل الحالات", active: "مفعّلة", inactive: "معطّلة" }}
             value={activeFilter}
