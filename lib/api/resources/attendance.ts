@@ -164,6 +164,40 @@ export async function getAttendanceGroupsSummary(filters?: {
   );
 }
 
+export interface CircleAttendanceStudentSummary {
+  student_id: number;
+  student_name: string;
+  total_days: number;
+  present_days: number;
+  absent_days: number;
+  excused_days: number;
+  attendance_rate: number;
+}
+
+export interface CircleAttendanceSummary {
+  quran_circle_id: number;
+  circle_name: string;
+  quran_path: string | null;
+  teacher: { id: number; name: string } | null;
+  students_count: number;
+  circle_attendance_rate: number;
+  students: CircleAttendanceStudentSummary[];
+}
+
+// Quran circles are a separate concept from educational groups (a student
+// can belong to a circle without belonging to any group, and vice versa),
+// so attendance recorded against a circle never shows up in
+// getAttendanceGroupsSummary — this is the circle-scoped counterpart, backed
+// by its own BE endpoint.
+/** Circles overview for the attendance homepage — each circle with its teacher, rate, and students. */
+export async function getAttendanceCirclesSummary(filters?: {
+  academic_term_id?: number;
+}): Promise<CircleAttendanceSummary[]> {
+  return apiFetch<CircleAttendanceSummary[]>(
+    `/attendance/circles-summary${buildQuery(filters)}`,
+  );
+}
+
 export interface AttendanceMatrixDay {
   date: string;
   status: AttendanceStatus | "unrecorded";

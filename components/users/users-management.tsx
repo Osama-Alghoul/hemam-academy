@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import {
   AlertCircle,
   Ban,
@@ -71,12 +72,16 @@ export interface UsersManagementProps {
   initialRoleFilter?: string;
   /** Hides create/edit/delete/status actions (used by /teachers for users.view-only roles). */
   readOnly?: boolean;
+  /** Makes rows navigate to /teachers/[id] (used by /teachers only — /users has no profile page). */
+  linkToProfile?: boolean;
 }
 
 export function UsersManagement({
   initialRoleFilter,
   readOnly,
+  linkToProfile,
 }: UsersManagementProps = {}) {
+  const router = useRouter();
   const [users, setUsers] = useState<UserResource[]>([]);
   const [meta, setMeta] = useState<PaginationMeta | null>(null);
   const [roles, setRoles] = useState<RoleResource[]>([]);
@@ -298,7 +303,17 @@ export function UsersManagement({
               </TableRow>
             ) : (
               users.map((user) => (
-                <TableRow key={user.id}>
+                <TableRow
+                  key={user.id}
+                  className={
+                    linkToProfile ? "cursor-pointer hover:bg-muted/50" : undefined
+                  }
+                  onClick={
+                    linkToProfile
+                      ? () => router.push(`/teachers/${user.id}`)
+                      : undefined
+                  }
+                >
                   <TableCell className="whitespace-normal">
                     <p className="font-semibold text-foreground">{user.name}</p>
                     <p className="text-xs text-muted-foreground">

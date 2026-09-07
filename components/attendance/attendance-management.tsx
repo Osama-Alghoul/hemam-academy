@@ -4,6 +4,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useUser } from "@/components/user-context";
 import { AttendanceTab } from "./attendance-tab";
 import { AttendanceGroupsView } from "./attendance-groups-view";
+import { AttendanceCirclesView } from "./attendance-circles-view";
 import { BehaviorTab } from "./behavior-tab";
 import { BehaviorGroupsView } from "./behavior-groups-view";
 
@@ -40,13 +41,17 @@ export function AttendanceManagement() {
       {canSeeAttendanceTab ? (
         <TabsContent value="attendance" className="mt-5">
           {canSeeAttendanceOverview ? (
-            <Tabs defaultValue="overview">
+            <Tabs defaultValue="groups">
               <TabsList variant="line">
-                <TabsTrigger value="overview">المجموعات</TabsTrigger>
+                <TabsTrigger value="groups">المجموعات</TabsTrigger>
+                <TabsTrigger value="circles">الحلقات القرآنية</TabsTrigger>
                 <TabsTrigger value="records">كل السجلات</TabsTrigger>
               </TabsList>
-              <TabsContent value="overview" className="mt-5">
+              <TabsContent value="groups" className="mt-5">
                 <AttendanceGroupsView />
+              </TabsContent>
+              <TabsContent value="circles" className="mt-5">
+                <AttendanceCirclesView />
               </TabsContent>
               <TabsContent value="records" className="mt-5">
                 <AttendanceTab />

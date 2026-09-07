@@ -38,10 +38,12 @@ export const AcademyAside = ({
   const { user } = useUser();
   const pathname = usePathname();
   const visibleNav = navLinks.filter((item) => can(item.key));
-  const roleLabel = user?.roles?.[0] ? (roleLabels[user.roles[0]] ?? user.roles[0]) : null;
+  const roleLabel = user?.roles?.[0]
+    ? (roleLabels[user.roles[0]] ?? user.roles[0])
+    : null;
   return (
     <aside
-      className={`fixed inset-y-0 right-0 z-40 flex w-72 flex-col border-l border-border bg-sidebar p-5 shadow-sm transition-transform lg:translate-x-0 ${mobileOpen ? "translate-x-0" : "translate-x-full"}`}
+      className={`fixed inset-y-0 right-0 z-40 flex w-72 flex-col border-l border-border overflow-y-auto bg-sidebar p-5 shadow-sm transition-transform lg:translate-x-0 ${mobileOpen ? "translate-x-0" : "translate-x-full"}`}
     >
       <div className="mb-9 flex items-center gap-3">
         <img
@@ -66,7 +68,9 @@ export const AcademyAside = ({
       <nav className="flex flex-1 flex-col gap-1">
         {visibleNav.map(({ key, label, icon: Icon }) => {
           const route = sectionRoutes[key];
-          const isActive = route ? pathname === route : pathname === "/" && active === key;
+          const isActive = route
+            ? pathname === route
+            : pathname === "/" && active === key;
           return (
             <Link
               key={key}
@@ -88,7 +92,9 @@ export const AcademyAside = ({
           <div className="rounded-2xl bg-primary/5 p-4">
             <div className="mb-3 flex items-center gap-2">
               <ShieldCheck className="size-5 text-accent" />
-              <span className="text-xs font-bold text-primary">{user.name}</span>
+              <span className="text-xs font-bold text-primary">
+                {user.name}
+              </span>
             </div>
             <p className="text-xs leading-5 text-muted-foreground">
               {roleLabel ?? user.email}

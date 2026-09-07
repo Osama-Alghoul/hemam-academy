@@ -20,7 +20,7 @@ export default async function TeachersPage() {
           عرض حسابات معلمي القرآن.
         </p>
       </section>
-      <UsersManagement initialRoleFilter="quran_teacher" readOnly />
+      <UsersManagement initialRoleFilter="quran_teacher" readOnly linkToProfile />
     </main>
   );
 }
