@@ -22,9 +22,21 @@ export default async function SportsActivitiesPage() {
           إدارة الفعاليات والأنشطة الرياضية بالأكاديمية.
         </p>
       </section>
+      {/* SportsActivityFormDialog (create + edit) requires picking an
+          academic_term_id, sourced from GET /terms which needs terms.view —
+          sports_officer holds sports.create/.edit but not terms.view
+          (confirmed live), so the dialog's term Select would have no
+          options. Require terms.view too instead of exposing a broken
+          dialog. */}
       <SportsActivitiesManagement
-        canCreate={permissions.includes("sports.create")}
-        canEdit={permissions.includes("sports.edit")}
+        canCreate={
+          permissions.includes("sports.create") &&
+          permissions.includes("terms.view")
+        }
+        canEdit={
+          permissions.includes("sports.edit") &&
+          permissions.includes("terms.view")
+        }
         canDelete={permissions.includes("sports.delete")}
       />
     </main>

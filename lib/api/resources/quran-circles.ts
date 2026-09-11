@@ -1,7 +1,7 @@
 "use server";
 
 import type { UserResource } from "@/lib/auth";
-import { apiFetch, apiFetchPaginated, buildQuery, performAction } from "../http";
+import { ApiError, apiFetch, apiFetchPaginated, buildQuery, performAction } from "../http";
 import type { ActionResponse, PaginatedResult } from "../types";
 import type { StudentResource, QuranStudentProfileResource } from "./students";
 import type { AcademicTermResource } from "./terms";
@@ -62,6 +62,30 @@ export async function listQuranCircles(
 /** For a logged-in Quran teacher: the circle they lead. */
 export async function getMyQuranCircle(): Promise<QuranCircleResource> {
   return apiFetch<QuranCircleResource>("/quran-circles/my");
+}
+
+// A thrown ApiError doesn't survive the Server Action RPC boundary — it
+// arrives client-side as a plain Error with only .message preserved, so a
+// client component can't do `err instanceof ApiError && err.status === 404`
+// (and importing ApiError itself into a client bundle pulls in
+// lib/api/http.ts's next/headers import, which fails the build). Do the
+// 404-vs-real-error branch here on the server instead, and hand the client
+// a plain discriminated result.
+export type MyQuranCircleResult =
+  | { found: true; circle: QuranCircleResource }
+  | { found: false };
+
+/** Client-safe version of getMyQuranCircle() — resolves {found:false} instead of throwing on 404 ("not assigned"). */
+export async function getMyQuranCircleSafe(): Promise<MyQuranCircleResult> {
+  try {
+    const circle = await getMyQuranCircle();
+    return { found: true, circle };
+  } catch (err) {
+    if (err instanceof ApiError && err.status === 404) {
+      return { found: false };
+    }
+    throw err;
+  }
 }
 
 export async function getQuranCircle(id: number): Promise<QuranCircleResource> {

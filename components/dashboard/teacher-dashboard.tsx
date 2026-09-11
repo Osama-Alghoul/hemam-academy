@@ -2,9 +2,16 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { AlertCircle, ArrowLeft, BookOpen } from "lucide-react";
 import {
-  getMyQuranCircle,
+  AlertCircle,
+  ArrowLeft,
+  BookOpen,
+  CalendarX2,
+  ClipboardCheck,
+  NotebookPen,
+} from "lucide-react";
+import {
+  getMyQuranCircleSafe,
   type QuranCircleResource,
 } from "@/lib/api/resources/quran-circles";
 import { Button } from "@/components/ui/button";
@@ -17,17 +24,40 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { RecordAttendanceDialog } from "@/components/attendance/record-attendance-dialog";
+import { MemorizationRecordFormDialog } from "@/components/quran/memorization-record-form-dialog";
+import { MemorizationRecordsList } from "@/components/quran/memorization-records-list";
 
 export function TeacherDashboard() {
   const [circle, setCircle] = useState<QuranCircleResource | null>(null);
+  const [notAssigned, setNotAssigned] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
+  const [attendanceOpen, setAttendanceOpen] = useState(false);
+  const [recitationOpen, setRecitationOpen] = useState(false);
+  const [recitationPresetStudentId, setRecitationPresetStudentId] =
+    useState<number | undefined>(undefined);
+  // Bumped after a successful recitation save to remount (and refetch)
+  // MemorizationRecordsList below.
+  const [recordsRefreshKey, setRecordsRefreshKey] = useState(0);
+
+  function openRecitationDialog(studentId?: number) {
+    setRecitationPresetStudentId(studentId);
+    setRecitationOpen(true);
+  }
 
   function load() {
     setLoading(true);
     setError(null);
-    getMyQuranCircle()
-      .then(setCircle)
+    setNotAssigned(false);
+    getMyQuranCircleSafe()
+      .then((result) => {
+        if (result.found) {
+          setCircle(result.circle);
+        } else {
+          setNotAssigned(true);
+        }
+      })
       .catch((err: unknown) => {
         setError(
           err instanceof Error ? err.message : "تعذر تحميل بيانات الحلقة.",
@@ -59,8 +89,13 @@ export function TeacherDashboard() {
     );
   }
 
-  if (!circle) {
-    return null;
+  if (notAssigned || !circle) {
+    return (
+      <div className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-border bg-card p-10 text-center text-sm text-muted-foreground">
+        <CalendarX2 className="size-6" />
+        لا يوجد اي نشاط اليوم
+      </div>
+    );
   }
 
   const profiles = circle.student_profiles ?? [];
@@ -70,18 +105,63 @@ export function TeacherDashboard() {
       ? withProgress.reduce((sum, p) => sum + p.total_memorized_juz, 0) /
         withProgress.length
       : 0;
+  const studentOptions = profiles.map((p) => ({
+    id: p.student_id,
+    full_name: p.student?.full_name ?? `طالب #${p.student_id}`,
+  }));
 
   return (
     <div className="space-y-5">
-      <div className="rounded-2xl border border-border bg-primary p-6 text-primary-foreground">
-        <p className="text-sm text-primary-foreground/70">حلقتك</p>
-        <h3 className="mt-1 text-xl font-bold">{circle.name}</h3>
-        {circle.description ? (
-          <p className="mt-2 text-sm text-primary-foreground/75">
-            {circle.description}
-          </p>
-        ) : null}
+      <div className="flex flex-wrap items-end justify-between gap-4 rounded-2xl border border-border bg-primary p-6 text-primary-foreground">
+        <div>
+          <p className="text-sm text-primary-foreground/70">حلقتك</p>
+          <h3 className="mt-1 text-xl font-bold">{circle.name}</h3>
+          {circle.description ? (
+            <p className="mt-2 text-sm text-primary-foreground/75">
+              {circle.description}
+            </p>
+          ) : null}
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <Button
+            variant="outline"
+            className="border-primary-foreground/30 bg-transparent text-primary-foreground hover:bg-primary-foreground/10 hover:text-primary-foreground"
+            onClick={() => setAttendanceOpen(true)}
+          >
+            <ClipboardCheck className="size-4" />
+            تسجيل حضور اليوم
+          </Button>
+          <Button
+            variant="outline"
+            className="border-primary-foreground/30 bg-transparent text-primary-foreground hover:bg-primary-foreground/10 hover:text-primary-foreground"
+            onClick={() => openRecitationDialog()}
+          >
+            <NotebookPen className="size-4" />
+            تسجيل تسميع
+          </Button>
+        </div>
       </div>
+
+      <RecordAttendanceDialog
+        open={attendanceOpen}
+        onOpenChange={setAttendanceOpen}
+        onSuccess={() => setAttendanceOpen(false)}
+        presetType="quranic"
+        presetCircleId={circle.id}
+        presetLabel={circle.name}
+      />
+
+      <MemorizationRecordFormDialog
+        open={recitationOpen}
+        onOpenChange={setRecitationOpen}
+        onSuccess={() => {
+          setRecitationOpen(false);
+          setRecordsRefreshKey((k) => k + 1);
+        }}
+        students={studentOptions}
+        quranCircleId={circle.id}
+        presetStudentId={recitationPresetStudentId}
+      />
 
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="rounded-2xl border border-border bg-card p-5 shadow-sm">
@@ -120,12 +200,13 @@ export function TeacherDashboard() {
               <TableHead>الطالب</TableHead>
               <TableHead>الجزء الحالي</TableHead>
               <TableHead>إجمالي الحفظ</TableHead>
+              <TableHead className="text-left">تسميع</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {profiles.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={3} className="py-10 text-center">
+                <TableCell colSpan={4} className="py-10 text-center">
                   <div className="flex flex-col items-center gap-2 text-sm text-muted-foreground">
                     <BookOpen className="size-6" />
                     لا يوجد طلاب في الحلقة بعد.
@@ -141,11 +222,30 @@ export function TeacherDashboard() {
                   </TableCell>
                   <TableCell>{profile.current_juz} / 30</TableCell>
                   <TableCell>{profile.total_memorized_juz} جزء</TableCell>
+                  <TableCell className="text-left">
+                    <Button
+                      variant="ghost"
+                      size="icon-sm"
+                      aria-label="تسجيل تسميع"
+                      onClick={() => openRecitationDialog(profile.student_id)}
+                    >
+                      <NotebookPen className="size-4" />
+                    </Button>
+                  </TableCell>
                 </TableRow>
               ))
             )}
           </TableBody>
         </Table>
+      </div>
+
+      <div>
+        <h3 className="mb-3 font-bold text-primary">سجلات التسميع</h3>
+        <MemorizationRecordsList
+          key={recordsRefreshKey}
+          filters={{ quran_circle_id: circle.id }}
+          students={studentOptions}
+        />
       </div>
     </div>
   );

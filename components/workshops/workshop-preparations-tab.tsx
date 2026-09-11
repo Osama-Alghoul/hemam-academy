@@ -88,6 +88,14 @@ export function WorkshopPreparationsTab() {
   // audience) doesn't hold — skip the fetch and hide the filter instead of
   // 403ing on page load.
   const canFilterByTerm = (user?.permissions ?? []).includes("terms.view");
+  // WorkshopPreparationFormDialog (used for both create and edit) requires
+  // picking an academic_term_id (BE-required on POST/PUT
+  // /workshop-preparations), sourced from the same terms.view-gated
+  // GET /terms. Without it the dialog's term Select has no options and can
+  // never be submitted, so hide "إضافة تحضير"/"تعديل" for roles that hold
+  // workshop_preparations.create/.edit but not terms.view (confirmed live:
+  // group_guide) instead of exposing a broken dialog.
+  const canManagePreparationForm = canFilterByTerm;
 
   const [preparations, setPreparations] = useState<
     WorkshopPreparationResource[]
@@ -271,9 +279,11 @@ export function WorkshopPreparationsTab() {
             </SelectContent>
           </Select>
         </div>
-        <Button onClick={() => setDialogState({ mode: "create" })}>
-          إضافة تحضير
-        </Button>
+        {canManagePreparationForm ? (
+          <Button onClick={() => setDialogState({ mode: "create" })}>
+            إضافة تحضير
+          </Button>
+        ) : null}
       </div>
 
       <div className="overflow-hidden rounded-2xl border border-border bg-card shadow-sm">
@@ -354,7 +364,7 @@ export function WorkshopPreparationsTab() {
                         <MoreVertical className="size-4" />
                       </DropdownMenuTrigger>
                       <DropdownMenuContent align="end">
-                        {preparation.status === "draft" ? (
+                        {preparation.status === "draft" && canManagePreparationForm ? (
                           <DropdownMenuItem
                             onClick={() =>
                               setDialogState({ mode: "edit", preparation })

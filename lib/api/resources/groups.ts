@@ -1,6 +1,6 @@
 "use server";
 
-import { apiFetch, apiFetchPaginated, buildQuery, performAction } from "../http";
+import { ApiError, apiFetch, apiFetchPaginated, buildQuery, performAction } from "../http";
 import type { ActionResponse, PaginatedResult } from "../types";
 import type { StudentResource } from "./students";
 
@@ -60,6 +60,32 @@ export async function listGroups(
 
 export async function getGroup(id: number): Promise<GroupResource> {
   return apiFetch<GroupResource>(`/groups/${id}`);
+}
+
+/** GET /groups/my — the group where supervisor_id is the current user (404 if unassigned). */
+export async function getMyGroup(): Promise<GroupResource> {
+  return apiFetch<GroupResource>("/groups/my");
+}
+
+// See the matching comment on getMyQuranCircleSafe() in quran-circles.ts —
+// ApiError/.status don't survive the Server Action RPC boundary to a client
+// component, so the 404-vs-real-error branch has to happen here on the
+// server.
+export type MyGroupResult =
+  | { found: true; group: GroupResource }
+  | { found: false };
+
+/** Client-safe version of getMyGroup() — resolves {found:false} instead of throwing on 404 ("not assigned"). */
+export async function getMyGroupSafe(): Promise<MyGroupResult> {
+  try {
+    const group = await getMyGroup();
+    return { found: true, group };
+  } catch (err) {
+    if (err instanceof ApiError && err.status === 404) {
+      return { found: false };
+    }
+    throw err;
+  }
 }
 
 export async function createGroup(

@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useMemo, useState, useTransition } from "react";
+import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { Loader2, Users } from "lucide-react";
+import { useUser } from "@/components/user-context";
 import {
   recordAttendance,
   type AttendanceStatus,
@@ -68,6 +69,19 @@ export interface RecordAttendanceDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onSuccess: () => void;
+  /**
+   * Quick-actions dashboard usage: locks type/group/circle to a specific
+   * today's target (the caller's own group/circle) instead of showing the
+   * generic pickers, and skips straight to the roster. Only meaningful
+   * together with presetGroupId (educational) or presetCircleId (quranic) —
+   * sports/general still need manual student selection either way, since
+   * there is no BE-side roster tied to a SportsActivity.
+   */
+  presetType?: AttendanceType;
+  presetGroupId?: number;
+  presetCircleId?: number;
+  /** Static label shown instead of the group/circle Select when presetType is set, e.g. the group/circle name. */
+  presetLabel?: string;
 }
 
 function todayIso(): string {
@@ -78,8 +92,22 @@ export function RecordAttendanceDialog({
   open,
   onOpenChange,
   onSuccess,
+  presetType,
+  presetGroupId,
+  presetCircleId,
+  presetLabel,
 }: RecordAttendanceDialogProps) {
   const [isPending, startTransition] = useTransition();
+  const { user } = useUser();
+  const permissions = user?.permissions ?? [];
+  // Loading the full list is only needed to populate the "المجموعة"/"الحلقة"
+  // pickers below — group_guide holds groups.view but not
+  // quran_circles.view, quran_teacher the reverse, and sports_officer
+  // neither. Fetching the one this viewer can't see 403s (unhandled, since
+  // this dialog previously only ever opened for roles that held terms.view
+  // — a narrower set that always also held the matching list permission).
+  const canListGroups = permissions.includes("groups.view");
+  const canListCircles = permissions.includes("quran_circles.view");
 
   const [terms, setTerms] = useState<AcademicTermResource[]>([]);
   const [groups, setGroups] = useState<GroupResource[]>([]);
@@ -87,11 +115,26 @@ export function RecordAttendanceDialog({
   const [allStudents, setAllStudents] = useState<StudentResource[]>([]);
 
   const [termId, setTermId] = useState("");
-  const [type, setType] = useState<AttendanceType>("educational");
+  const [type, setType] = useState<AttendanceType>(presetType ?? "educational");
   const [date, setDate] = useState(todayIso());
-  const [groupId, setGroupId] = useState("");
-  const [circleId, setCircleId] = useState("");
+  const [groupId, setGroupId] = useState(
+    presetGroupId ? String(presetGroupId) : "",
+  );
+  const [circleId, setCircleId] = useState(
+    presetCircleId ? String(presetCircleId) : "",
+  );
   const [manualStudentIds, setManualStudentIds] = useState<number[]>([]);
+  const isPreset = presetType !== undefined;
+  // The reset-on-type-change effect below must not clear the preset
+  // group/circle id it was just initialized with on first mount. Tracks the
+  // last *type* the reset actually ran for (not a one-shot "have I run
+  // before" flag) — a one-shot flag breaks under React Strict Mode, which
+  // invokes every effect twice on mount in dev: the first invocation would
+  // consume the flag, and the second (still the same mount, `type` hasn't
+  // really changed) would then wipe the just-seeded preset id anyway.
+  // Comparing against the previous value is idempotent no matter how many
+  // times the effect re-fires for the same `type`.
+  const lastResetType = useRef(type);
 
   const [roster, setRoster] = useState<RosterRow[]>([]);
   const [loadingRoster, setLoadingRoster] = useState(false);
@@ -113,10 +156,14 @@ export function RecordAttendanceDialog({
         setTermId(String(current.id));
       }
     });
-    listGroups({ per_page: 100 }).then((r) => setGroups(r.items));
-    listQuranCircles({ per_page: 100 }).then((r) => setCircles(r.items));
+    if (canListGroups) {
+      listGroups({ per_page: 100 }).then((r) => setGroups(r.items));
+    }
+    if (canListCircles) {
+      listQuranCircles({ per_page: 100 }).then((r) => setCircles(r.items));
+    }
     listStudents({ per_page: 100 }).then((r) => setAllStudents(r.items));
-  }, [open]);
+  }, [open, canListGroups, canListCircles]);
 
   useEffect(() => {
     if (!open || groups.length === 0) {
@@ -151,8 +198,14 @@ export function RecordAttendanceDialog({
     );
   }, [allStudents, studentGroupNames]);
 
-  // Reset target selection + roster when switching type
+  // Reset target selection + roster when switching type — only when `type`
+  // actually differs from the last value this effect saw, so a preset
+  // group/circle id survives mount (see lastResetType above).
   useEffect(() => {
+    if (lastResetType.current === type) {
+      return;
+    }
+    lastResetType.current = type;
     setGroupId("");
     setCircleId("");
     setManualStudentIds([]);
@@ -278,7 +331,9 @@ export function RecordAttendanceDialog({
         <DialogHeader>
           <DialogTitle>تسجيل حضور</DialogTitle>
           <DialogDescription>
-            اختر الفصل والنوع والتاريخ، ثم سجّل حالة كل طالب في القائمة.
+            {isPreset
+              ? "سجّل حالة كل طالب في القائمة أدناه."
+              : "اختر الفصل والنوع والتاريخ، ثم سجّل حالة كل طالب في القائمة."}
           </DialogDescription>
         </DialogHeader>
 
@@ -319,27 +374,38 @@ export function RecordAttendanceDialog({
             </Field>
           </div>
 
-          <Field>
-            <FieldLabel>النوع</FieldLabel>
-            <Select
-              items={typeLabels}
-              value={type}
-              onValueChange={(v) => setType(v as AttendanceType)}
-            >
-              <SelectTrigger className="w-full">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {Object.entries(typeLabels).map(([value, label]) => (
-                  <SelectItem key={value} value={value}>
-                    {label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </Field>
+          {isPreset ? (
+            <Field>
+              <FieldLabel>
+                {type === "educational" ? "المجموعة" : type === "quranic" ? "الحلقة القرآنية" : "النوع"}
+              </FieldLabel>
+              <p className="rounded-lg border border-border bg-muted/40 px-3 py-2 text-sm font-semibold text-foreground">
+                {presetLabel ?? typeLabels[type]}
+              </p>
+            </Field>
+          ) : (
+            <Field>
+              <FieldLabel>النوع</FieldLabel>
+              <Select
+                items={typeLabels}
+                value={type}
+                onValueChange={(v) => setType(v as AttendanceType)}
+              >
+                <SelectTrigger className="w-full">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {Object.entries(typeLabels).map(([value, label]) => (
+                    <SelectItem key={value} value={value}>
+                      {label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </Field>
+          )}
 
-          {type === "educational" ? (
+          {isPreset && (type === "educational" || type === "quranic") ? null : type === "educational" ? (
             <Field>
               <FieldLabel>المجموعة</FieldLabel>
               <Select

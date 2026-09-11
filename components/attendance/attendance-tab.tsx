@@ -88,6 +88,13 @@ export function AttendanceTab() {
   // quran_teacher (this tab's main audience) don't hold — skip the fetch
   // and hide the filter for them instead of 403ing on page load.
   const canFilterByTerm = (user?.permissions ?? []).includes("terms.view");
+  // RecordAttendanceDialog requires picking an academic_term_id (BE-required
+  // on POST /attendance), sourced from the same terms.view-gated GET /terms.
+  // Without it the dialog's term Select has no options and can never be
+  // submitted, so hide the entry point entirely for roles that hold
+  // attendance.record but not terms.view (confirmed live: group_guide,
+  // sports_officer, quran_teacher) instead of exposing a broken dialog.
+  const canRecordAttendance = canFilterByTerm;
 
   const [records, setRecords] = useState<AttendanceResource[]>([]);
   const [meta, setMeta] = useState<PaginationMeta | null>(null);
@@ -230,10 +237,12 @@ export function AttendanceTab() {
             </SelectContent>
           </Select>
         </div>
-        <Button onClick={() => setRecordDialogOpen(true)}>
-          <Plus className="size-4" />
-          تسجيل حضور
-        </Button>
+        {canRecordAttendance ? (
+          <Button onClick={() => setRecordDialogOpen(true)}>
+            <Plus className="size-4" />
+            تسجيل حضور
+          </Button>
+        ) : null}
       </div>
 
       <div className="overflow-hidden rounded-2xl border border-border bg-card shadow-sm">

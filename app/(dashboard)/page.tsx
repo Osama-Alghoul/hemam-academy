@@ -1,6 +1,8 @@
 import AcademyDashboard from "@/components/academy-dashboard";
 import { ParentDashboard } from "@/components/dashboard/parent-dashboard";
 import { TeacherDashboard } from "@/components/dashboard/teacher-dashboard";
+import { GroupGuideDashboard } from "@/components/dashboard/group-guide-dashboard";
+import { SportsOfficerDashboard } from "@/components/dashboard/sports-officer-dashboard";
 import { GenericDashboard } from "@/components/dashboard/generic-dashboard";
 import { getCurrentUser } from "@/app/actions/auth";
 import { getAdminDashboard } from "@/lib/api/resources/dashboard";
@@ -59,12 +61,18 @@ export default async function Page() {
   // roles without dashboard.admin anyway, so super_admin never reaches it.
   const isParent = roles.includes("parent");
   const isQuranTeacher = roles.includes("quran_teacher");
+  const isGroupGuide = roles.includes("group_guide");
+  const isSportsOfficer = roles.includes("sports_officer");
 
   const subtitle = isParent
     ? "تابع بيانات ونتائج أبنائك."
     : isQuranTeacher
       ? "تابع طلاب حلقتك وتقدمهم في الحفظ."
-      : "مرحبًا بك في أكاديمية الصفوة.";
+      : isGroupGuide
+        ? "تابع مجموعتك وسجّل حضورها وحالتها السلوكية."
+        : isSportsOfficer
+          ? "تابع أنشطتك الرياضية اليوم وسجّل حضورها وتقييماتها."
+          : "مرحبًا بك في أكاديمية الصفوة.";
 
   return (
     <main className="mx-auto max-w-375 space-y-7 p-5 md:p-9">
@@ -79,6 +87,10 @@ export default async function Page() {
         <ParentDashboard />
       ) : isQuranTeacher ? (
         <TeacherDashboard />
+      ) : isGroupGuide ? (
+        <GroupGuideDashboard />
+      ) : isSportsOfficer ? (
+        <SportsOfficerDashboard />
       ) : user ? (
         <GenericDashboard user={user} />
       ) : null}

@@ -13,6 +13,7 @@ import {
   Trash2,
 } from "lucide-react";
 import type { PaginationMeta } from "@/lib/api/types";
+import { useUser } from "@/components/user-context";
 import {
   deleteSportsActivity,
   listSportsActivities,
@@ -72,6 +73,17 @@ type DialogState = {
 } | null;
 
 export function SportsActivitiesTab() {
+  const { user } = useUser();
+  // SportsActivityFormDialog (create + edit) requires picking an
+  // academic_term_id (BE-required on POST/PUT /sports-activities), sourced
+  // from GET /terms which needs terms.view — sports_officer (this tab's
+  // main audience) holds sports.view/.create/.edit but not terms.view
+  // (confirmed live), so the dialog's term Select would have no options.
+  // Hide "إضافة نشاط"/"تعديل" for them instead of exposing a broken dialog.
+  const canManageActivityForm = (user?.permissions ?? []).includes(
+    "terms.view",
+  );
+
   const [activities, setActivities] = useState<SportsActivityResource[]>([]);
   const [meta, setMeta] = useState<PaginationMeta | null>(null);
   const [loading, setLoading] = useState(true);
@@ -156,10 +168,12 @@ export function SportsActivitiesTab() {
             ))}
           </SelectContent>
         </Select>
-        <Button onClick={() => setDialogState({ mode: "create" })}>
-          <Plus className="size-4" />
-          إضافة نشاط
-        </Button>
+        {canManageActivityForm ? (
+          <Button onClick={() => setDialogState({ mode: "create" })}>
+            <Plus className="size-4" />
+            إضافة نشاط
+          </Button>
+        ) : null}
       </div>
 
       <div className="overflow-hidden rounded-2xl border border-border bg-card shadow-sm">
@@ -236,14 +250,16 @@ export function SportsActivitiesTab() {
                         <MoreVertical className="size-4" />
                       </DropdownMenuTrigger>
                       <DropdownMenuContent align="end">
-                        <DropdownMenuItem
-                          onClick={() =>
-                            setDialogState({ mode: "edit", activity })
-                          }
-                        >
-                          <Pencil className="size-4" />
-                          تعديل
-                        </DropdownMenuItem>
+                        {canManageActivityForm ? (
+                          <DropdownMenuItem
+                            onClick={() =>
+                              setDialogState({ mode: "edit", activity })
+                            }
+                          >
+                            <Pencil className="size-4" />
+                            تعديل
+                          </DropdownMenuItem>
+                        ) : null}
                         <DropdownMenuItem
                           onClick={() => setDetailTarget(activity.id)}
                         >

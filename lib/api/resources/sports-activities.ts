@@ -109,6 +109,15 @@ export async function listSportsActivities(
   );
 }
 
+/** GET /sports-activities/my — activities where coach_id is the current user, e.g. today's for a quick-actions widget. */
+export async function listMySportsActivities(
+  filters?: SportsActivityFilters,
+): Promise<PaginatedResult<SportsActivityResource>> {
+  return apiFetchPaginated<SportsActivityResource>(
+    `/sports-activities/my${buildQuery(filters)}`,
+  );
+}
+
 export async function getSportsActivity(id: number): Promise<SportsActivityResource> {
   return apiFetch<SportsActivityResource>(`/sports-activities/${id}`);
 }

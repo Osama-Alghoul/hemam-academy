@@ -1,0 +1,138 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { AlertCircle, CalendarX2, ClipboardCheck, ClipboardList, MapPin } from "lucide-react";
+import {
+  listMySportsActivities,
+  type SportsActivityResource,
+} from "@/lib/api/resources/sports-activities";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
+import { RecordAttendanceDialog } from "@/components/attendance/record-attendance-dialog";
+import { SportsActivityDetailDialog } from "@/components/workshops/sports-activity-detail-dialog";
+
+const statusLabels: Record<string, string> = {
+  scheduled: "مجدول",
+  completed: "منتهي",
+  cancelled: "ملغى",
+};
+
+function todayIso(): string {
+  return new Date().toISOString().slice(0, 10);
+}
+
+/**
+ * Quick-actions widget for sports_officer: unlike groups/circles, sports
+ * activities are genuinely scheduled per day (activity_date + coach_id), so
+ * "today's activity" is a real filter (GET /sports-activities/my?date=)
+ * rather than a static assignment. Shows "لا يوجد اي نشاط اليوم" when none
+ * are scheduled for today.
+ */
+export function SportsOfficerDashboard() {
+  const [activities, setActivities] = useState<SportsActivityResource[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  const [attendanceTarget, setAttendanceTarget] =
+    useState<SportsActivityResource | null>(null);
+  const [detailTargetId, setDetailTargetId] = useState<number | null>(null);
+
+  function load() {
+    setLoading(true);
+    setError(null);
+    listMySportsActivities({ date: todayIso(), per_page: 50 })
+      .then((r) => setActivities(r.items))
+      .catch((err: unknown) => {
+        setError(
+          err instanceof Error ? err.message : "تعذر تحميل أنشطة اليوم.",
+        );
+      })
+      .finally(() => setLoading(false));
+  }
+
+  useEffect(load, []);
+
+  if (loading) {
+    return <Skeleton className="h-40 rounded-2xl" />;
+  }
+
+  if (error) {
+    return (
+      <div className="rounded-2xl border border-border bg-card p-10 text-center shadow-sm">
+        <AlertCircle className="mx-auto mb-3 size-6 text-destructive" />
+        <p className="text-sm text-muted-foreground">{error}</p>
+        <Button variant="outline" size="sm" className="mt-4" onClick={load}>
+          إعادة المحاولة
+        </Button>
+      </div>
+    );
+  }
+
+  if (activities.length === 0) {
+    return (
+      <div className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-border bg-card p-10 text-center text-sm text-muted-foreground">
+        <CalendarX2 className="size-6" />
+        لا يوجد اي نشاط اليوم
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-3">
+      {activities.map((activity) => (
+        <div
+          key={activity.id}
+          className="rounded-2xl border border-border bg-card p-5 shadow-sm"
+        >
+          <div className="flex flex-wrap items-start justify-between gap-2">
+            <div>
+              <h4 className="text-base font-bold text-foreground">
+                {activity.title}
+              </h4>
+              {activity.location ? (
+                <p className="mt-1 flex items-center gap-1.5 text-sm text-muted-foreground">
+                  <MapPin className="size-4" />
+                  {activity.location}
+                </p>
+              ) : null}
+            </div>
+            <Badge variant={activity.status === "completed" ? "default" : "outline"}>
+              {statusLabels[activity.status] ?? activity.status}
+            </Badge>
+          </div>
+          <div className="mt-4 grid gap-2 sm:grid-cols-2">
+            <Button
+              className="h-auto py-2.5"
+              onClick={() => setAttendanceTarget(activity)}
+            >
+              <ClipboardCheck className="size-4" />
+              تسجيل حضور
+            </Button>
+            <Button
+              variant="outline"
+              className="h-auto py-2.5"
+              onClick={() => setDetailTargetId(activity.id)}
+            >
+              <ClipboardList className="size-4" />
+              التحضير والتقييمات
+            </Button>
+          </div>
+        </div>
+      ))}
+
+      <RecordAttendanceDialog
+        open={attendanceTarget !== null}
+        onOpenChange={(open) => !open && setAttendanceTarget(null)}
+        onSuccess={() => setAttendanceTarget(null)}
+        presetType="sports"
+        presetLabel={attendanceTarget?.title}
+      />
+
+      <SportsActivityDetailDialog
+        activityId={detailTargetId}
+        onOpenChange={(open) => !open && setDetailTargetId(null)}
+      />
+    </div>
+  );
+}

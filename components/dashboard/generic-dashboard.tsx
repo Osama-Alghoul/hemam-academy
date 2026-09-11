@@ -11,10 +11,12 @@ export interface GenericDashboardProps {
 
 /**
  * Fallback for roles with no dedicated dashboard (educational_supervisor,
- * quran_supervisor, group_guide, sports_officer, student, ...) — there's no
- * self-scoped API endpoint for their own group/activity/record yet, so this
- * shows who they are plus quick links into whichever sections their real
- * permissions unlock, instead of a raw permission-badge wall.
+ * quran_supervisor, student, ...) — shows who they are plus quick links into
+ * whichever sections their real permissions unlock, instead of a raw
+ * permission-badge wall. group_guide/sports_officer/quran_teacher have their
+ * own quick-actions dashboards now (GroupGuideDashboard/
+ * SportsOfficerDashboard/TeacherDashboard) built on GET /groups/my,
+ * /quran-circles/my, /sports-activities/my.
  */
 export function GenericDashboard({ user }: GenericDashboardProps) {
   const roleLabel = user.roles[0] ? (roleLabels[user.roles[0]] ?? user.roles[0]) : null;

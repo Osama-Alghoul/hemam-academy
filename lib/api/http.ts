@@ -44,12 +44,17 @@ interface RawPaginatedEnvelope<T> {
 async function request(path: string, init?: RequestInit): Promise<Response> {
   const cookieStore = await cookies();
   const token = cookieStore.get("auth_token")?.value;
+  // A FormData body (file uploads, e.g. the memorization-record audio
+  // recording) must NOT get an explicit Content-Type — fetch sets its own
+  // multipart/form-data boundary automatically, and a hardcoded
+  // "application/json" here would silently break the upload.
+  const isFormData = init?.body instanceof FormData;
 
   return fetch(`${getApiBaseUrl()}${path}`, {
     ...init,
     headers: {
       Accept: "application/json",
-      "Content-Type": "application/json",
+      ...(isFormData ? {} : { "Content-Type": "application/json" }),
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
       ...init?.headers,
     },
