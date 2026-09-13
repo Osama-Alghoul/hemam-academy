@@ -256,6 +256,8 @@ export function StudentsManagement({
               <TableHead>ولي الأمر</TableHead>
               <TableHead>المرحلة الدراسية</TableHead>
               <TableHead>المسار القرآني</TableHead>
+              <TableHead>الحلقة القرآنية</TableHead>
+              <TableHead>المجموعة التربوية</TableHead>
               <TableHead>الحالة</TableHead>
               <TableHead>تاريخ الإضافة</TableHead>
               {hasRowActions ? (
@@ -267,7 +269,7 @@ export function StudentsManagement({
             {loading ? (
               Array.from({ length: 5 }).map((_, i) => (
                 <TableRow key={i}>
-                  {Array.from({ length: hasRowActions ? 7 : 6 }).map(
+                  {Array.from({ length: hasRowActions ? 9 : 8 }).map(
                     (__, j) => (
                       <TableCell key={j}>
                         <Skeleton className="h-4 w-full max-w-32" />
@@ -279,7 +281,7 @@ export function StudentsManagement({
             ) : error ? (
               <TableRow>
                 <TableCell
-                  colSpan={hasRowActions ? 7 : 6}
+                  colSpan={hasRowActions ? 9 : 8}
                   className="py-10 text-center"
                 >
                   <div className="flex flex-col items-center gap-3 text-sm text-muted-foreground">
@@ -294,7 +296,7 @@ export function StudentsManagement({
             ) : students.length === 0 ? (
               <TableRow>
                 <TableCell
-                  colSpan={hasRowActions ? 7 : 6}
+                  colSpan={hasRowActions ? 9 : 8}
                   className="py-10 text-center"
                 >
                   <div className="flex flex-col items-center gap-2 text-sm text-muted-foreground">
@@ -336,6 +338,8 @@ export function StudentsManagement({
                   <TableCell>
                     {quranPathLabels[student.quran_path] ?? student.quran_path}
                   </TableCell>
+                  <TableCell>{student.quran_circle_name ?? "—"}</TableCell>
+                  <TableCell>{student.group_name ?? "—"}</TableCell>
                   <TableCell>
                     <Badge variant={student.is_active ? "default" : "outline"}>
                       {student.is_active ? "نشط" : "موقوف"}

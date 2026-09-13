@@ -1,7 +1,9 @@
+import { useEffect, useState } from "react";
 import { LogOut, ShieldCheck, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { logoutAction } from "@/app/actions/auth";
+import { getBugReportsPendingCount } from "@/lib/api/resources/bug-reports";
 import { roleLabels } from "@/lib/rbac-labels";
 import type { PermissionKey } from "./permission-context";
 import { usePermission } from "./permission-context";
@@ -21,6 +23,7 @@ const sectionRoutes: Partial<Record<PermissionKey, string>> = {
   "sports-activities": "/sports-activities",
   reports: "/reports",
   terms: "/terms",
+  "bug-reports": "/bug-reports",
 };
 
 export const AcademyAside = ({
@@ -41,6 +44,24 @@ export const AcademyAside = ({
   const roleLabel = user?.roles?.[0]
     ? (roleLabels[user.roles[0]] ?? user.roles[0])
     : null;
+
+  // Badge on "الشكاوى وبلاغات الأخطاء" — only fetched for viewers who can
+  // actually see that section (bug_reports.view). One-shot on mount, not
+  // polled — matches this app's existing convention of no background
+  // polling anywhere.
+  const canSeeBugReports = can("bug-reports");
+  const [pendingBugReports, setPendingBugReports] = useState<number | null>(
+    null,
+  );
+  useEffect(() => {
+    if (!canSeeBugReports) {
+      return;
+    }
+    getBugReportsPendingCount()
+      .then(setPendingBugReports)
+      .catch(() => setPendingBugReports(null));
+  }, [canSeeBugReports]);
+
   return (
     <aside
       className={`fixed inset-y-0 right-0 z-40 flex w-72 flex-col border-l border-border overflow-y-auto bg-sidebar p-5 shadow-sm transition-transform lg:translate-x-0 ${mobileOpen ? "translate-x-0" : "translate-x-full"}`}
@@ -82,7 +103,12 @@ export const AcademyAside = ({
               className={`flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-medium transition ${isActive ? "bg-primary text-primary-foreground shadow-sm" : "text-sidebar-foreground hover:bg-sidebar-accent"}`}
             >
               <Icon className="size-4.5" />
-              {label}
+              <span className="flex-1">{label}</span>
+              {key === "bug-reports" && pendingBugReports ? (
+                <span className="flex min-w-5 items-center justify-center rounded-full bg-destructive/15 px-1.5 py-0.5 text-[0.65rem] font-bold text-destructive">
+                  {pendingBugReports}
+                </span>
+              ) : null}
             </Link>
           );
         })}

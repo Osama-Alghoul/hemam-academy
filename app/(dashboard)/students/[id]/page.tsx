@@ -12,6 +12,7 @@ import {
 } from "@/lib/api/resources/students";
 import { getAttendanceSummary } from "@/lib/api/resources/attendance";
 import { getStudentMemorizationPlan } from "@/lib/api/resources/memorization-plans";
+import { getStudentProgression } from "@/lib/api/resources/student-progression";
 import { roleLabels } from "@/lib/rbac-labels";
 import { formatQuranPosition } from "@/lib/quran-surahs";
 import { Badge } from "@/components/ui/badge";
@@ -20,6 +21,7 @@ import {
   type ExportSection,
 } from "@/components/students/export-student-button";
 import { QuranPlanRangeBar } from "@/components/students/quran-plan-range-bar";
+import { StudentProgressionSection } from "@/components/students/student-progression-section";
 
 const stageLabels: Record<string, string> = {
   primary: "ابتدائي",
@@ -81,8 +83,15 @@ export default async function StudentDetailPage({
   }
 
   const permissions = user.permissions ?? [];
-  const [quranProfile, behavior, sports, memorizationPlan, attendanceSummary] =
-    await Promise.all([
+  const canLogInitiative = permissions.includes("behavior.create");
+  const [
+    quranProfile,
+    behavior,
+    sports,
+    memorizationPlan,
+    attendanceSummary,
+    progression,
+  ] = await Promise.all([
       permissions.includes("quran_circles.view")
         ? getStudentQuranProfile(id).catch(() => null)
         : Promise.resolve(null),
@@ -98,6 +107,10 @@ export default async function StudentDetailPage({
       permissions.includes("attendance.summary")
         ? getAttendanceSummary({ student_id: id }).catch(() => null)
         : Promise.resolve(null),
+      // GET /students/{id}/progression-summary only needs students.view,
+      // already required by this page's own guard — no extra permission
+      // check needed, unlike the sections above.
+      getStudentProgression(id).catch(() => null),
     ]);
 
   const exportSections: ExportSection[] = [
@@ -120,6 +133,8 @@ export default async function StudentDetailPage({
         },
         { label: "تاريخ الإضافة", value: formatDate(student.created_at) },
         { label: "ملاحظات طبية", value: student.medical_notes ?? "—" },
+        { label: "الحلقة القرآنية", value: student.quran_circle_name ?? "—" },
+        { label: "المجموعة التربوية", value: student.group_name ?? "—" },
       ],
     },
   ];
@@ -323,6 +338,14 @@ export default async function StudentDetailPage({
             value={quranPathLabels[student.quran_path] ?? student.quran_path}
           />
           <Field label="تاريخ الإضافة" value={formatDate(student.created_at)} />
+          <Field
+            label="الحلقة القرآنية"
+            value={student.quran_circle_name ?? "—"}
+          />
+          <Field
+            label="المجموعة التربوية"
+            value={student.group_name ?? "—"}
+          />
         </dl>
         {student.medical_notes ? (
           <div className="mt-4">
@@ -335,6 +358,14 @@ export default async function StudentDetailPage({
           </div>
         ) : null}
       </div>
+
+      {progression ? (
+        <StudentProgressionSection
+          studentId={id}
+          initialSummary={progression}
+          canLogInitiative={canLogInitiative}
+        />
+      ) : null}
 
       {student.parent ? (
         <div className="rounded-2xl border border-border bg-card p-6 shadow-sm">

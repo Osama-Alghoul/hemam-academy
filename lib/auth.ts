@@ -10,6 +10,36 @@ export interface UserResource {
   // permissions: ["system.admin", "users.manage", ...].
   roles: string[];
   permissions: string[];
+  // The circle/group this user leads (teacher/group_guide), if any — or,
+  // for a student-role user, `student_profile` carries their *own*
+  // circle/group (a student doesn't lead one). Optional: UserResource is
+  // shared by every endpoint that serializes a user (login, nested
+  // teacher/recorder/prepared_by fields, etc.), and older cached session
+  // data (the `user_data` cookie) predates these fields.
+  quran_circle_name?: string | null;
+  quran_circle?: {
+    id: number;
+    name: string;
+    quran_path?: string;
+    academic_term_id?: number;
+  } | null;
+  group_name?: string | null;
+  group?: {
+    id: number;
+    name: string;
+    gender?: string;
+    academic_term_id?: number;
+  } | null;
+  student_profile?: {
+    id: number;
+    full_name: string;
+    quran_path: string;
+    educational_stage: string;
+    quran_circle_id: number | null;
+    quran_circle_name: string | null;
+    group_id: number | null;
+    group_name: string | null;
+  } | null;
   created_at: string | null;
 }
 

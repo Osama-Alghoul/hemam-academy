@@ -1,0 +1,99 @@
+"use server";
+
+import { apiFetch, performAction } from "../http";
+import type { ActionResponse } from "../types";
+
+export type ProgressionLevel = "level_1" | "level_2" | "level_3" | "ambassador";
+
+export interface LearnerAxis {
+  points: number;
+  max_stage_points: number;
+  level: ProgressionLevel;
+  level_label: string;
+  next_threshold_points: number;
+  progress_percentage: number;
+  breakdown: {
+    recitation_points: number;
+    tajweed_points: number;
+    commitment_points: number;
+  };
+  promotion_rules: {
+    level_2_required: number;
+    level_3_required: number;
+    ambassador_required: number;
+  };
+}
+
+export interface MaherAxis {
+  points: number;
+  max_stage_points: number;
+  level: ProgressionLevel;
+  level_label: string;
+  next_threshold_points: number;
+  progress_percentage: number;
+  breakdown: {
+    punctual_attendance_points: number;
+    weekly_commitment_points: number;
+    skill_mastery_points: number;
+    physical_performance_points: number;
+  };
+  promotion_rules: {
+    level_3_required: number;
+    ambassador_required: number;
+  };
+}
+
+export interface InitiatorAxis {
+  points: number;
+  max_stage_points: number;
+  level: ProgressionLevel;
+  level_label: string;
+  next_threshold_points: number;
+  progress_percentage: number;
+  // Confirmed live: can come back null instead of 0 for a freshly-created
+  // score row — treat as 0 when displaying.
+  major_initiatives_count: number | null;
+  initiative_positions_count: number | null;
+  promotion_rules: {
+    ambassador_required: number;
+  };
+}
+
+export interface StudentProgressionSummary {
+  student_id: number;
+  student_name: string;
+  quran_path: string;
+  academic_term_id: number | null;
+  academic_term_name: string | null;
+  learner_axis: LearnerAxis;
+  maher_axis: MaherAxis;
+  initiator_axis: InitiatorAxis;
+}
+
+export type InitiativeType = "major" | "position";
+
+export interface LogInitiativeRequest {
+  type: InitiativeType;
+  /** Default 1 on the BE, min 1, max 10. */
+  count?: number;
+}
+
+/** GET /students/{id}/progression-summary — needs students.view (near-universal). */
+export async function getStudentProgression(
+  studentId: number,
+): Promise<StudentProgressionSummary> {
+  return apiFetch<StudentProgressionSummary>(
+    `/students/${studentId}/progression-summary`,
+  );
+}
+
+/** POST /students/{id}/initiatives — needs behavior.create. Returns the recalculated summary. */
+export async function logStudentInitiative(
+  studentId: number,
+  input: LogInitiativeRequest,
+): Promise<ActionResponse<StudentProgressionSummary>> {
+  return performAction<StudentProgressionSummary>(
+    `/students/${studentId}/initiatives`,
+    { method: "POST", body: JSON.stringify(input) },
+  );
+}

@@ -24,6 +24,16 @@ export interface StudentResource {
   educational_stage: EducationalStage;
   medical_notes: string | null;
   is_active: boolean;
+  // Bundled directly onto the base student resource (not permission-gated
+  // like the richer QuranStudentProfileResource-based "الملف القرآني"
+  // section is) — safe to show unconditionally wherever a StudentResource
+  // is already in hand.
+  quran_circle_id?: number | null;
+  quran_circle_name?: string | null;
+  quran_circle?: { id: number; name: string; quran_path: string } | null;
+  group_id?: number | null;
+  group_name?: string | null;
+  group?: { id: number; name: string; gender: string } | null;
   parent_profile_id: number;
   parent?: ParentResource;
   user?: UserResource | null;

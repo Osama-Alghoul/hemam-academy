@@ -97,6 +97,44 @@ export default async function UserDetailPage({
         </div>
       </div>
 
+      {profileUser.quran_circle || profileUser.group || profileUser.student_profile ? (
+        <div className="rounded-2xl border border-border bg-card p-6 shadow-sm">
+          <h3 className="mb-4 text-lg font-bold text-foreground">
+            الحلقة القرآنية والمجموعة التربوية
+          </h3>
+          {profileUser.quran_circle || profileUser.group ? (
+            <dl className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              <Field
+                label="الحلقة القرآنية (يشرف عليها)"
+                value={profileUser.quran_circle_name ?? "—"}
+              />
+              <Field
+                label="المجموعة التربوية (يشرف عليها)"
+                value={profileUser.group_name ?? "—"}
+              />
+            </dl>
+          ) : null}
+          {profileUser.student_profile ? (
+            <dl
+              className={
+                profileUser.quran_circle || profileUser.group
+                  ? "mt-4 grid grid-cols-1 gap-4 border-t border-border pt-4 sm:grid-cols-2 lg:grid-cols-3"
+                  : "grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3"
+              }
+            >
+              <Field
+                label="الحلقة القرآنية (كطالب)"
+                value={profileUser.student_profile.quran_circle_name ?? "—"}
+              />
+              <Field
+                label="المجموعة التربوية (كطالب)"
+                value={profileUser.student_profile.group_name ?? "—"}
+              />
+            </dl>
+          ) : null}
+        </div>
+      ) : null}
+
       <div className="rounded-2xl border border-border bg-card p-6 shadow-sm">
         <div className="mb-4 flex items-center gap-2">
           <ShieldCheck className="size-4 text-muted-foreground" />

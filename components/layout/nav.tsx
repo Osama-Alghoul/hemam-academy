@@ -1,7 +1,9 @@
-import { ChevronDown, LogOut, Menu } from "lucide-react";
+import { Bug, ChevronDown, LogOut, Menu } from "lucide-react";
 import { useState } from "react";
 import { logoutAction } from "@/app/actions/auth";
 import { useUser } from "@/components/user-context";
+import { Button } from "@/components/ui/button";
+import { BugReportFormDialog } from "@/components/bug-reports/bug-report-form-dialog";
 
 export const AppNav = ({
   setMobileOpen,
@@ -10,6 +12,7 @@ export const AppNav = ({
 }) => {
   const { user } = useUser();
   const [userDropdown, setUserDropdown] = useState(false);
+  const [bugReportOpen, setBugReportOpen] = useState(false);
   // const [notice, setNotice] = useState(false);
   return (
     <header className="sticky top-0 z-20 flex h-20 items-center justify-between border-b border-border bg-background/95 px-5 backdrop-blur md:px-9">
@@ -36,6 +39,18 @@ export const AppNav = ({
         </div>
       </div>
       <div className="flex items-center gap-2 md:gap-5">
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={() => setBugReportOpen(true)}
+        >
+          <Bug className="size-4" />
+          <span className="hidden md:inline">الإبلاغ عن خلل</span>
+        </Button>
+        <BugReportFormDialog
+          open={bugReportOpen}
+          onOpenChange={setBugReportOpen}
+        />
         {/* <div className="hidden items-center gap-2 rounded-xl border border-border bg-card px-3 py-2 text-sm text-muted-foreground md:flex">
           <Search className="size-4" />
           <span>ابحث في الأكاديمية...</span>

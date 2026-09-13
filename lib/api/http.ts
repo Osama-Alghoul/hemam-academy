@@ -112,6 +112,27 @@ export async function apiFetch<T>(
   return json.data;
 }
 
+/**
+ * For the rare endpoint whose JSON envelope doesn't match either the
+ * standard `{success,message,data}` shape or the paginated
+ * `{data,meta,links}` shape (e.g. `BugReportController::index()`'s
+ * `{success,message,pending_count,data,pagination}` — a different
+ * pagination key/shape than `apiFetchPaginated` expects, plus an extra
+ * sibling field). Returns the whole parsed body so the caller destructures
+ * whatever it needs. Throws ApiError on failure, same as apiFetch.
+ */
+export async function apiFetchRaw<T>(
+  path: string,
+  init?: RequestInit,
+): Promise<T> {
+  const res = await request(path, init);
+  await redirectIfUnauthenticated(res);
+  if (!res.ok) {
+    throw new ApiError(await parseErrorBody(res));
+  }
+  return res.json() as Promise<T>;
+}
+
 /** For GET requests that return a paginated list. Throws ApiError on failure. */
 export async function apiFetchPaginated<T>(
   path: string,

@@ -1,9 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import Link from "next/link";
 import { type PermissionKey } from "./permission-context";
 import {
   BookOpen,
+  Bug,
   Check,
   ClipboardCheck,
   GraduationCap,
@@ -12,6 +14,7 @@ import {
 } from "lucide-react";
 import { navLinks } from "./layout/navLinks";
 import type { AdminDashboardResource } from "@/lib/api/resources/dashboard";
+import { getBugReportsPendingCount } from "@/lib/api/resources/bug-reports";
 
 const TEACHER_ROLES = new Set(["quran_teacher", "group_guide", "sports_officer"]);
 
@@ -27,6 +30,17 @@ export default function AcademyDashboard({
   weeklyAttendance,
 }: AcademyDashboardProps) {
   const [active, setActive] = useState<PermissionKey>("dashboard");
+  // Every viewer of this dashboard holds dashboard.admin (super_admin or
+  // general_manager), and both already hold bug_reports.view per
+  // RolePermissionSeeder — no extra permission check needed for this stat.
+  const [pendingBugReports, setPendingBugReports] = useState<number | null>(
+    null,
+  );
+  useEffect(() => {
+    getBugReportsPendingCount()
+      .then(setPendingBugReports)
+      .catch(() => setPendingBugReports(null));
+  }, []);
 
   const activeLabel =
     navLinks.find((item) => item.key === active)?.label ?? "لوحة التحكم";
@@ -111,6 +125,27 @@ export default function AcademyDashboard({
                 </p>
               </div>
             ))}
+            <Link
+              href="/bug-reports"
+              className="rounded-2xl border border-border bg-card p-5 shadow-sm transition hover:border-destructive/40"
+            >
+              <div className="flex items-start justify-between">
+                <div>
+                  <p className="text-sm text-muted-foreground">
+                    الشكاوى وبلاغات الأخطاء
+                  </p>
+                  <p className="mt-3 text-3xl font-bold text-primary">
+                    {pendingBugReports ?? "—"}
+                  </p>
+                </div>
+                <div className="rounded-xl bg-destructive/10 p-3 text-destructive">
+                  <Bug className="size-5" />
+                </div>
+              </div>
+              <p className="mt-4 text-xs font-medium text-muted-foreground">
+                بلاغ قيد الانتظار — اضغط لعرض الكل
+              </p>
+            </Link>
           </section>
           <section className="grid gap-5 xl:grid-cols-[1.3fr_0.7fr]">
             <div className="rounded-2xl border border-border bg-card p-5 shadow-sm md:p-6">

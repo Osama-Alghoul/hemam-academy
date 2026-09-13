@@ -1,4 +1,5 @@
 import {
+  Bug,
   BookOpen,
   CalendarDays,
   CalendarRange,
@@ -29,4 +30,5 @@ export const navLinks: {
   { key: "terms", label: "الفصول الدراسية", icon: CalendarRange },
   { key: "users", label: "المستخدمون والصلاحيات", icon: Users },
   { key: "settings", label: "الإعدادات", icon: Settings },
+  { key: "bug-reports", label: "الشكاوى وبلاغات الأخطاء", icon: Bug },
 ];

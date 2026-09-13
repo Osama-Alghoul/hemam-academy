@@ -65,6 +65,12 @@ export const routeGuards: Record<string, (user: PermissionUser) => boolean> = {
   // Settings is Roles & Permissions management only now — terms.view holders
   // without roles.view get /terms instead (see above).
   settings: (user) => has(user, "roles.view"),
+  // The admin-facing list of everyone's submitted bug reports/complaints —
+  // GET /bug-reports needs bug_reports.view (only super_admin/general_manager
+  // hold it). Submitting a report (POST /bug-reports) needs no permission at
+  // all — every authenticated user can do that regardless of this guard,
+  // via a dialog reachable from the nav, not this route.
+  "bug-reports": (user) => has(user, "bug_reports.view"),
 };
 
 // Dynamic routes that don't fit the first-segment lookup above.
