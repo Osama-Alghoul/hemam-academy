@@ -95,6 +95,12 @@ export function AttendanceTab() {
   // attendance.record but not terms.view (confirmed live: group_guide,
   // sports_officer, quran_teacher) instead of exposing a broken dialog.
   const canRecordAttendance = canFilterByTerm;
+  // /students/[id] is guarded on students.view + users.view together (see
+  // lib/route-permissions.ts) — same permission pair used for the
+  // /teachers/[id] "linkToProfile" pattern.
+  const canOpenStudentProfile =
+    (user?.permissions ?? []).includes("students.view") &&
+    (user?.permissions ?? []).includes("users.view");
 
   const [records, setRecords] = useState<AttendanceResource[]>([]);
   const [meta, setMeta] = useState<PaginationMeta | null>(null);
@@ -297,7 +303,20 @@ export function AttendanceTab() {
                   onClick={() => router.push(`/attendance/${record.id}`)}
                 >
                   <TableCell className="font-semibold text-foreground">
-                    {record.student?.full_name ?? `#${record.student_id}`}
+                    {canOpenStudentProfile ? (
+                      <button
+                        type="button"
+                        className="hover:text-primary hover:underline"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          router.push(`/students/${record.student_id}`);
+                        }}
+                      >
+                        {record.student?.full_name ?? `#${record.student_id}`}
+                      </button>
+                    ) : (
+                      (record.student?.full_name ?? `#${record.student_id}`)
+                    )}
                   </TableCell>
                   <TableCell>
                     {typeLabels[record.type] ?? record.type}

@@ -72,14 +72,20 @@ export interface UsersManagementProps {
   initialRoleFilter?: string;
   /** Hides create/edit/delete/status actions (used by /teachers for users.view-only roles). */
   readOnly?: boolean;
-  /** Makes rows navigate to /teachers/[id] (used by /teachers only — /users has no profile page). */
-  linkToProfile?: boolean;
+  /**
+   * Makes rows navigate to `${profileBasePath}/[id]` — "/teachers" for the
+   * read-only /teachers view (its own profile page, with circle/group), or
+   * "/users" for /users itself (a generic profile: fields + roles +
+   * resolved permissions, GET /users/{id}). Coexists fine with the actions
+   * dropdown when not readOnly — that cell stops click propagation.
+   */
+  profileBasePath?: "/teachers" | "/users";
 }
 
 export function UsersManagement({
   initialRoleFilter,
   readOnly,
-  linkToProfile,
+  profileBasePath,
 }: UsersManagementProps = {}) {
   const router = useRouter();
   const [users, setUsers] = useState<UserResource[]>([]);
@@ -306,11 +312,11 @@ export function UsersManagement({
                 <TableRow
                   key={user.id}
                   className={
-                    linkToProfile ? "cursor-pointer hover:bg-muted/50" : undefined
+                    profileBasePath ? "cursor-pointer hover:bg-muted/50" : undefined
                   }
                   onClick={
-                    linkToProfile
-                      ? () => router.push(`/teachers/${user.id}`)
+                    profileBasePath
+                      ? () => router.push(`${profileBasePath}/${user.id}`)
                       : undefined
                   }
                 >
@@ -345,7 +351,10 @@ export function UsersManagement({
                       : "—"}
                   </TableCell>
                   {readOnly ? null : (
-                    <TableCell className="text-left">
+                    <TableCell
+                      className="text-left"
+                      onClick={(e) => e.stopPropagation()}
+                    >
                       <DropdownMenu>
                         <DropdownMenuTrigger
                           render={<Button variant="ghost" size="icon-sm" />}

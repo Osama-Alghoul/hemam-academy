@@ -9,6 +9,7 @@ import {
   Plus,
   Trash2,
 } from "lucide-react";
+import { useUser } from "@/components/user-context";
 import {
   deleteQuranPath,
   listQuranPaths,
@@ -47,6 +48,16 @@ import { QuranPathFormDialog } from "./quran-path-form-dialog";
 type DialogState = { mode: "create" | "edit"; path?: QuranPathResource } | null;
 
 export function QuranPathsTab() {
+  const { user } = useUser();
+  // "إضافة مسار" and the row actions menu used to render unconditionally —
+  // any quran_paths.view holder without .create/.edit/.delete could see and
+  // open them, then get a 403 on submit. Gate each on its own BE permission.
+  const permissions = user?.permissions ?? [];
+  const canCreatePath = permissions.includes("quran_paths.create");
+  const canEditPath = permissions.includes("quran_paths.edit");
+  const canDeletePath = permissions.includes("quran_paths.delete");
+  const hasRowActions = canEditPath || canDeletePath;
+
   const [paths, setPaths] = useState<QuranPathResource[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -97,10 +108,12 @@ export function QuranPathsTab() {
   return (
     <div className="space-y-5">
       <div className="flex justify-end">
-        <Button onClick={() => setDialogState({ mode: "create" })}>
-          <Plus className="size-4" />
-          إضافة مسار
-        </Button>
+        {canCreatePath ? (
+          <Button onClick={() => setDialogState({ mode: "create" })}>
+            <Plus className="size-4" />
+            إضافة مسار
+          </Button>
+        ) : null}
       </div>
 
       <div className="overflow-hidden rounded-2xl border border-border bg-card shadow-sm">
@@ -110,14 +123,16 @@ export function QuranPathsTab() {
               <TableHead>الاسم</TableHead>
               <TableHead>الرمز</TableHead>
               <TableHead>الصفحات المستهدفة أسبوعيًا</TableHead>
-              <TableHead className="text-right">الإجراءات</TableHead>
+              {hasRowActions ? (
+                <TableHead className="text-right">الإجراءات</TableHead>
+              ) : null}
             </TableRow>
           </TableHeader>
           <TableBody>
             {loading ? (
               Array.from({ length: 3 }).map((_, i) => (
                 <TableRow key={i}>
-                  {Array.from({ length: 4 }).map((__, j) => (
+                  {Array.from({ length: hasRowActions ? 4 : 3 }).map((__, j) => (
                     <TableCell key={j}>
                       <Skeleton className="h-4 w-full max-w-28" />
                     </TableCell>
@@ -126,7 +141,10 @@ export function QuranPathsTab() {
               ))
             ) : error ? (
               <TableRow>
-                <TableCell colSpan={4} className="py-10 text-center">
+                <TableCell
+                  colSpan={hasRowActions ? 4 : 3}
+                  className="py-10 text-center"
+                >
                   <div className="flex flex-col items-center gap-3 text-sm text-muted-foreground">
                     <AlertCircle className="size-6 text-destructive" />
                     {error}
@@ -138,7 +156,10 @@ export function QuranPathsTab() {
               </TableRow>
             ) : paths.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={4} className="py-10 text-center">
+                <TableCell
+                  colSpan={hasRowActions ? 4 : 3}
+                  className="py-10 text-center"
+                >
                   <div className="flex flex-col items-center gap-2 text-sm text-muted-foreground">
                     <Layers className="size-6" />
                     لا يوجد مسارات مسجّلة.
@@ -153,31 +174,41 @@ export function QuranPathsTab() {
                   </TableCell>
                   <TableCell>{path.key}</TableCell>
                   <TableCell>{path.weekly_target_pages ?? "—"}</TableCell>
-                  <TableCell className="text-left">
-                    <DropdownMenu>
-                      <DropdownMenuTrigger
-                        render={<Button variant="ghost" size="icon-sm" />}
-                      >
-                        <MoreVertical className="size-4" />
-                      </DropdownMenuTrigger>
-                      <DropdownMenuContent align="end">
-                        <DropdownMenuItem
-                          onClick={() => setDialogState({ mode: "edit", path })}
+                  {hasRowActions ? (
+                    <TableCell className="text-left">
+                      <DropdownMenu>
+                        <DropdownMenuTrigger
+                          render={<Button variant="ghost" size="icon-sm" />}
                         >
-                          <Pencil className="size-4" />
-                          تعديل
-                        </DropdownMenuItem>
-                        <DropdownMenuSeparator />
-                        <DropdownMenuItem
-                          variant="destructive"
-                          onClick={() => setDeleteTarget(path)}
-                        >
-                          <Trash2 className="size-4" />
-                          حذف
-                        </DropdownMenuItem>
-                      </DropdownMenuContent>
-                    </DropdownMenu>
-                  </TableCell>
+                          <MoreVertical className="size-4" />
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end">
+                          {canEditPath ? (
+                            <DropdownMenuItem
+                              onClick={() =>
+                                setDialogState({ mode: "edit", path })
+                              }
+                            >
+                              <Pencil className="size-4" />
+                              تعديل
+                            </DropdownMenuItem>
+                          ) : null}
+                          {canDeletePath ? (
+                            <>
+                              {canEditPath ? <DropdownMenuSeparator /> : null}
+                              <DropdownMenuItem
+                                variant="destructive"
+                                onClick={() => setDeleteTarget(path)}
+                              >
+                                <Trash2 className="size-4" />
+                                حذف
+                              </DropdownMenuItem>
+                            </>
+                          ) : null}
+                        </DropdownMenuContent>
+                      </DropdownMenu>
+                    </TableCell>
+                  ) : null}
                 </TableRow>
               ))
             )}

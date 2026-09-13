@@ -20,7 +20,7 @@ export default async function UsersPage() {
           أضف المستخدمين وحدّد أدوارهم وحالاتهم.
         </p>
       </section>
-      <UsersManagement />
+      <UsersManagement profileBasePath="/users" />
     </main>
   );
 }

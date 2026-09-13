@@ -188,6 +188,7 @@ export function TeacherDashboard() {
           <Button
             variant="outline"
             size="sm"
+            nativeButton={false}
             render={<Link href="/students" />}
           >
             عرض جميع الطلاب

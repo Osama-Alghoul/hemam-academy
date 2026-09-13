@@ -294,6 +294,7 @@ export function UserFormDialog({
                   render={({ field }) => (
                     <Switch
                       id="user-active"
+                      dir="ltr"
                       checked={field.value}
                       onCheckedChange={field.onChange}
                     />

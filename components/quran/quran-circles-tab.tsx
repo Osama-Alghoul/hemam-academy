@@ -79,7 +79,16 @@ export function QuranCirclesTab() {
   // GET /terms needs terms.view, which quran_teacher (this tab's main
   // audience) doesn't hold — skip the fetch and hide the filter instead of
   // 403ing on page load.
-  const canFilterByTerm = (user?.permissions ?? []).includes("terms.view");
+  const permissions = user?.permissions ?? [];
+  const canFilterByTerm = permissions.includes("terms.view");
+  // "إضافة حلقة" and the row actions menu used to render unconditionally —
+  // quran_teacher (quran_circles.view only) could see and open all of them,
+  // then get a 403 on submit. Gate each on its own BE permission instead.
+  const canCreateCircle = permissions.includes("quran_circles.create");
+  const canEditCircle = permissions.includes("quran_circles.edit");
+  const canDeleteCircle = permissions.includes("quran_circles.delete");
+  const canAssignStudents = permissions.includes("quran_circles.assign_students");
+  const hasRowActions = canEditCircle || canAssignStudents || canDeleteCircle;
 
   const [circles, setCircles] = useState<QuranCircleResource[]>([]);
   const [meta, setMeta] = useState<PaginationMeta | null>(null);
@@ -198,10 +207,12 @@ export function QuranCirclesTab() {
             </SelectContent>
           </Select>
         </div>
-        <Button onClick={() => setDialogState({ mode: "create" })}>
-          <Plus className="size-4" />
-          إضافة حلقة
-        </Button>
+        {canCreateCircle ? (
+          <Button onClick={() => setDialogState({ mode: "create" })}>
+            <Plus className="size-4" />
+            إضافة حلقة
+          </Button>
+        ) : null}
       </div>
 
       <div className="overflow-hidden rounded-2xl border border-border bg-card shadow-sm">
@@ -213,14 +224,16 @@ export function QuranCirclesTab() {
               <TableHead>عدد الطلاب</TableHead>
               <TableHead>السعة</TableHead>
               <TableHead>الحالة</TableHead>
-              <TableHead className="text-right">الإجراءات</TableHead>
+              {hasRowActions ? (
+                <TableHead className="text-right">الإجراءات</TableHead>
+              ) : null}
             </TableRow>
           </TableHeader>
           <TableBody>
             {loading ? (
               Array.from({ length: 4 }).map((_, i) => (
                 <TableRow key={i}>
-                  {Array.from({ length: 6 }).map((__, j) => (
+                  {Array.from({ length: hasRowActions ? 6 : 5 }).map((__, j) => (
                     <TableCell key={j}>
                       <Skeleton className="h-4 w-full max-w-28" />
                     </TableCell>
@@ -229,7 +242,10 @@ export function QuranCirclesTab() {
               ))
             ) : error ? (
               <TableRow>
-                <TableCell colSpan={6} className="py-10 text-center">
+                <TableCell
+                  colSpan={hasRowActions ? 6 : 5}
+                  className="py-10 text-center"
+                >
                   <div className="flex flex-col items-center gap-3 text-sm text-muted-foreground">
                     <AlertCircle className="size-6 text-destructive" />
                     {error}
@@ -241,7 +257,10 @@ export function QuranCirclesTab() {
               </TableRow>
             ) : circles.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={6} className="py-10 text-center">
+                <TableCell
+                  colSpan={hasRowActions ? 6 : 5}
+                  className="py-10 text-center"
+                >
                   <div className="flex flex-col items-center gap-2 text-sm text-muted-foreground">
                     <BookOpen className="size-6" />
                     لا يوجد حلقات مطابقة.
@@ -266,42 +285,54 @@ export function QuranCirclesTab() {
                       {circle.is_active ? "مفعّلة" : "معطّلة"}
                     </Badge>
                   </TableCell>
-                  <TableCell
-                    className="text-left"
-                    onClick={(e) => e.stopPropagation()}
-                  >
-                    <DropdownMenu>
-                      <DropdownMenuTrigger
-                        render={<Button variant="ghost" size="icon-sm" />}
-                      >
-                        <MoreVertical className="size-4" />
-                      </DropdownMenuTrigger>
-                      <DropdownMenuContent align="end">
-                        <DropdownMenuItem
-                          onClick={() =>
-                            setDialogState({ mode: "edit", circle })
-                          }
+                  {hasRowActions ? (
+                    <TableCell
+                      className="text-left"
+                      onClick={(e) => e.stopPropagation()}
+                    >
+                      <DropdownMenu>
+                        <DropdownMenuTrigger
+                          render={<Button variant="ghost" size="icon-sm" />}
                         >
-                          <Pencil className="size-4" />
-                          تعديل
-                        </DropdownMenuItem>
-                        <DropdownMenuItem
-                          onClick={() => setRosterTarget(circle)}
-                        >
-                          <Users className="size-4" />
-                          الطلاب
-                        </DropdownMenuItem>
-                        <DropdownMenuSeparator />
-                        <DropdownMenuItem
-                          variant="destructive"
-                          onClick={() => setDeleteTarget(circle)}
-                        >
-                          <Trash2 className="size-4" />
-                          حذف
-                        </DropdownMenuItem>
-                      </DropdownMenuContent>
-                    </DropdownMenu>
-                  </TableCell>
+                          <MoreVertical className="size-4" />
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end">
+                          {canEditCircle ? (
+                            <DropdownMenuItem
+                              onClick={() =>
+                                setDialogState({ mode: "edit", circle })
+                              }
+                            >
+                              <Pencil className="size-4" />
+                              تعديل
+                            </DropdownMenuItem>
+                          ) : null}
+                          {canAssignStudents ? (
+                            <DropdownMenuItem
+                              onClick={() => setRosterTarget(circle)}
+                            >
+                              <Users className="size-4" />
+                              الطلاب
+                            </DropdownMenuItem>
+                          ) : null}
+                          {canDeleteCircle ? (
+                            <>
+                              {canEditCircle || canAssignStudents ? (
+                                <DropdownMenuSeparator />
+                              ) : null}
+                              <DropdownMenuItem
+                                variant="destructive"
+                                onClick={() => setDeleteTarget(circle)}
+                              >
+                                <Trash2 className="size-4" />
+                                حذف
+                              </DropdownMenuItem>
+                            </>
+                          ) : null}
+                        </DropdownMenuContent>
+                      </DropdownMenu>
+                    </TableCell>
+                  ) : null}
                 </TableRow>
               ))
             )}

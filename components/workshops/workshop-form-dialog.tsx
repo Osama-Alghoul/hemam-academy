@@ -31,7 +31,12 @@ import {
   DialogTitle,
   DialogDescription,
 } from "@/components/ui/dialog";
-import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
+import {
+  Field,
+  FieldError,
+  FieldGroup,
+  FieldLabel,
+} from "@/components/ui/field";
 import { toast } from "@/components/ui/toast";
 
 const stageLabels: Record<string, string> = {
@@ -59,7 +64,13 @@ export interface WorkshopFormDialogProps {
   onSuccess: () => void;
 }
 
-export function WorkshopFormDialog({ mode, workshop, open, onOpenChange, onSuccess }: WorkshopFormDialogProps) {
+export function WorkshopFormDialog({
+  mode,
+  workshop,
+  open,
+  onOpenChange,
+  onSuccess,
+}: WorkshopFormDialogProps) {
   const [isPending, startTransition] = useTransition();
 
   const {
@@ -92,10 +103,17 @@ export function WorkshopFormDialog({ mode, workshop, open, onOpenChange, onSucce
       const result =
         mode === "create"
           ? await createWorkshop(payload satisfies StoreWorkshopRequest)
-          : await updateWorkshop(workshop!.id, payload satisfies UpdateWorkshopRequest);
+          : await updateWorkshop(
+              workshop!.id,
+              payload satisfies UpdateWorkshopRequest,
+            );
 
       if (!result.success) {
-        const knownFields: (keyof FormValues)[] = ["name", "topic", "target_stage"];
+        const knownFields: (keyof FormValues)[] = [
+          "name",
+          "topic",
+          "target_stage",
+        ];
         if (result.errors) {
           for (const [field, messages] of Object.entries(result.errors)) {
             if ((knownFields as string[]).includes(field)) {
@@ -125,9 +143,13 @@ export function WorkshopFormDialog({ mode, workshop, open, onOpenChange, onSucce
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>{mode === "create" ? "إضافة دورة/ورشة" : "تعديل الدورة/الورشة"}</DialogTitle>
+          <DialogTitle>
+            {mode === "create" ? "إضافة دورة/ورشة" : "تعديل الدورة/الورشة"}
+          </DialogTitle>
           <DialogDescription>
-            {mode === "create" ? "أدخل بيانات الدورة الجديدة." : "حدّث بيانات الدورة."}
+            {mode === "create"
+              ? "أدخل بيانات الدورة الجديدة."
+              : "حدّث بيانات الدورة."}
           </DialogDescription>
         </DialogHeader>
 
@@ -136,13 +158,23 @@ export function WorkshopFormDialog({ mode, workshop, open, onOpenChange, onSucce
             <div className="grid grid-cols-2 gap-3">
               <Field data-invalid={!!errors.name}>
                 <FieldLabel htmlFor="workshop-name">الاسم</FieldLabel>
-                <Input id="workshop-name" aria-invalid={!!errors.name} {...register("name")} />
+                <Input
+                  id="workshop-name"
+                  aria-invalid={!!errors.name}
+                  {...register("name")}
+                />
                 <FieldError errors={errors.name ? [errors.name] : undefined} />
               </Field>
               <Field data-invalid={!!errors.topic}>
                 <FieldLabel htmlFor="workshop-topic">الموضوع</FieldLabel>
-                <Input id="workshop-topic" aria-invalid={!!errors.topic} {...register("topic")} />
-                <FieldError errors={errors.topic ? [errors.topic] : undefined} />
+                <Input
+                  id="workshop-topic"
+                  aria-invalid={!!errors.topic}
+                  {...register("topic")}
+                />
+                <FieldError
+                  errors={errors.topic ? [errors.topic] : undefined}
+                />
               </Field>
             </div>
 
@@ -152,7 +184,11 @@ export function WorkshopFormDialog({ mode, workshop, open, onOpenChange, onSucce
                 control={control}
                 name="target_stage"
                 render={({ field }) => (
-                  <Select items={stageLabels} value={field.value} onValueChange={(v) => field.onChange(v)}>
+                  <Select
+                    items={stageLabels}
+                    value={field.value}
+                    onValueChange={(v) => field.onChange(v)}
+                  >
                     <SelectTrigger className="w-full">
                       <SelectValue />
                     </SelectTrigger>
@@ -170,23 +206,39 @@ export function WorkshopFormDialog({ mode, workshop, open, onOpenChange, onSucce
 
             <Field>
               <FieldLabel htmlFor="workshop-description">الوصف</FieldLabel>
-              <Textarea id="workshop-description" rows={3} {...register("description")} />
+              <Textarea
+                id="workshop-description"
+                rows={3}
+                {...register("description")}
+              />
             </Field>
 
-            <Field orientation="horizontal" className="items-center justify-between">
+            <Field
+              orientation="horizontal"
+              className="items-center justify-between"
+            >
               <FieldLabel htmlFor="workshop-is-active">مفعّلة</FieldLabel>
               <Controller
                 control={control}
                 name="is_active"
                 render={({ field }) => (
-                  <Switch id="workshop-is-active" checked={field.value} onCheckedChange={field.onChange} />
+                  <Switch
+                    dir="ltr"
+                    id="workshop-is-active"
+                    checked={field.value}
+                    onCheckedChange={field.onChange}
+                  />
                 )}
               />
             </Field>
           </FieldGroup>
 
           <DialogFooter className="mt-2">
-            <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => onOpenChange(false)}
+            >
               إلغاء
             </Button>
             <Button type="submit" disabled={isPending}>

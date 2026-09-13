@@ -331,6 +331,7 @@ export function QuranCircleFormDialog({
                 name="is_active"
                 render={({ field }) => (
                   <Switch
+                    dir="ltr"
                     id="circle-is-active"
                     checked={field.value}
                     onCheckedChange={field.onChange}

@@ -30,7 +30,12 @@ import {
   DialogTitle,
   DialogDescription,
 } from "@/components/ui/dialog";
-import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
+import {
+  Field,
+  FieldError,
+  FieldGroup,
+  FieldLabel,
+} from "@/components/ui/field";
 import { toast } from "@/components/ui/toast";
 
 const statusLabels: Record<string, string> = {
@@ -66,7 +71,13 @@ export interface TermFormDialogProps {
   onSuccess: () => void;
 }
 
-export function TermFormDialog({ mode, term, open, onOpenChange, onSuccess }: TermFormDialogProps) {
+export function TermFormDialog({
+  mode,
+  term,
+  open,
+  onOpenChange,
+  onSuccess,
+}: TermFormDialogProps) {
   const [isPending, startTransition] = useTransition();
 
   const {
@@ -95,7 +106,9 @@ export function TermFormDialog({ mode, term, open, onOpenChange, onSuccess }: Te
         code: values.code,
         start_date: values.start_date || null,
         end_date: values.end_date || null,
-        total_sessions: values.total_sessions ? Number(values.total_sessions) : undefined,
+        total_sessions: values.total_sessions
+          ? Number(values.total_sessions)
+          : undefined,
         status: values.status,
         is_current: values.is_current,
       };
@@ -122,7 +135,10 @@ export function TermFormDialog({ mode, term, open, onOpenChange, onSuccess }: Te
           }
         }
         toast.add({
-          title: mode === "create" ? "تعذر إضافة الفصل الدراسي" : "تعذر تحديث الفصل الدراسي",
+          title:
+            mode === "create"
+              ? "تعذر إضافة الفصل الدراسي"
+              : "تعذر تحديث الفصل الدراسي",
           description: result.message,
           type: "error",
         });
@@ -130,7 +146,10 @@ export function TermFormDialog({ mode, term, open, onOpenChange, onSuccess }: Te
       }
 
       toast.add({
-        title: mode === "create" ? "تمت إضافة الفصل الدراسي" : "تم تحديث الفصل الدراسي",
+        title:
+          mode === "create"
+            ? "تمت إضافة الفصل الدراسي"
+            : "تم تحديث الفصل الدراسي",
         description: result.message,
         type: "success",
       });
@@ -143,9 +162,13 @@ export function TermFormDialog({ mode, term, open, onOpenChange, onSuccess }: Te
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>{mode === "create" ? "إضافة فصل دراسي" : "تعديل الفصل الدراسي"}</DialogTitle>
+          <DialogTitle>
+            {mode === "create" ? "إضافة فصل دراسي" : "تعديل الفصل الدراسي"}
+          </DialogTitle>
           <DialogDescription>
-            {mode === "create" ? "أدخل بيانات الفصل الدراسي الجديد." : "حدّث بيانات الفصل الدراسي."}
+            {mode === "create"
+              ? "أدخل بيانات الفصل الدراسي الجديد."
+              : "حدّث بيانات الفصل الدراسي."}
           </DialogDescription>
         </DialogHeader>
 
@@ -154,12 +177,20 @@ export function TermFormDialog({ mode, term, open, onOpenChange, onSuccess }: Te
             <div className="grid grid-cols-2 gap-3">
               <Field data-invalid={!!errors.name}>
                 <FieldLabel htmlFor="term-name">الاسم</FieldLabel>
-                <Input id="term-name" aria-invalid={!!errors.name} {...register("name")} />
+                <Input
+                  id="term-name"
+                  aria-invalid={!!errors.name}
+                  {...register("name")}
+                />
                 <FieldError errors={errors.name ? [errors.name] : undefined} />
               </Field>
               <Field data-invalid={!!errors.code}>
                 <FieldLabel htmlFor="term-code">الرمز</FieldLabel>
-                <Input id="term-code" aria-invalid={!!errors.code} {...register("code")} />
+                <Input
+                  id="term-code"
+                  aria-invalid={!!errors.code}
+                  {...register("code")}
+                />
                 <FieldError errors={errors.code ? [errors.code] : undefined} />
               </Field>
             </div>
@@ -173,7 +204,9 @@ export function TermFormDialog({ mode, term, open, onOpenChange, onSuccess }: Te
                   aria-invalid={!!errors.start_date}
                   {...register("start_date")}
                 />
-                <FieldError errors={errors.start_date ? [errors.start_date] : undefined} />
+                <FieldError
+                  errors={errors.start_date ? [errors.start_date] : undefined}
+                />
               </Field>
               <Field data-invalid={!!errors.end_date}>
                 <FieldLabel htmlFor="term-end-date">تاريخ النهاية</FieldLabel>
@@ -183,13 +216,17 @@ export function TermFormDialog({ mode, term, open, onOpenChange, onSuccess }: Te
                   aria-invalid={!!errors.end_date}
                   {...register("end_date")}
                 />
-                <FieldError errors={errors.end_date ? [errors.end_date] : undefined} />
+                <FieldError
+                  errors={errors.end_date ? [errors.end_date] : undefined}
+                />
               </Field>
             </div>
 
             <div className="grid grid-cols-2 gap-3">
               <Field data-invalid={!!errors.total_sessions}>
-                <FieldLabel htmlFor="term-total-sessions">عدد الجلسات</FieldLabel>
+                <FieldLabel htmlFor="term-total-sessions">
+                  عدد الجلسات
+                </FieldLabel>
                 <Input
                   id="term-total-sessions"
                   type="number"
@@ -197,7 +234,11 @@ export function TermFormDialog({ mode, term, open, onOpenChange, onSuccess }: Te
                   aria-invalid={!!errors.total_sessions}
                   {...register("total_sessions")}
                 />
-                <FieldError errors={errors.total_sessions ? [errors.total_sessions] : undefined} />
+                <FieldError
+                  errors={
+                    errors.total_sessions ? [errors.total_sessions] : undefined
+                  }
+                />
               </Field>
               <Field data-invalid={!!errors.status}>
                 <FieldLabel>الحالة</FieldLabel>
@@ -205,7 +246,11 @@ export function TermFormDialog({ mode, term, open, onOpenChange, onSuccess }: Te
                   control={control}
                   name="status"
                   render={({ field }) => (
-                    <Select items={statusLabels} value={field.value} onValueChange={field.onChange}>
+                    <Select
+                      items={statusLabels}
+                      value={field.value}
+                      onValueChange={field.onChange}
+                    >
                       <SelectTrigger className="w-full">
                         <SelectValue />
                       </SelectTrigger>
@@ -222,13 +267,19 @@ export function TermFormDialog({ mode, term, open, onOpenChange, onSuccess }: Te
               </Field>
             </div>
 
-            <Field orientation="horizontal" className="items-center justify-between">
-              <FieldLabel htmlFor="term-is-current">تعيينه كفصل دراسي حالي</FieldLabel>
+            <Field
+              orientation="horizontal"
+              className="items-center justify-between"
+            >
+              <FieldLabel htmlFor="term-is-current">
+                تعيينه كفصل دراسي حالي
+              </FieldLabel>
               <Controller
                 control={control}
                 name="is_current"
                 render={({ field }) => (
                   <Switch
+                    dir="ltr"
                     id="term-is-current"
                     checked={field.value}
                     onCheckedChange={field.onChange}
@@ -239,7 +290,11 @@ export function TermFormDialog({ mode, term, open, onOpenChange, onSuccess }: Te
           </FieldGroup>
 
           <DialogFooter className="mt-2">
-            <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => onOpenChange(false)}
+            >
               إلغاء
             </Button>
             <Button type="submit" disabled={isPending}>

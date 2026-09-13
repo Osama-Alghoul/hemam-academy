@@ -1,11 +1,13 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import { AlertCircle, ArrowRight, Loader2 } from "lucide-react";
 import {
   getAttendanceMatrix,
   type AttendanceMatrix,
 } from "@/lib/api/resources/attendance";
+import { useUser } from "@/components/user-context";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 
@@ -45,6 +47,14 @@ export function AttendanceMatrixView({
   academicTermId?: number;
   onBack: () => void;
 }) {
+  const router = useRouter();
+  const { user } = useUser();
+  // /students/[id] is guarded on students.view + users.view together (see
+  // lib/route-permissions.ts).
+  const canOpenStudentProfile =
+    (user?.permissions ?? []).includes("students.view") &&
+    (user?.permissions ?? []).includes("users.view");
+
   const [matrix, setMatrix] = useState<AttendanceMatrix | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -120,7 +130,19 @@ export function AttendanceMatrixView({
                 {matrix.students.map((student) => (
                   <tr key={student.student_id} className="border-b border-border last:border-0">
                     <td className="sticky right-0 z-10 bg-card px-3 py-2 font-medium text-foreground">
-                      {student.student_name}
+                      {canOpenStudentProfile ? (
+                        <button
+                          type="button"
+                          className="hover:text-primary hover:underline"
+                          onClick={() =>
+                            router.push(`/students/${student.student_id}`)
+                          }
+                        >
+                          {student.student_name}
+                        </button>
+                      ) : (
+                        student.student_name
+                      )}
                     </td>
                     {student.days.map((day) => (
                       <td key={day.date} className="p-0.5 text-center">

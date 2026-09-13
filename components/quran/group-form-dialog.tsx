@@ -327,6 +327,7 @@ export function GroupFormDialog({
                 name="is_active"
                 render={({ field }) => (
                   <Switch
+                    dir="ltr"
                     id="group-is-active"
                     checked={field.value}
                     onCheckedChange={field.onChange}

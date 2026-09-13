@@ -45,14 +45,12 @@ export const routeGuards: Record<string, (user: PermissionUser) => boolean> = {
   quran: (user) =>
     hasAny(user, ["quran_circles.view", "quran_paths.view", "groups.view"]),
   workshops: (user) =>
-    hasAny(user, [
-      "workshops.view",
-      "workshop_preparations.view",
-      "sports.create",
-    ]),
-  // Standalone top-level section (in addition to the sports tab still living
-  // inside /workshops) — GET /sports-activities and GET
-  // /sports-activities/{id} both need sports.view, per routes/api.php.
+    hasAny(user, ["workshops.view", "workshop_preparations.view"]),
+  // Standalone top-level section — the sports tab that used to also live
+  // inside /workshops was removed (duplicated this page once its rows
+  // started navigating here anyway); this is now the only place to manage
+  // sports activities. GET /sports-activities and GET /sports-activities/{id}
+  // both need sports.view, per routes/api.php.
   "sports-activities": (user) => has(user, "sports.view"),
   // reports.view is intentionally near-universal — granted to every
   // supervisory/management role (see RolePermissionSeeder) since the
@@ -93,6 +91,22 @@ const dynamicGuards: Array<{
     // quran_circles.view needed to land on the tabs page), but GET
     // /quran-circles/{id} itself needs quran_circles.view specifically.
     guard: (user) => has(user, "quran_circles.view"),
+  },
+  {
+    test: (pathname) => /^\/workshops\/\d+$/.test(pathname),
+    // The /workshops list route also accepts workshop_preparations.view/
+    // sports.create (no workshops.view needed to land on the tabs page),
+    // but GET /workshops/{id} itself needs workshops.view specifically.
+    guard: (user) => has(user, "workshops.view"),
+  },
+  {
+    test: (pathname) => /^\/users\/\d+$/.test(pathname),
+    // /users itself is gated on users.create (see canManageUsers above —
+    // the real "can manage users" signal), but GET /users/{id} only needs
+    // users.view per routes/api.php. In practice every users.create holder
+    // also holds users.view, but check the BE's actual requirement here
+    // rather than piggyback on the coarser list-page guard.
+    guard: (user) => has(user, "users.view"),
   },
 ];
 

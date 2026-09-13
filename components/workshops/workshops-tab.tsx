@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import {
   AlertCircle,
   CalendarDays,
@@ -72,6 +73,7 @@ type DialogState = {
 } | null;
 
 export function WorkshopsTab() {
+  const router = useRouter();
   const [workshops, setWorkshops] = useState<WorkshopResource[]>([]);
   const [meta, setMeta] = useState<PaginationMeta | null>(null);
   const [loading, setLoading] = useState(true);
@@ -231,7 +233,11 @@ export function WorkshopsTab() {
               </TableRow>
             ) : (
               workshops.map((workshop) => (
-                <TableRow key={workshop.id}>
+                <TableRow
+                  key={workshop.id}
+                  className="cursor-pointer hover:bg-muted/50"
+                  onClick={() => router.push(`/workshops/${workshop.id}`)}
+                >
                   <TableCell className="whitespace-normal font-semibold text-foreground">
                     {workshop.name}
                   </TableCell>
@@ -245,7 +251,10 @@ export function WorkshopsTab() {
                       {workshop.is_active ? "مفعّلة" : "معطّلة"}
                     </Badge>
                   </TableCell>
-                  <TableCell className="text-left">
+                  <TableCell
+                    className="text-left"
+                    onClick={(e) => e.stopPropagation()}
+                  >
                     <DropdownMenu>
                       <DropdownMenuTrigger
                         render={<Button variant="ghost" size="icon-sm" />}

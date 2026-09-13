@@ -80,7 +80,16 @@ export function GroupsTab() {
   // GET /terms needs terms.view, which group_guide (this tab's main
   // audience) doesn't hold — skip the fetch and hide the filter instead of
   // 403ing on page load.
-  const canFilterByTerm = (user?.permissions ?? []).includes("terms.view");
+  const permissions = user?.permissions ?? [];
+  const canFilterByTerm = permissions.includes("terms.view");
+  // "إضافة مجموعة" and the row actions menu used to render unconditionally
+  // — group_guide (groups.view only) could see and open all of them, then
+  // get a 403 on submit. Gate each on its own BE permission instead.
+  const canCreateGroup = permissions.includes("groups.create");
+  const canEditGroup = permissions.includes("groups.edit");
+  const canDeleteGroup = permissions.includes("groups.delete");
+  const canAssignStudents = permissions.includes("groups.assign_students");
+  const hasRowActions = canEditGroup || canAssignStudents || canDeleteGroup;
 
   const [groups, setGroups] = useState<GroupResource[]>([]);
   const [meta, setMeta] = useState<PaginationMeta | null>(null);
@@ -199,10 +208,12 @@ export function GroupsTab() {
             </SelectContent>
           </Select>
         </div>
-        <Button onClick={() => setDialogState({ mode: "create" })}>
-          <Plus className="size-4" />
-          إضافة مجموعة
-        </Button>
+        {canCreateGroup ? (
+          <Button onClick={() => setDialogState({ mode: "create" })}>
+            <Plus className="size-4" />
+            إضافة مجموعة
+          </Button>
+        ) : null}
       </div>
 
       <div className="overflow-hidden rounded-2xl border border-border bg-card shadow-sm">
@@ -214,14 +225,16 @@ export function GroupsTab() {
               <TableHead>النوع</TableHead>
               <TableHead>عدد الطلاب</TableHead>
               <TableHead>الحالة</TableHead>
-              <TableHead className="text-right">الإجراءات</TableHead>
+              {hasRowActions ? (
+                <TableHead className="text-right">الإجراءات</TableHead>
+              ) : null}
             </TableRow>
           </TableHeader>
           <TableBody>
             {loading ? (
               Array.from({ length: 4 }).map((_, i) => (
                 <TableRow key={i}>
-                  {Array.from({ length: 6 }).map((__, j) => (
+                  {Array.from({ length: hasRowActions ? 6 : 5 }).map((__, j) => (
                     <TableCell key={j}>
                       <Skeleton className="h-4 w-full max-w-28" />
                     </TableCell>
@@ -230,7 +243,10 @@ export function GroupsTab() {
               ))
             ) : error ? (
               <TableRow>
-                <TableCell colSpan={6} className="py-10 text-center">
+                <TableCell
+                  colSpan={hasRowActions ? 6 : 5}
+                  className="py-10 text-center"
+                >
                   <div className="flex flex-col items-center gap-3 text-sm text-muted-foreground">
                     <AlertCircle className="size-6 text-destructive" />
                     {error}
@@ -242,7 +258,10 @@ export function GroupsTab() {
               </TableRow>
             ) : groups.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={6} className="py-10 text-center">
+                <TableCell
+                  colSpan={hasRowActions ? 6 : 5}
+                  className="py-10 text-center"
+                >
                   <div className="flex flex-col items-center gap-2 text-sm text-muted-foreground">
                     <UsersRound className="size-6" />
                     لا يوجد مجموعات مطابقة.
@@ -265,39 +284,51 @@ export function GroupsTab() {
                       {group.is_active ? "مفعّلة" : "معطّلة"}
                     </Badge>
                   </TableCell>
-                  <TableCell className="text-left">
-                    <DropdownMenu>
-                      <DropdownMenuTrigger
-                        render={<Button variant="ghost" size="icon-sm" />}
-                      >
-                        <MoreVertical className="size-4" />
-                      </DropdownMenuTrigger>
-                      <DropdownMenuContent align="end">
-                        <DropdownMenuItem
-                          onClick={() =>
-                            setDialogState({ mode: "edit", group })
-                          }
+                  {hasRowActions ? (
+                    <TableCell className="text-left">
+                      <DropdownMenu>
+                        <DropdownMenuTrigger
+                          render={<Button variant="ghost" size="icon-sm" />}
                         >
-                          <Pencil className="size-4" />
-                          تعديل
-                        </DropdownMenuItem>
-                        <DropdownMenuItem
-                          onClick={() => setRosterTarget(group)}
-                        >
-                          <Users className="size-4" />
-                          الطلاب
-                        </DropdownMenuItem>
-                        <DropdownMenuSeparator />
-                        <DropdownMenuItem
-                          variant="destructive"
-                          onClick={() => setDeleteTarget(group)}
-                        >
-                          <Trash2 className="size-4" />
-                          حذف
-                        </DropdownMenuItem>
-                      </DropdownMenuContent>
-                    </DropdownMenu>
-                  </TableCell>
+                          <MoreVertical className="size-4" />
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end">
+                          {canEditGroup ? (
+                            <DropdownMenuItem
+                              onClick={() =>
+                                setDialogState({ mode: "edit", group })
+                              }
+                            >
+                              <Pencil className="size-4" />
+                              تعديل
+                            </DropdownMenuItem>
+                          ) : null}
+                          {canAssignStudents ? (
+                            <DropdownMenuItem
+                              onClick={() => setRosterTarget(group)}
+                            >
+                              <Users className="size-4" />
+                              الطلاب
+                            </DropdownMenuItem>
+                          ) : null}
+                          {canDeleteGroup ? (
+                            <>
+                              {canEditGroup || canAssignStudents ? (
+                                <DropdownMenuSeparator />
+                              ) : null}
+                              <DropdownMenuItem
+                                variant="destructive"
+                                onClick={() => setDeleteTarget(group)}
+                              >
+                                <Trash2 className="size-4" />
+                                حذف
+                              </DropdownMenuItem>
+                            </>
+                          ) : null}
+                        </DropdownMenuContent>
+                      </DropdownMenu>
+                    </TableCell>
+                  ) : null}
                 </TableRow>
               ))
             )}

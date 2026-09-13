@@ -73,7 +73,12 @@ export function ParentDashboard() {
       <div className="rounded-2xl border border-border bg-card p-5 shadow-sm">
         <div className="mb-4 flex items-center justify-between">
           <h3 className="font-bold text-primary">أبناؤك</h3>
-          <Button variant="outline" size="sm" render={<Link href="/students" />}>
+          <Button
+            variant="outline"
+            size="sm"
+            nativeButton={false}
+            render={<Link href="/students" />}
+          >
             عرض التفاصيل
             <ArrowLeft className="size-4" />
           </Button>
