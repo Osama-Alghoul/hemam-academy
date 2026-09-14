@@ -1,0 +1,391 @@
+"use client";
+
+import { useEffect, useState, useTransition } from "react";
+import { Controller, useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { z } from "zod";
+import { Loader2 } from "lucide-react";
+import {
+  createQuranPreparation,
+  updateQuranPreparation,
+  type QuranPreparationResource,
+  type StoreQuranPreparationRequest,
+  type UpdateQuranPreparationRequest,
+} from "@/lib/api/resources/quran-preparations";
+import {
+  listQuranCircles,
+  type QuranCircleResource,
+} from "@/lib/api/resources/quran-circles";
+import {
+  listTerms,
+  type AcademicTermResource,
+} from "@/lib/api/resources/terms";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  Dialog,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+} from "@/components/ui/dialog";
+import {
+  Field,
+  FieldError,
+  FieldGroup,
+  FieldLabel,
+} from "@/components/ui/field";
+import { toast } from "@/components/ui/toast";
+
+const schema = z.object({
+  academic_term_id: z.string().trim().min(1, "الفصل الدراسي مطلوب."),
+  quran_circle_id: z.string().trim().min(1, "الحلقة القرآنية مطلوبة."),
+  session_number: z
+    .string()
+    .trim()
+    .min(1, "رقم الجلسة مطلوب.")
+    .refine(
+      (v) => /^\d+$/.test(v) && Number(v) >= 1,
+      "رقم الجلسة يجب أن يكون رقمًا صحيحًا 1 أو أكثر.",
+    ),
+  date: z.string().trim().min(1, "التاريخ مطلوب."),
+  topic: z.string().trim().min(1, "موضوع اللقاء مطلوب."),
+  taqeen_verses: z.string().trim().min(1, "آيات التلقين مطلوبة."),
+  tadabbur_notes: z.string().trim().min(1, "الوقفات التدبرية مطلوبة."),
+  majlis_quran: z.string().trim().min(1, "مجلس القرآن مطلوب."),
+  notes: z.string().trim().optional(),
+});
+
+type FormValues = z.infer<typeof schema>;
+
+export interface QuranPreparationFormDialogProps {
+  mode: "create" | "edit";
+  preparation?: QuranPreparationResource;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  onSuccess: () => void;
+}
+
+export function QuranPreparationFormDialog({
+  mode,
+  preparation,
+  open,
+  onOpenChange,
+  onSuccess,
+}: QuranPreparationFormDialogProps) {
+  const [isPending, startTransition] = useTransition();
+  const [terms, setTerms] = useState<AcademicTermResource[]>([]);
+  const [circles, setCircles] = useState<QuranCircleResource[]>([]);
+
+  useEffect(() => {
+    if (!open) {
+      return;
+    }
+    listTerms({ per_page: 50 }).then((r) => setTerms(r.items));
+    listQuranCircles({ per_page: 100 }).then((r) => setCircles(r.items));
+  }, [open]);
+
+  const {
+    register,
+    control,
+    handleSubmit,
+    setError,
+    formState: { errors },
+  } = useForm<FormValues>({
+    resolver: zodResolver(schema),
+    defaultValues: {
+      academic_term_id: preparation?.academic_term_id
+        ? String(preparation.academic_term_id)
+        : "",
+      quran_circle_id: preparation?.quran_circle_id
+        ? String(preparation.quran_circle_id)
+        : "",
+      session_number: preparation?.session_number
+        ? String(preparation.session_number)
+        : "",
+      date: preparation?.date ?? "",
+      topic: preparation?.topic ?? "",
+      taqeen_verses: preparation?.taqeen_verses ?? "",
+      tadabbur_notes: preparation?.tadabbur_notes ?? "",
+      majlis_quran: preparation?.majlis_quran ?? "",
+      notes: preparation?.notes ?? "",
+    },
+  });
+
+  function onSubmit(values: FormValues) {
+    startTransition(async () => {
+      const payload = {
+        academic_term_id: Number(values.academic_term_id),
+        quran_circle_id: Number(values.quran_circle_id),
+        session_number: Number(values.session_number),
+        date: values.date,
+        topic: values.topic,
+        taqeen_verses: values.taqeen_verses,
+        tadabbur_notes: values.tadabbur_notes,
+        majlis_quran: values.majlis_quran,
+        notes: values.notes || null,
+      };
+
+      const result =
+        mode === "create"
+          ? await createQuranPreparation(
+              payload satisfies StoreQuranPreparationRequest,
+            )
+          : await updateQuranPreparation(
+              preparation!.id,
+              payload satisfies UpdateQuranPreparationRequest,
+            );
+
+      if (!result.success) {
+        const knownFields: (keyof FormValues)[] = [
+          "academic_term_id",
+          "quran_circle_id",
+          "session_number",
+          "date",
+          "topic",
+        ];
+        if (result.errors) {
+          for (const [field, messages] of Object.entries(result.errors)) {
+            if ((knownFields as string[]).includes(field)) {
+              setError(field as keyof FormValues, { message: messages[0] });
+            }
+          }
+        }
+        toast.add({
+          title:
+            mode === "create" ? "تعذر إضافة التحضير" : "تعذر تحديث التحضير",
+          description: result.message,
+          type: "error",
+        });
+        return;
+      }
+
+      toast.add({
+        title: mode === "create" ? "تمت إضافة التحضير" : "تم تحديث التحضير",
+        description: result.message,
+        type: "success",
+      });
+      onOpenChange(false);
+      onSuccess();
+    });
+  }
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-lg">
+        <DialogHeader>
+          <DialogTitle>
+            {mode === "create" ? "إضافة تحضير قرآني" : "تعديل التحضير القرآني"}
+          </DialogTitle>
+          <DialogDescription>
+            {mode === "create"
+              ? "أدخل بيانات التحضير القرآني الجديد."
+              : "حدّث بيانات التحضير القرآني."}
+          </DialogDescription>
+        </DialogHeader>
+
+        <form onSubmit={handleSubmit(onSubmit)}>
+          <FieldGroup className="gap-4">
+            <div className="grid grid-cols-2 gap-3">
+              <Field data-invalid={!!errors.academic_term_id}>
+                <FieldLabel>الفصل الدراسي</FieldLabel>
+                <Controller
+                  control={control}
+                  name="academic_term_id"
+                  render={({ field }) => (
+                    <Select
+                      items={Object.fromEntries(
+                        terms.map((t) => [String(t.id), t.name]),
+                      )}
+                      value={field.value}
+                      onValueChange={(v) => field.onChange(v ?? "")}
+                    >
+                      <SelectTrigger className="w-full">
+                        <SelectValue placeholder="اختر الفصل" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {terms.map((t) => (
+                          <SelectItem key={t.id} value={String(t.id)}>
+                            {t.name}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  )}
+                />
+                <FieldError
+                  errors={
+                    errors.academic_term_id
+                      ? [errors.academic_term_id]
+                      : undefined
+                  }
+                />
+              </Field>
+              <Field data-invalid={!!errors.quran_circle_id}>
+                <FieldLabel>الحلقة القرآنية</FieldLabel>
+                <Controller
+                  control={control}
+                  name="quran_circle_id"
+                  render={({ field }) => (
+                    <Select
+                      items={Object.fromEntries(
+                        circles.map((c) => [String(c.id), c.name]),
+                      )}
+                      value={field.value}
+                      onValueChange={(v) => field.onChange(v ?? "")}
+                    >
+                      <SelectTrigger className="w-full">
+                        <SelectValue placeholder="اختر الحلقة" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {circles.map((c) => (
+                          <SelectItem key={c.id} value={String(c.id)}>
+                            {c.name}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  )}
+                />
+                <FieldError
+                  errors={
+                    errors.quran_circle_id
+                      ? [errors.quran_circle_id]
+                      : undefined
+                  }
+                />
+              </Field>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3">
+              <Field data-invalid={!!errors.session_number}>
+                <FieldLabel htmlFor="qprep-session-number">
+                  رقم الجلسة
+                </FieldLabel>
+                <Input
+                  id="qprep-session-number"
+                  type="number"
+                  min={1}
+                  aria-invalid={!!errors.session_number}
+                  {...register("session_number")}
+                />
+                <FieldError
+                  errors={
+                    errors.session_number ? [errors.session_number] : undefined
+                  }
+                />
+              </Field>
+              <Field data-invalid={!!errors.date}>
+                <FieldLabel htmlFor="qprep-date">التاريخ</FieldLabel>
+                <Input
+                  id="qprep-date"
+                  type="date"
+                  aria-invalid={!!errors.date}
+                  {...register("date")}
+                />
+                <FieldError errors={errors.date ? [errors.date] : undefined} />
+              </Field>
+            </div>
+
+            <Field data-invalid={!!errors.topic}>
+              <FieldLabel htmlFor="qprep-topic">موضوع اللقاء</FieldLabel>
+              <Input
+                id="qprep-topic"
+                aria-invalid={!!errors.topic}
+                {...register("topic")}
+              />
+              <FieldError errors={errors.topic ? [errors.topic] : undefined} />
+            </Field>
+
+            <Field data-invalid={!!errors.taqeen_verses}>
+              <FieldLabel htmlFor="qprep-taqeen-verses">
+                آيات التلقين
+              </FieldLabel>
+              <Textarea
+                id="qprep-taqeen-verses"
+                rows={2}
+                aria-invalid={!!errors.taqeen_verses}
+                {...register("taqeen_verses")}
+              />
+              <FieldError
+                errors={
+                  errors.taqeen_verses ? [errors.taqeen_verses] : undefined
+                }
+              />
+            </Field>
+
+            <Field data-invalid={!!errors.tadabbur_notes}>
+              <FieldLabel htmlFor="qprep-tadabbur-notes">
+                الوقفات التدبرية
+              </FieldLabel>
+              <Textarea
+                id="qprep-tadabbur-notes"
+                rows={2}
+                aria-invalid={!!errors.tadabbur_notes}
+                {...register("tadabbur_notes")}
+              />
+              <FieldError
+                errors={
+                  errors.tadabbur_notes ? [errors.tadabbur_notes] : undefined
+                }
+              />
+            </Field>
+
+            <Field data-invalid={!!errors.majlis_quran}>
+              <FieldLabel htmlFor="qprep-majlis-quran">
+                مجلس القرآن
+              </FieldLabel>
+              <Textarea
+                id="qprep-majlis-quran"
+                rows={2}
+                aria-invalid={!!errors.majlis_quran}
+                {...register("majlis_quran")}
+              />
+              <FieldError
+                errors={
+                  errors.majlis_quran ? [errors.majlis_quran] : undefined
+                }
+              />
+            </Field>
+
+            <Field>
+              <FieldLabel htmlFor="qprep-notes">ملاحظات</FieldLabel>
+              <Textarea id="qprep-notes" rows={2} {...register("notes")} />
+            </Field>
+          </FieldGroup>
+
+          <DialogFooter className="mt-2">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => onOpenChange(false)}
+            >
+              إلغاء
+            </Button>
+            <Button type="submit" disabled={isPending}>
+              {isPending ? (
+                <>
+                  <Loader2 className="size-4 animate-spin" />
+                  جاري الحفظ...
+                </>
+              ) : mode === "create" ? (
+                "إضافة"
+              ) : (
+                "حفظ التغييرات"
+              )}
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}

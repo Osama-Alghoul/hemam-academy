@@ -3,6 +3,8 @@ import { ParentDashboard } from "@/components/dashboard/parent-dashboard";
 import { TeacherDashboard } from "@/components/dashboard/teacher-dashboard";
 import { GroupGuideDashboard } from "@/components/dashboard/group-guide-dashboard";
 import { SportsOfficerDashboard } from "@/components/dashboard/sports-officer-dashboard";
+import { EducationalSupervisorDashboard } from "@/components/dashboard/educational-supervisor-dashboard";
+import { QuranSupervisorDashboard } from "@/components/dashboard/quran-supervisor-dashboard";
 import { GenericDashboard } from "@/components/dashboard/generic-dashboard";
 import { getCurrentUser } from "@/app/actions/auth";
 import { getAdminDashboard } from "@/lib/api/resources/dashboard";
@@ -63,6 +65,8 @@ export default async function Page() {
   const isQuranTeacher = roles.includes("quran_teacher");
   const isGroupGuide = roles.includes("group_guide");
   const isSportsOfficer = roles.includes("sports_officer");
+  const isEducationalSupervisor = roles.includes("educational_supervisor");
+  const isQuranSupervisor = roles.includes("quran_supervisor");
 
   const subtitle = isParent
     ? "تابع بيانات ونتائج أبنائك."
@@ -72,7 +76,11 @@ export default async function Page() {
         ? "تابع مجموعتك وسجّل حضورها وحالتها السلوكية."
         : isSportsOfficer
           ? "تابع أنشطتك الرياضية اليوم وسجّل حضورها وتقييماتها."
-          : "مرحبًا بك في أكاديمية الصفوة.";
+          : isEducationalSupervisor
+            ? "تابع سير اليوم التربوي واعتمد التحضير وقيّم الكادر."
+            : isQuranSupervisor
+              ? "تابع سير المسارين القرآنية واعتمد التحضير وقيّم المربين."
+              : "مرحبًا بك في أكاديمية الصفوة.";
 
   return (
     <main className="mx-auto max-w-375 space-y-7 p-5 md:p-9">
@@ -91,6 +99,10 @@ export default async function Page() {
         <GroupGuideDashboard />
       ) : isSportsOfficer ? (
         <SportsOfficerDashboard />
+      ) : isEducationalSupervisor ? (
+        <EducationalSupervisorDashboard />
+      ) : isQuranSupervisor ? (
+        <QuranSupervisorDashboard />
       ) : user ? (
         <GenericDashboard user={user} />
       ) : null}

@@ -1,0 +1,137 @@
+"use server";
+
+import type { UserResource } from "@/lib/auth";
+import { apiFetch, apiFetchPaginated, buildQuery, performAction } from "../http";
+import type { ActionResponse, PaginatedResult } from "../types";
+import type { QuranCircleResource } from "./quran-circles";
+import type { AcademicTermResource } from "./terms";
+
+// Mirrors WorkshopPreparationStatus — same draft/submitted/approved/rejected
+// lifecycle, same submit/approve/reject BE endpoints.
+export type QuranPreparationStatus =
+  | "draft"
+  | "submitted"
+  | "approved"
+  | "rejected";
+
+export interface QuranPreparationResource {
+  id: number;
+  academic_term_id: number;
+  academic_term?: AcademicTermResource;
+  quran_circle_id: number;
+  quran_circle?: QuranCircleResource;
+  session_number: number;
+  date: string;
+  topic: string;
+  taqeen_verses: string;
+  tadabbur_notes: string;
+  majlis_quran: string;
+  status: QuranPreparationStatus;
+  rejection_reason: string | null;
+  submitted_at: string | null;
+  reviewed_at: string | null;
+  reviewed_by: number | null;
+  reviewed_by_user?: UserResource | null;
+  notes: string | null;
+  prepared_by: number | null;
+  prepared_by_user?: UserResource | null;
+  created_at: string | null;
+  updated_at: string | null;
+}
+
+export interface QuranPreparationFilters {
+  academic_term_id?: number;
+  quran_circle_id?: number;
+  session_number?: number;
+  status?: QuranPreparationStatus;
+  date?: string;
+  per_page?: number;
+  page?: number;
+}
+
+export interface StoreQuranPreparationRequest {
+  academic_term_id: number;
+  quran_circle_id: number;
+  session_number: number;
+  date: string;
+  topic: string;
+  taqeen_verses: string;
+  tadabbur_notes: string;
+  majlis_quran: string;
+  notes?: string | null;
+}
+
+export interface UpdateQuranPreparationRequest {
+  session_number?: number;
+  date?: string;
+  topic?: string;
+  taqeen_verses?: string;
+  tadabbur_notes?: string;
+  majlis_quran?: string;
+  notes?: string | null;
+}
+
+export async function listQuranPreparations(
+  filters?: QuranPreparationFilters,
+): Promise<PaginatedResult<QuranPreparationResource>> {
+  return apiFetchPaginated<QuranPreparationResource>(
+    `/quran-preparations${buildQuery(filters)}`,
+  );
+}
+
+export async function getQuranPreparation(
+  id: number,
+): Promise<QuranPreparationResource> {
+  return apiFetch<QuranPreparationResource>(`/quran-preparations/${id}`);
+}
+
+export async function createQuranPreparation(
+  input: StoreQuranPreparationRequest,
+): Promise<ActionResponse<QuranPreparationResource>> {
+  return performAction<QuranPreparationResource>("/quran-preparations", {
+    method: "POST",
+    body: JSON.stringify(input),
+  });
+}
+
+export async function updateQuranPreparation(
+  id: number,
+  input: UpdateQuranPreparationRequest,
+): Promise<ActionResponse<QuranPreparationResource>> {
+  return performAction<QuranPreparationResource>(`/quran-preparations/${id}`, {
+    method: "PUT",
+    body: JSON.stringify(input),
+  });
+}
+
+export async function deleteQuranPreparation(id: number): Promise<ActionResponse> {
+  return performAction(`/quran-preparations/${id}`, { method: "DELETE" });
+}
+
+export async function submitQuranPreparation(
+  id: number,
+): Promise<ActionResponse<QuranPreparationResource>> {
+  return performAction<QuranPreparationResource>(
+    `/quran-preparations/${id}/submit`,
+    { method: "POST" },
+  );
+}
+
+export async function approveQuranPreparation(
+  id: number,
+): Promise<ActionResponse<QuranPreparationResource>> {
+  return performAction<QuranPreparationResource>(
+    `/quran-preparations/${id}/approve`,
+    { method: "POST" },
+  );
+}
+
+export async function rejectQuranPreparation(
+  id: number,
+  rejectionReason: string,
+): Promise<ActionResponse<QuranPreparationResource>> {
+  return performAction<QuranPreparationResource>(
+    `/quran-preparations/${id}/reject`,
+    { method: "POST", body: JSON.stringify({ rejection_reason: rejectionReason }) },
+  );
+}

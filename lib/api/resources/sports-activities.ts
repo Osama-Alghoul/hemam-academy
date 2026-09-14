@@ -45,6 +45,14 @@ export interface SportsActivityResource {
   description: string | null;
   activity_type: string;
   activity_date: string;
+  start_time: string | null;
+  end_time: string | null;
+  // The group this activity is for — optional, an activity can still be
+  // academy-wide/unscoped. group/group_name only arrive when the BE eager-
+  // loads the relation (same convention as StudentResource's group fields).
+  group_id: number | null;
+  group_name?: string | null;
+  group?: { id: number; name: string; gender: string } | null;
   location: string | null;
   coach_id: number | null;
   coach?: UserResource | null;
@@ -60,6 +68,7 @@ export interface SportsActivityFilters {
   activity_type?: string;
   status?: SportsActivityStatus;
   date?: string;
+  group_id?: number;
   per_page?: number;
   page?: number;
 }
@@ -70,6 +79,9 @@ export interface StoreSportsActivityRequest {
   description?: string | null;
   activity_type?: string | null;
   activity_date: string;
+  start_time?: string | null;
+  end_time?: string | null;
+  group_id?: number | null;
   location?: string | null;
   coach_id?: number | null;
   status?: SportsActivityStatus | null;
@@ -81,6 +93,9 @@ export interface UpdateSportsActivityRequest {
   description?: string | null;
   activity_type?: string;
   activity_date?: string;
+  start_time?: string | null;
+  end_time?: string | null;
+  group_id?: number | null;
   location?: string | null;
   coach_id?: number | null;
   status?: SportsActivityStatus;

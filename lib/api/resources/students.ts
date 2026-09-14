@@ -24,6 +24,15 @@ export interface StudentResource {
   educational_stage: EducationalStage;
   medical_notes: string | null;
   is_active: boolean;
+  // is_paid is always present (derived, same audience as students.view).
+  // The rest only arrive when the viewer holds financial.view (super_admin
+  // only) — absent for everyone else, not null.
+  is_paid: boolean;
+  amount_paid?: number;
+  discount_name?: string | null;
+  discount_value?: number;
+  subscription_fee?: number;
+  net_due?: number;
   // Bundled directly onto the base student resource (not permission-gated
   // like the richer QuranStudentProfileResource-based "الملف القرآني"
   // section is) — safe to show unconditionally wherever a StudentResource
@@ -34,7 +43,9 @@ export interface StudentResource {
   group_id?: number | null;
   group_name?: string | null;
   group?: { id: number; name: string; gender: string } | null;
-  parent_profile_id: number;
+  // Optional — not every student has a guardian on file (some are old/
+  // independent enough to manage their own record).
+  parent_profile_id: number | null;
   parent?: ParentResource;
   user?: UserResource | null;
   created_at: string | null;
@@ -67,7 +78,7 @@ export interface StudentFilters {
 }
 
 export interface StoreStudentRequest {
-  parent_profile_id: number;
+  parent_profile_id?: number | null;
   first_name: string;
   last_name: string;
   national_id?: string | null;
@@ -79,10 +90,14 @@ export interface StoreStudentRequest {
   email?: string | null;
   password?: string | null;
   create_user?: boolean;
+  // financial.view only — silently ignored by the BE for anyone else.
+  amount_paid?: number;
+  discount_name?: string | null;
+  discount_value?: number;
 }
 
 export interface UpdateStudentRequest {
-  parent_profile_id?: number;
+  parent_profile_id?: number | null;
   first_name?: string;
   last_name?: string;
   national_id?: string | null;
@@ -92,6 +107,9 @@ export interface UpdateStudentRequest {
   educational_stage?: EducationalStage;
   medical_notes?: string | null;
   is_active?: boolean;
+  amount_paid?: number;
+  discount_name?: string | null;
+  discount_value?: number;
 }
 
 export interface UpdateQuranStudentProfileRequest {

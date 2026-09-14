@@ -82,6 +82,15 @@ export default async function SportsActivityDetailPage({
           />
           <Field label="نوع النشاط" value={activity.activity_type || "—"} />
           <Field label="التاريخ" value={activity.activity_date} />
+          <Field
+            label="الوقت"
+            value={
+              activity.start_time
+                ? `${activity.start_time}${activity.end_time ? ` - ${activity.end_time}` : ""}`
+                : "—"
+            }
+          />
+          <Field label="المجموعة" value={activity.group_name ?? "عام (بلا مجموعة محددة)"} />
           <Field label="المكان" value={activity.location ?? "—"} />
           <Field label="المدرّب" value={activity.coach?.name ?? "—"} />
         </dl>

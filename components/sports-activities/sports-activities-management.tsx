@@ -144,7 +144,7 @@ export function SportsActivitiesManagement({
     fetchActivities();
   }
 
-  const columnCount = hasRowActions ? 6 : 5;
+  const columnCount = hasRowActions ? 7 : 6;
 
   return (
     <div className="space-y-5">
@@ -183,7 +183,8 @@ export function SportsActivitiesManagement({
             <TableRow>
               <TableHead>العنوان</TableHead>
               <TableHead>النوع</TableHead>
-              <TableHead>التاريخ</TableHead>
+              <TableHead>التاريخ والوقت</TableHead>
+              <TableHead>المجموعة</TableHead>
               <TableHead>المكان</TableHead>
               <TableHead>الحالة</TableHead>
               {hasRowActions ? (
@@ -238,7 +239,16 @@ export function SportsActivitiesManagement({
                     {activity.title}
                   </TableCell>
                   <TableCell>{activity.activity_type || "—"}</TableCell>
-                  <TableCell>{activity.activity_date}</TableCell>
+                  <TableCell>
+                    {activity.activity_date}
+                    {activity.start_time ? (
+                      <span className="block text-xs text-muted-foreground">
+                        {activity.start_time}
+                        {activity.end_time ? ` - ${activity.end_time}` : ""}
+                      </span>
+                    ) : null}
+                  </TableCell>
+                  <TableCell>{activity.group_name ?? "—"}</TableCell>
                   <TableCell>{activity.location ?? "—"}</TableCell>
                   <TableCell>
                     <Badge

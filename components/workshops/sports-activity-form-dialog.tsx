@@ -18,7 +18,9 @@ import {
   type AcademicTermResource,
 } from "@/lib/api/resources/terms";
 import { listUsers } from "@/lib/api/resources/users";
+import { listGroups, type GroupResource } from "@/lib/api/resources/groups";
 import type { UserResource } from "@/lib/auth";
+import { useUser } from "@/components/user-context";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -57,6 +59,9 @@ const schema = z.object({
   description: z.string().trim().optional(),
   activity_type: z.string().trim().optional(),
   activity_date: z.string().trim().min(1, "تاريخ النشاط مطلوب."),
+  start_time: z.string().trim().optional(),
+  end_time: z.string().trim().optional(),
+  group_id: z.string().trim().optional(),
   location: z.string().trim().optional(),
   coach_id: z.string().trim().optional(),
   status: z.enum(["scheduled", "completed", "cancelled"]),
@@ -82,16 +87,30 @@ export function SportsActivityFormDialog({
   const [isPending, startTransition] = useTransition();
   const [terms, setTerms] = useState<AcademicTermResource[]>([]);
   const [coaches, setCoaches] = useState<UserResource[]>([]);
+  const [groups, setGroups] = useState<GroupResource[]>([]);
+  const { user } = useUser();
+  // sports_officer isn't a coach-picker role — every activity they add is
+  // theirs, unlike an admin/supervisor who assigns any sports_officer.
+  const isSportsOfficer = user?.roles.includes("sports_officer") ?? false;
+  const canPickGroup = user?.permissions.includes("groups.view") ?? false;
 
   useEffect(() => {
     if (!open) {
       return;
     }
     listTerms({ per_page: 50 }).then((r) => setTerms(r.items));
+    if (canPickGroup) {
+      listGroups({ per_page: 100 })
+        .then((r) => setGroups(r.items))
+        .catch(() => setGroups([]));
+    }
+    if (isSportsOfficer) {
+      return;
+    }
     listUsers({ role: "sports_officer", per_page: 100 })
       .then((r) => setCoaches(r.items))
       .catch(() => setCoaches([]));
-  }, [open]);
+  }, [open, isSportsOfficer, canPickGroup]);
 
   const {
     register,
@@ -109,14 +128,29 @@ export function SportsActivityFormDialog({
       description: activity?.description ?? "",
       activity_type: activity?.activity_type ?? "",
       activity_date: activity?.activity_date ?? "",
+      start_time: activity?.start_time ?? "",
+      end_time: activity?.end_time ?? "",
+      group_id: activity?.group_id ? String(activity.group_id) : "",
       location: activity?.location ?? "",
-      coach_id: activity?.coach_id ? String(activity.coach_id) : "",
+      coach_id: isSportsOfficer
+        ? user
+          ? String(user.id)
+          : ""
+        : activity?.coach_id
+          ? String(activity.coach_id)
+          : "",
       status: activity?.status ?? "scheduled",
     },
   });
 
   function onSubmit(values: FormValues) {
     startTransition(async () => {
+      const coachId =
+        isSportsOfficer && user
+          ? user.id
+          : values.coach_id
+            ? Number(values.coach_id)
+            : null;
       const result =
         mode === "create"
           ? await createSportsActivity({
@@ -125,8 +159,11 @@ export function SportsActivityFormDialog({
               description: values.description || null,
               activity_type: values.activity_type || null,
               activity_date: values.activity_date,
+              start_time: values.start_time || null,
+              end_time: values.end_time || null,
+              group_id: values.group_id ? Number(values.group_id) : null,
               location: values.location || null,
-              coach_id: values.coach_id ? Number(values.coach_id) : null,
+              coach_id: coachId,
               status: values.status,
             } satisfies StoreSportsActivityRequest)
           : await updateSportsActivity(activity!.id, {
@@ -135,8 +172,11 @@ export function SportsActivityFormDialog({
               description: values.description || null,
               activity_type: values.activity_type || undefined,
               activity_date: values.activity_date,
+              start_time: values.start_time || null,
+              end_time: values.end_time || null,
+              group_id: values.group_id ? Number(values.group_id) : null,
               location: values.location || null,
-              coach_id: values.coach_id ? Number(values.coach_id) : null,
+              coach_id: coachId,
               status: values.status,
             } satisfies UpdateSportsActivityRequest);
 
@@ -146,6 +186,8 @@ export function SportsActivityFormDialog({
           "title",
           "activity_date",
           "activity_type",
+          "start_time",
+          "end_time",
         ];
         if (result.errors) {
           for (const [field, messages] of Object.entries(result.errors)) {
@@ -261,32 +303,95 @@ export function SportsActivityFormDialog({
             </div>
 
             <div className="grid grid-cols-2 gap-3">
+              <Field data-invalid={!!errors.start_time}>
+                <FieldLabel htmlFor="activity-start-time">
+                  وقت البداية
+                </FieldLabel>
+                <Input
+                  id="activity-start-time"
+                  type="time"
+                  aria-invalid={!!errors.start_time}
+                  {...register("start_time")}
+                />
+                <FieldError
+                  errors={errors.start_time ? [errors.start_time] : undefined}
+                />
+              </Field>
+              <Field data-invalid={!!errors.end_time}>
+                <FieldLabel htmlFor="activity-end-time">وقت النهاية</FieldLabel>
+                <Input
+                  id="activity-end-time"
+                  type="time"
+                  aria-invalid={!!errors.end_time}
+                  {...register("end_time")}
+                />
+                <FieldError
+                  errors={errors.end_time ? [errors.end_time] : undefined}
+                />
+              </Field>
+            </div>
+
+            {canPickGroup ? (
               <Field>
-                <FieldLabel>المدرّب</FieldLabel>
+                <FieldLabel>المجموعة التربوية</FieldLabel>
                 <Controller
                   control={control}
-                  name="coach_id"
+                  name="group_id"
                   render={({ field }) => (
                     <Select
                       items={Object.fromEntries(
-                        coaches.map((c) => [String(c.id), c.name]),
+                        groups.map((g) => [String(g.id), g.name]),
                       )}
                       value={field.value}
                       onValueChange={(v) => field.onChange(v ?? "")}
                     >
                       <SelectTrigger className="w-full">
-                        <SelectValue placeholder="بدون مدرّب" />
+                        <SelectValue placeholder="بدون مجموعة (نشاط عام)" />
                       </SelectTrigger>
                       <SelectContent>
-                        {coaches.map((c) => (
-                          <SelectItem key={c.id} value={String(c.id)}>
-                            {c.name}
+                        {groups.map((g) => (
+                          <SelectItem key={g.id} value={String(g.id)}>
+                            {g.name}
                           </SelectItem>
                         ))}
                       </SelectContent>
                     </Select>
                   )}
                 />
+              </Field>
+            ) : null}
+
+            <div className="grid grid-cols-2 gap-3">
+              <Field>
+                <FieldLabel>المدرّب</FieldLabel>
+                {isSportsOfficer ? (
+                  <Input value={user?.name ?? ""} disabled readOnly />
+                ) : (
+                  <Controller
+                    control={control}
+                    name="coach_id"
+                    render={({ field }) => (
+                      <Select
+                        items={Object.fromEntries(
+                          coaches.map((c) => [String(c.id), c.name]),
+                        )}
+                        value={field.value}
+                        onValueChange={(v) => field.onChange(v ?? "")}
+                      >
+                        <SelectTrigger className="w-full">
+                          <SelectValue placeholder="بدون مدرّب" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {coaches.map((c) => (
+                            <SelectItem key={c.id} value={String(c.id)}>
+                              {c.name}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    )}
+                  />
+                )}
               </Field>
               <Field>
                 <FieldLabel>الحالة</FieldLabel>

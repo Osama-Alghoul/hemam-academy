@@ -259,6 +259,7 @@ export function StudentsManagement({
               <TableHead>الحلقة القرآنية</TableHead>
               <TableHead>المجموعة التربوية</TableHead>
               <TableHead>الحالة</TableHead>
+              <TableHead>الحالة المالية</TableHead>
               <TableHead>تاريخ الإضافة</TableHead>
               {hasRowActions ? (
                 <TableHead className="text-right">الإجراءات</TableHead>
@@ -269,7 +270,7 @@ export function StudentsManagement({
             {loading ? (
               Array.from({ length: 5 }).map((_, i) => (
                 <TableRow key={i}>
-                  {Array.from({ length: hasRowActions ? 9 : 8 }).map(
+                  {Array.from({ length: hasRowActions ? 10 : 9 }).map(
                     (__, j) => (
                       <TableCell key={j}>
                         <Skeleton className="h-4 w-full max-w-32" />
@@ -281,7 +282,7 @@ export function StudentsManagement({
             ) : error ? (
               <TableRow>
                 <TableCell
-                  colSpan={hasRowActions ? 9 : 8}
+                  colSpan={hasRowActions ? 10 : 9}
                   className="py-10 text-center"
                 >
                   <div className="flex flex-col items-center gap-3 text-sm text-muted-foreground">
@@ -296,7 +297,7 @@ export function StudentsManagement({
             ) : students.length === 0 ? (
               <TableRow>
                 <TableCell
-                  colSpan={hasRowActions ? 9 : 8}
+                  colSpan={hasRowActions ? 10 : 9}
                   className="py-10 text-center"
                 >
                   <div className="flex flex-col items-center gap-2 text-sm text-muted-foreground">
@@ -343,6 +344,11 @@ export function StudentsManagement({
                   <TableCell>
                     <Badge variant={student.is_active ? "default" : "outline"}>
                       {student.is_active ? "نشط" : "موقوف"}
+                    </Badge>
+                  </TableCell>
+                  <TableCell>
+                    <Badge variant={student.is_paid ? "default" : "destructive"}>
+                      {student.is_paid ? "مدفوع" : "غير مدفوع"}
                     </Badge>
                   </TableCell>
                   <TableCell>

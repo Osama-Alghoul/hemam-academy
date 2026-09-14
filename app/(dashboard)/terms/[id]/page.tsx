@@ -92,6 +92,16 @@ export default async function TermDetailPage({
               value={String(term.enrollments_count)}
             />
           ) : null}
+          {term.default_subscription_fee !== undefined ? (
+            <Field
+              label="الاشتراك الافتراضي"
+              value={
+                term.default_subscription_fee != null
+                  ? `${term.default_subscription_fee}`
+                  : "—"
+              }
+            />
+          ) : null}
           <Field
             label="تاريخ الإنشاء"
             value={

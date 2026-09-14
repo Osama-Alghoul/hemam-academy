@@ -5,6 +5,7 @@ import { useUser } from "@/components/user-context";
 import { QuranCirclesTab } from "./quran-circles-tab";
 import { QuranPathsTab } from "./quran-paths-tab";
 import { GroupsTab } from "./groups-tab";
+import { QuranPreparationsTab } from "./quran-preparations-tab";
 
 export function QuranManagement() {
   const { user } = useUser();
@@ -18,12 +19,15 @@ export function QuranManagement() {
   const canSeeCircles = permissions.includes("quran_circles.view");
   const canSeePaths = permissions.includes("quran_paths.view");
   const canSeeGroups = permissions.includes("groups.view");
+  const canSeePreparations = permissions.includes("quran_preparations.view");
 
   const defaultTab = canSeeCircles
     ? "circles"
     : canSeePaths
       ? "paths"
-      : "groups";
+      : canSeeGroups
+        ? "groups"
+        : "preparations";
 
   return (
     <Tabs defaultValue={defaultTab}>
@@ -35,6 +39,9 @@ export function QuranManagement() {
           <TabsTrigger value="paths">المسارات القرآنية</TabsTrigger>
         ) : null}
         {canSeeGroups ? <TabsTrigger value="groups">المجموعات</TabsTrigger> : null}
+        {canSeePreparations ? (
+          <TabsTrigger value="preparations">التحضير القرآني</TabsTrigger>
+        ) : null}
       </TabsList>
       {canSeeCircles ? (
         <TabsContent value="circles" className="mt-5">
@@ -49,6 +56,11 @@ export function QuranManagement() {
       {canSeeGroups ? (
         <TabsContent value="groups" className="mt-5">
           <GroupsTab />
+        </TabsContent>
+      ) : null}
+      {canSeePreparations ? (
+        <TabsContent value="preparations" className="mt-5">
+          <QuranPreparationsTab />
         </TabsContent>
       ) : null}
     </Tabs>

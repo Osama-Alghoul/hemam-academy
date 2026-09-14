@@ -13,6 +13,7 @@ import {
   type StudentResource,
   type UpdateStudentRequest,
 } from "@/lib/api/resources/students";
+import { useUser } from "@/components/user-context";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -38,7 +39,10 @@ import { toast } from "@/components/ui/toast";
 function buildSchema(mode: "create" | "edit") {
   return z
     .object({
-      parent_profile_id: z.string().min(1, "اختر ولي الأمر."),
+      // Optional — not every student has a guardian on file. "none" is the
+      // sentinel value for the "بدون ولي أمر" option (Select items need a
+      // non-empty value), mapped back to null on submit.
+      parent_profile_id: z.string().optional(),
       first_name: z.string().trim().min(1, "الاسم الأول مطلوب."),
       last_name: z.string().trim().min(1, "اسم العائلة مطلوب."),
       national_id: z.string().trim().optional(),
@@ -47,6 +51,9 @@ function buildSchema(mode: "create" | "edit") {
       quran_path: z.enum(["general", "special"]),
       educational_stage: z.enum(["primary", "middle", "secondary"]),
       medical_notes: z.string().trim().optional(),
+      amount_paid: z.string().trim().optional(),
+      discount_name: z.string().trim().optional(),
+      discount_value: z.string().trim().optional(),
       create_user: z.boolean(),
       email: z.string().trim().optional(),
       password: z.string().optional(),
@@ -100,6 +107,8 @@ export function StudentFormDialog({
 }: StudentFormDialogProps) {
   const [isPending, startTransition] = useTransition();
   const schema = useMemo(() => buildSchema(mode), [mode]);
+  const { user } = useUser();
+  const canViewFinancial = user?.permissions.includes("financial.view") ?? false;
 
   const {
     register,
@@ -111,7 +120,9 @@ export function StudentFormDialog({
   } = useForm<StudentFormValues>({
     resolver: zodResolver(schema),
     defaultValues: {
-      parent_profile_id: student?.parent_profile_id ? String(student.parent_profile_id) : "",
+      parent_profile_id: student?.parent_profile_id
+        ? String(student.parent_profile_id)
+        : "none",
       first_name: student?.first_name ?? "",
       last_name: student?.last_name ?? "",
       national_id: student?.national_id ?? "",
@@ -120,6 +131,11 @@ export function StudentFormDialog({
       quran_path: student?.quran_path === "special" ? "special" : "general",
       educational_stage: student?.educational_stage ?? "primary",
       medical_notes: student?.medical_notes ?? "",
+      amount_paid:
+        student?.amount_paid != null ? String(student.amount_paid) : "",
+      discount_name: student?.discount_name ?? "",
+      discount_value:
+        student?.discount_value != null ? String(student.discount_value) : "",
       create_user: false,
       email: "",
       password: "",
@@ -130,10 +146,24 @@ export function StudentFormDialog({
 
   function onSubmit(values: StudentFormValues) {
     startTransition(async () => {
+      const parentProfileId =
+        values.parent_profile_id && values.parent_profile_id !== "none"
+          ? Number(values.parent_profile_id)
+          : null;
+      const financialFields = canViewFinancial
+        ? {
+            amount_paid: values.amount_paid ? Number(values.amount_paid) : 0,
+            discount_name: values.discount_name || null,
+            discount_value: values.discount_value
+              ? Number(values.discount_value)
+              : 0,
+          }
+        : {};
+
       const result =
         mode === "create"
           ? await createStudent({
-              parent_profile_id: Number(values.parent_profile_id),
+              parent_profile_id: parentProfileId,
               first_name: values.first_name,
               last_name: values.last_name,
               national_id: values.national_id || null,
@@ -142,12 +172,13 @@ export function StudentFormDialog({
               quran_path: values.quran_path,
               educational_stage: values.educational_stage,
               medical_notes: values.medical_notes || null,
+              ...financialFields,
               ...(values.create_user
                 ? { create_user: true, email: values.email, password: values.password }
                 : {}),
             } satisfies StoreStudentRequest)
           : await updateStudent(student!.id, {
-              parent_profile_id: Number(values.parent_profile_id),
+              parent_profile_id: parentProfileId,
               first_name: values.first_name,
               last_name: values.last_name,
               national_id: values.national_id || null,
@@ -156,6 +187,7 @@ export function StudentFormDialog({
               quran_path: values.quran_path,
               educational_stage: values.educational_stage,
               medical_notes: values.medical_notes || null,
+              ...financialFields,
             } satisfies UpdateStudentRequest);
 
       if (!result.success) {
@@ -169,6 +201,9 @@ export function StudentFormDialog({
           "quran_path",
           "educational_stage",
           "medical_notes",
+          "amount_paid",
+          "discount_name",
+          "discount_value",
           "email",
           "password",
         ];
@@ -206,24 +241,28 @@ export function StudentFormDialog({
             {mode === "create"
               ? "أدخل بيانات الطالب وحدد ولي أمره."
               : "حدّث بيانات الطالب."}
+            {" "}الحقول المميّزة بـ * مطلوبة، والباقي اختياري ويمكن تركه فارغًا.
           </DialogDescription>
         </DialogHeader>
 
         <form onSubmit={handleSubmit(onSubmit)}>
           <FieldGroup className="gap-4">
             <Field data-invalid={!!errors.parent_profile_id}>
-              <FieldLabel>ولي الأمر</FieldLabel>
+              <FieldLabel>ولي الأمر (اختياري)</FieldLabel>
               <Controller
                 control={control}
                 name="parent_profile_id"
                 render={({ field }) => (
                   <Select
-                    items={Object.fromEntries(
-                      parents.map((parent) => [
-                        String(parent.id),
-                        parent.user?.name ?? `ولي أمر #${parent.id}`,
-                      ]),
-                    )}
+                    items={{
+                      none: "بدون ولي أمر (طالب مسؤول عن نفسه)",
+                      ...Object.fromEntries(
+                        parents.map((parent) => [
+                          String(parent.id),
+                          parent.user?.name ?? `ولي أمر #${parent.id}`,
+                        ]),
+                      ),
+                    }}
                     value={field.value}
                     onValueChange={field.onChange}
                   >
@@ -231,6 +270,9 @@ export function StudentFormDialog({
                       <SelectValue placeholder="اختر ولي الأمر" />
                     </SelectTrigger>
                     <SelectContent>
+                      <SelectItem value="none">
+                        بدون ولي أمر (طالب مسؤول عن نفسه)
+                      </SelectItem>
                       {parents.map((parent) => (
                         <SelectItem key={parent.id} value={String(parent.id)}>
                           {parent.user?.name ?? `ولي أمر #${parent.id}`}
@@ -247,7 +289,7 @@ export function StudentFormDialog({
 
             <div className="grid grid-cols-2 gap-3">
               <Field data-invalid={!!errors.first_name}>
-                <FieldLabel htmlFor="student-first-name">الاسم الأول</FieldLabel>
+                <FieldLabel htmlFor="student-first-name">الاسم الأول *</FieldLabel>
                 <Input
                   id="student-first-name"
                   aria-invalid={!!errors.first_name}
@@ -256,7 +298,7 @@ export function StudentFormDialog({
                 <FieldError errors={errors.first_name ? [errors.first_name] : undefined} />
               </Field>
               <Field data-invalid={!!errors.last_name}>
-                <FieldLabel htmlFor="student-last-name">اسم العائلة</FieldLabel>
+                <FieldLabel htmlFor="student-last-name">اسم العائلة *</FieldLabel>
                 <Input
                   id="student-last-name"
                   aria-invalid={!!errors.last_name}
@@ -268,7 +310,9 @@ export function StudentFormDialog({
 
             <div className="grid grid-cols-2 gap-3">
               <Field data-invalid={!!errors.national_id}>
-                <FieldLabel htmlFor="student-national-id">رقم الهوية الوطنية</FieldLabel>
+                <FieldLabel htmlFor="student-national-id">
+                  رقم الهوية الوطنية (اختياري)
+                </FieldLabel>
                 <Input
                   id="student-national-id"
                   aria-invalid={!!errors.national_id}
@@ -277,7 +321,9 @@ export function StudentFormDialog({
                 <FieldError errors={errors.national_id ? [errors.national_id] : undefined} />
               </Field>
               <Field data-invalid={!!errors.birth_date}>
-                <FieldLabel htmlFor="student-birth-date">تاريخ الميلاد</FieldLabel>
+                <FieldLabel htmlFor="student-birth-date">
+                  تاريخ الميلاد (اختياري)
+                </FieldLabel>
                 <Input
                   id="student-birth-date"
                   type="date"
@@ -309,6 +355,7 @@ export function StudentFormDialog({
                     </Select>
                   )}
                 />
+                <FieldError errors={errors.gender ? [errors.gender] : undefined} />
               </Field>
               <Field data-invalid={!!errors.quran_path}>
                 <FieldLabel>المسار القرآني</FieldLabel>
@@ -330,6 +377,7 @@ export function StudentFormDialog({
                     </Select>
                   )}
                 />
+                <FieldError errors={errors.quran_path ? [errors.quran_path] : undefined} />
               </Field>
               <Field data-invalid={!!errors.educational_stage}>
                 <FieldLabel>المرحلة الدراسية</FieldLabel>
@@ -351,14 +399,83 @@ export function StudentFormDialog({
                     </Select>
                   )}
                 />
+                <FieldError
+                  errors={
+                    errors.educational_stage ? [errors.educational_stage] : undefined
+                  }
+                />
               </Field>
             </div>
 
             <Field data-invalid={!!errors.medical_notes}>
-              <FieldLabel htmlFor="student-medical-notes">ملاحظات طبية</FieldLabel>
+              <FieldLabel htmlFor="student-medical-notes">
+                ملاحظات طبية (اختياري)
+              </FieldLabel>
               <Textarea id="student-medical-notes" rows={2} {...register("medical_notes")} />
               <FieldError errors={errors.medical_notes ? [errors.medical_notes] : undefined} />
             </Field>
+
+            {canViewFinancial ? (
+              <div className="space-y-3 rounded-lg border border-border p-3">
+                <p className="text-sm font-semibold text-foreground">
+                  البيانات المالية
+                </p>
+                <Field data-invalid={!!errors.amount_paid}>
+                  <FieldLabel htmlFor="student-amount-paid">
+                    المبلغ المدفوع (اختياري)
+                  </FieldLabel>
+                  <Input
+                    id="student-amount-paid"
+                    type="number"
+                    min={0}
+                    step="0.01"
+                    aria-invalid={!!errors.amount_paid}
+                    {...register("amount_paid")}
+                  />
+                  <FieldError
+                    errors={errors.amount_paid ? [errors.amount_paid] : undefined}
+                  />
+                </Field>
+                <div className="grid grid-cols-2 gap-3">
+                  <Field data-invalid={!!errors.discount_name}>
+                    <FieldLabel htmlFor="student-discount-name">
+                      اسم الخصم (اختياري)
+                    </FieldLabel>
+                    <Input
+                      id="student-discount-name"
+                      placeholder="مثال: منحة الأخوة"
+                      aria-invalid={!!errors.discount_name}
+                      {...register("discount_name")}
+                    />
+                    <FieldError
+                      errors={
+                        errors.discount_name ? [errors.discount_name] : undefined
+                      }
+                    />
+                  </Field>
+                  <Field data-invalid={!!errors.discount_value}>
+                    <FieldLabel htmlFor="student-discount-value">
+                      قيمة الخصم (اختياري)
+                    </FieldLabel>
+                    <Input
+                      id="student-discount-value"
+                      type="number"
+                      min={0}
+                      step="0.01"
+                      aria-invalid={!!errors.discount_value}
+                      {...register("discount_value")}
+                    />
+                    <FieldError
+                      errors={
+                        errors.discount_value
+                          ? [errors.discount_value]
+                          : undefined
+                      }
+                    />
+                  </Field>
+                </div>
+              </div>
+            ) : null}
 
             {mode === "create" ? (
               <Field className="rounded-lg border border-border p-3">

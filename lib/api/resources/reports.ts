@@ -244,6 +244,38 @@ export interface TermSummaryReport {
   };
 }
 
+export interface FinancialReportStudentEntry {
+  student_id: number;
+  student_name: string;
+  quran_path: string;
+  educational_stage: string;
+  subscription_fee: number;
+  amount_paid: number;
+  discount_name: string | null;
+  discount_value: number;
+  net_due: number;
+  outstanding: number;
+  is_paid: boolean;
+}
+
+export interface FinancialReport {
+  term: {
+    id: number | null;
+    name: string;
+    default_subscription_fee: number;
+  };
+  summary: {
+    total_students: number;
+    paid_count: number;
+    unpaid_count: number;
+    total_expected: number;
+    total_collected: number;
+    total_discounted: number;
+    total_outstanding: number;
+  };
+  students: FinancialReportStudentEntry[];
+}
+
 export interface DailyEducationalReportFilters {
   date?: string;
   group_id?: number;
@@ -305,4 +337,9 @@ export async function getTermSummaryReport(
   filters?: TermSummaryFilters,
 ): Promise<TermSummaryReport> {
   return apiFetch<TermSummaryReport>(`/reports/term/summary${buildQuery(filters)}`);
+}
+
+/** GET /reports/financial — gated on financial.view, not reports.view. */
+export async function getFinancialReport(): Promise<FinancialReport> {
+  return apiFetch<FinancialReport>("/reports/financial");
 }

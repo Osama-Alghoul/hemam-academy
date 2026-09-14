@@ -84,6 +84,7 @@ export default async function StudentDetailPage({
 
   const permissions = user.permissions ?? [];
   const canLogInitiative = permissions.includes("behavior.create");
+  const canViewFinancial = permissions.includes("financial.view");
   const [
     quranProfile,
     behavior,
@@ -138,6 +139,39 @@ export default async function StudentDetailPage({
       ],
     },
   ];
+
+  exportSections.push({
+    title: "الحالة المالية",
+    rows: canViewFinancial
+      ? [
+          { label: "الحالة", value: student.is_paid ? "مدفوع" : "غير مدفوع" },
+          {
+            label: "الاشتراك",
+            value:
+              student.subscription_fee != null
+                ? String(student.subscription_fee)
+                : "—",
+          },
+          {
+            label: "المبلغ المدفوع",
+            value:
+              student.amount_paid != null ? String(student.amount_paid) : "—",
+          },
+          { label: "اسم الخصم", value: student.discount_name ?? "—" },
+          {
+            label: "قيمة الخصم",
+            value:
+              student.discount_value != null
+                ? String(student.discount_value)
+                : "—",
+          },
+          {
+            label: "المتبقي",
+            value: student.net_due != null ? String(student.net_due) : "—",
+          },
+        ]
+      : [{ label: "الحالة", value: student.is_paid ? "مدفوع" : "غير مدفوع" }],
+  });
 
   if (student.parent) {
     exportSections.push({
@@ -357,6 +391,50 @@ export default async function StudentDetailPage({
             </p>
           </div>
         ) : null}
+      </div>
+
+      <div className="rounded-2xl border border-border bg-card p-6 shadow-sm">
+        <div className="mb-4 flex items-center justify-between gap-2">
+          <h3 className="text-lg font-bold text-foreground">الحالة المالية</h3>
+          <Badge variant={student.is_paid ? "default" : "destructive"}>
+            {student.is_paid ? "مدفوع" : "غير مدفوع"}
+          </Badge>
+        </div>
+        {canViewFinancial ? (
+          <dl className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <Field
+              label="الاشتراك"
+              value={
+                student.subscription_fee != null
+                  ? String(student.subscription_fee)
+                  : "—"
+              }
+            />
+            <Field
+              label="المبلغ المدفوع"
+              value={
+                student.amount_paid != null ? String(student.amount_paid) : "—"
+              }
+            />
+            <Field label="اسم الخصم" value={student.discount_name ?? "—"} />
+            <Field
+              label="قيمة الخصم"
+              value={
+                student.discount_value != null
+                  ? String(student.discount_value)
+                  : "—"
+              }
+            />
+            <Field
+              label="المتبقي"
+              value={student.net_due != null ? String(student.net_due) : "—"}
+            />
+          </dl>
+        ) : (
+          <p className="text-sm text-muted-foreground">
+            التفاصيل المالية متاحة فقط لمدير النظام.
+          </p>
+        )}
       </div>
 
       {progression ? (

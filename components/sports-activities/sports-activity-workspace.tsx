@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, useTransition } from "react";
-import { Loader2, Plus } from "lucide-react";
+import { Loader2, Pencil, Plus } from "lucide-react";
 import {
   addSportsEvaluation,
   addSportsPreparation,
@@ -46,6 +46,7 @@ export function SportsActivityWorkspace({
   const [mainDrills, setMainDrills] = useState("");
   const [requiredEquipment, setRequiredEquipment] = useState("");
   const [isSavingPrep, startSavingPrep] = useTransition();
+  const [isEditingPrep, setIsEditingPrep] = useState(false);
 
   const [evalStudentId, setEvalStudentId] = useState("");
   const [fitnessScore, setFitnessScore] = useState("");
@@ -70,6 +71,14 @@ export function SportsActivityWorkspace({
       .catch(() => setStudents([]));
   }, [canEvaluate]);
 
+  function startEditingPreparation() {
+    const prep = activity.preparation;
+    setWarmupPlan(prep?.warmup_plan ?? "");
+    setMainDrills(prep?.main_drills ?? "");
+    setRequiredEquipment(prep?.required_equipment ?? "");
+    setIsEditingPrep(true);
+  }
+
   function handleSavePreparation() {
     startSavingPrep(async () => {
       const result = await addSportsPreparation(activityId, {
@@ -86,6 +95,7 @@ export function SportsActivityWorkspace({
         return;
       }
       toast.add({ title: "تم حفظ تحضير النشاط", type: "success" });
+      setIsEditingPrep(false);
       reload();
     });
   }
@@ -128,27 +138,21 @@ export function SportsActivityWorkspace({
   return (
     <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
       <div className="rounded-2xl border border-border bg-card p-6 shadow-sm">
-        <h3 className="mb-4 text-lg font-bold text-foreground">التحضير</h3>
-        {activity.preparation ? (
-          <div className="space-y-2 text-sm">
-            <p>
-              <span className="font-semibold text-foreground">الإحماء: </span>
-              {activity.preparation.warmup_plan ?? "—"}
-            </p>
-            <p>
-              <span className="font-semibold text-foreground">
-                التمارين الأساسية:{" "}
-              </span>
-              {activity.preparation.main_drills ?? "—"}
-            </p>
-            <p>
-              <span className="font-semibold text-foreground">
-                المعدات المطلوبة:{" "}
-              </span>
-              {activity.preparation.required_equipment ?? "—"}
-            </p>
-          </div>
-        ) : canPrepare ? (
+        <div className="mb-4 flex items-center justify-between gap-2">
+          <h3 className="text-lg font-bold text-foreground">التحضير</h3>
+          {canPrepare && activity.preparation && !isEditingPrep ? (
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              onClick={startEditingPreparation}
+            >
+              <Pencil className="size-4" />
+              تعديل
+            </Button>
+          ) : null}
+        </div>
+        {isEditingPrep || (!activity.preparation && canPrepare) ? (
           <div className="space-y-3">
             <Field>
               <FieldLabel htmlFor="prep-warmup">خطة الإحماء</FieldLabel>
@@ -176,16 +180,47 @@ export function SportsActivityWorkspace({
                 onChange={(e) => setRequiredEquipment(e.target.value)}
               />
             </Field>
-            <Button
-              type="button"
-              disabled={isSavingPrep}
-              onClick={handleSavePreparation}
-            >
-              {isSavingPrep ? (
-                <Loader2 className="size-4 animate-spin" />
+            <div className="flex gap-2">
+              <Button
+                type="button"
+                disabled={isSavingPrep}
+                onClick={handleSavePreparation}
+              >
+                {isSavingPrep ? (
+                  <Loader2 className="size-4 animate-spin" />
+                ) : null}
+                حفظ التحضير
+              </Button>
+              {isEditingPrep ? (
+                <Button
+                  type="button"
+                  variant="outline"
+                  disabled={isSavingPrep}
+                  onClick={() => setIsEditingPrep(false)}
+                >
+                  إلغاء
+                </Button>
               ) : null}
-              حفظ التحضير
-            </Button>
+            </div>
+          </div>
+        ) : activity.preparation ? (
+          <div className="space-y-2 text-sm">
+            <p>
+              <span className="font-semibold text-foreground">الإحماء: </span>
+              {activity.preparation.warmup_plan ?? "—"}
+            </p>
+            <p>
+              <span className="font-semibold text-foreground">
+                التمارين الأساسية:{" "}
+              </span>
+              {activity.preparation.main_drills ?? "—"}
+            </p>
+            <p>
+              <span className="font-semibold text-foreground">
+                المعدات المطلوبة:{" "}
+              </span>
+              {activity.preparation.required_equipment ?? "—"}
+            </p>
           </div>
         ) : (
           <p className="text-sm text-muted-foreground">

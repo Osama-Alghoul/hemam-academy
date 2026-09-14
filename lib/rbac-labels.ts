@@ -102,4 +102,9 @@ export const permissionLabels: Record<string, string> = {
   "quran_preparations.approve": "اعتماد تحضير حلقة قرآنية",
   "quran_preparations.reject": "رفض تحضير حلقة قرآنية",
   "dashboard.admin": "لوحة تحكم إدارية بالإحصائيات",
+  "bug_reports.view": "عرض بلاغات وتظلمات أخطاء النظام",
+  "bug_reports.manage": "إدارة وتحديث حالة بلاغات أخطاء النظام",
+  "financial.view": "عرض التقرير المالي ومبالغ الاشتراكات والخصومات",
+  "staff_evaluations.view": "عرض تقييمات الكادر الميدانية",
+  "staff_evaluations.create": "إدخال تقييم ميداني لعضو كادر",
 };

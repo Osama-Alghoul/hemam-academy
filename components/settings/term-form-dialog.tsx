@@ -12,6 +12,7 @@ import {
   type StoreTermRequest,
   type UpdateTermRequest,
 } from "@/lib/api/resources/terms";
+import { useUser } from "@/components/user-context";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
@@ -58,6 +59,7 @@ const schema = z.object({
       "عدد الجلسات يجب أن يكون رقمًا صحيحًا 1 أو أكثر.",
     ),
   status: z.enum(["draft", "active", "completed"]),
+  default_subscription_fee: z.string().trim().optional(),
   is_current: z.boolean(),
 });
 
@@ -79,6 +81,8 @@ export function TermFormDialog({
   onSuccess,
 }: TermFormDialogProps) {
   const [isPending, startTransition] = useTransition();
+  const { user } = useUser();
+  const canViewFinancial = user?.permissions.includes("financial.view") ?? false;
 
   const {
     register,
@@ -95,6 +99,10 @@ export function TermFormDialog({
       end_date: term?.end_date ?? "",
       total_sessions: term?.total_sessions ? String(term.total_sessions) : "",
       status: term?.status ?? "draft",
+      default_subscription_fee:
+        term?.default_subscription_fee != null
+          ? String(term.default_subscription_fee)
+          : "",
       is_current: term?.is_current ?? false,
     },
   });
@@ -110,6 +118,13 @@ export function TermFormDialog({
           ? Number(values.total_sessions)
           : undefined,
         status: values.status,
+        ...(canViewFinancial
+          ? {
+              default_subscription_fee: values.default_subscription_fee
+                ? Number(values.default_subscription_fee)
+                : null,
+            }
+          : {}),
         is_current: values.is_current,
       };
 
@@ -266,6 +281,29 @@ export function TermFormDialog({
                 />
               </Field>
             </div>
+
+            {canViewFinancial ? (
+              <Field data-invalid={!!errors.default_subscription_fee}>
+                <FieldLabel htmlFor="term-subscription-fee">
+                  الاشتراك الافتراضي
+                </FieldLabel>
+                <Input
+                  id="term-subscription-fee"
+                  type="number"
+                  min={0}
+                  step="0.01"
+                  aria-invalid={!!errors.default_subscription_fee}
+                  {...register("default_subscription_fee")}
+                />
+                <FieldError
+                  errors={
+                    errors.default_subscription_fee
+                      ? [errors.default_subscription_fee]
+                      : undefined
+                  }
+                />
+              </Field>
+            ) : null}
 
             <Field
               orientation="horizontal"

@@ -42,6 +42,7 @@ export default async function ReportsPage() {
         canFilterByCircle={permissions.includes("quran_circles.view")}
         canPickTerm={permissions.includes("terms.view")}
         canExport={canExport}
+        canViewFinancial={permissions.includes("financial.view")}
       />
     </main>
   );
