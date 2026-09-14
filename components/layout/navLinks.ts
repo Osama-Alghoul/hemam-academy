@@ -7,6 +7,7 @@ import {
   FileBarChart,
   GraduationCap,
   LayoutDashboard,
+  Library,
   Settings,
   Trophy,
   UserRound,
@@ -31,4 +32,5 @@ export const navLinks: {
   { key: "users", label: "المستخدمون والصلاحيات", icon: Users },
   { key: "settings", label: "الإعدادات", icon: Settings },
   { key: "bug-reports", label: "الشكاوى وبلاغات الأخطاء", icon: Bug },
+  { key: "curriculum", label: "مستودع المنهجية الرقمية", icon: Library },
 ];

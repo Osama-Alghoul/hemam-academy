@@ -71,6 +71,12 @@ export const routeGuards: Record<string, (user: PermissionUser) => boolean> = {
   // all — every authenticated user can do that regardless of this guard,
   // via a dialog reachable from the nav, not this route.
   "bug-reports": (user) => has(user, "bug_reports.view"),
+  // مستودع المنهجية الرقمية — upload/manage is super_admin only
+  // (curriculum_documents.manage), but this route guard is the read side:
+  // super_admin + whoever else holds curriculum_documents.view
+  // (educational_supervisor, quran_supervisor).
+  curriculum: (user) =>
+    hasAny(user, ["curriculum_documents.view", "curriculum_documents.manage"]),
 };
 
 // Dynamic routes that don't fit the first-segment lookup above.
