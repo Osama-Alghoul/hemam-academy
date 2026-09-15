@@ -26,7 +26,6 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { toast } from "@/components/ui/toast";
 
 const PER_PAGE = 10;
 
@@ -59,7 +58,7 @@ export function MemorizationRecordsList({
   const [error, setError] = useState<string | null>(null);
   const [page, setPage] = useState(1);
   const [studentFilter, setStudentFilter] = useState("all");
-  const [sharingId, setSharingId] = useState<number | null>(null);
+  // const [sharingId, setSharingId] = useState<number | null>(null);
 
   function fetchRecords() {
     setLoading(true);
