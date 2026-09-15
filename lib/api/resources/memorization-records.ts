@@ -47,12 +47,12 @@ export interface MemorizationRecordResource {
   mastery_level_label: string;
   tajweed_notes: string[];
   teacher_guidance: string | null;
-  // Audio recording is supported by the BE (POST accepts audio_file/audio_url)
-  // but there's no FE recording/upload UI for it yet — field kept here since
-  // it's still part of the read shape.
   audio_url: string | null;
   date: string | null;
   notes: string | null;
+  // Distinct from `notes` — a note the teacher deliberately flags for the
+  // Qur'anic supervisor's attention, surfaced in QuranSupervisorDashboard.
+  supervisor_note: string | null;
   created_at: string | null;
   updated_at: string | null;
 }
@@ -65,6 +65,8 @@ export interface MemorizationRecordFilters {
   date?: string;
   start_date?: string;
   end_date?: string;
+  /** Only records the teacher flagged for the Qur'anic supervisor. */
+  has_supervisor_note?: boolean;
   per_page?: number;
   page?: number;
 }
@@ -88,6 +90,7 @@ export interface StoreMemorizationRecordRequest {
   teacher_guidance?: string | null;
   date?: string;
   notes?: string | null;
+  supervisor_note?: string | null;
 }
 
 export type UpdateMemorizationRecordRequest = Partial<StoreMemorizationRecordRequest>;

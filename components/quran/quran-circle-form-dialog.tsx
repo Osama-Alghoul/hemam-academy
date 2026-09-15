@@ -8,6 +8,7 @@ import { Loader2 } from "lucide-react";
 import {
   createQuranCircle,
   updateQuranCircle,
+  type QuranCircleDayOfWeek,
   type QuranCircleResource,
   type StoreQuranCircleRequest,
   type UpdateQuranCircleRequest,
@@ -49,6 +50,16 @@ import {
 } from "@/components/ui/field";
 import { toast } from "@/components/ui/toast";
 
+const dayOfWeekLabels: Record<QuranCircleDayOfWeek, string> = {
+  saturday: "السبت",
+  sunday: "الأحد",
+  monday: "الإثنين",
+  tuesday: "الثلاثاء",
+  wednesday: "الأربعاء",
+  thursday: "الخميس",
+  friday: "الجمعة",
+};
+
 const schema = z.object({
   academic_term_id: z.string().trim().min(1, "الفصل الدراسي مطلوب."),
   teacher_id: z.string().trim().optional(),
@@ -63,6 +74,16 @@ const schema = z.object({
       (v) => !v || (/^\d+$/.test(v) && Number(v) >= 1),
       "السعة يجب أن تكون رقمًا صحيحًا 1 أو أكثر.",
     ),
+  default_day_of_week: z.enum([
+    "saturday",
+    "sunday",
+    "monday",
+    "tuesday",
+    "wednesday",
+    "thursday",
+    "friday",
+  ]),
+  default_time: z.string().trim().optional(),
   is_active: z.boolean(),
 });
 
@@ -118,6 +139,8 @@ export function QuranCircleFormDialog({
       quran_path: circle?.quran_path ?? "",
       description: circle?.description ?? "",
       max_capacity: circle?.max_capacity ? String(circle.max_capacity) : "",
+      default_day_of_week: circle?.default_day_of_week ?? "friday",
+      default_time: circle?.default_time ?? "",
       is_active: circle?.is_active ?? true,
     },
   });
@@ -133,6 +156,8 @@ export function QuranCircleFormDialog({
         max_capacity: values.max_capacity
           ? Number(values.max_capacity)
           : undefined,
+        default_day_of_week: values.default_day_of_week,
+        default_time: values.default_time || null,
         is_active: values.is_active,
       };
 
@@ -308,6 +333,44 @@ export function QuranCircleFormDialog({
                   errors={
                     errors.max_capacity ? [errors.max_capacity] : undefined
                   }
+                />
+              </Field>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3">
+              <Field>
+                <FieldLabel>يوم اللقاء الأسبوعي الافتراضي</FieldLabel>
+                <Controller
+                  control={control}
+                  name="default_day_of_week"
+                  render={({ field }) => (
+                    <Select
+                      items={dayOfWeekLabels}
+                      value={field.value}
+                      onValueChange={field.onChange}
+                    >
+                      <SelectTrigger className="w-full">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {Object.entries(dayOfWeekLabels).map(([value, label]) => (
+                          <SelectItem key={value} value={value}>
+                            {label}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  )}
+                />
+              </Field>
+              <Field>
+                <FieldLabel htmlFor="circle-time">
+                  الوقت الافتراضي (اختياري)
+                </FieldLabel>
+                <Input
+                  id="circle-time"
+                  type="time"
+                  {...register("default_time")}
                 />
               </Field>
             </div>

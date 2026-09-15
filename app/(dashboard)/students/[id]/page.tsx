@@ -85,6 +85,7 @@ export default async function StudentDetailPage({
   const permissions = user.permissions ?? [];
   const canLogInitiative = permissions.includes("behavior.create");
   const canViewFinancial = permissions.includes("financial.view");
+  const canAdjustPoints = permissions.includes("student_points.adjust");
   const [
     quranProfile,
     behavior,
@@ -442,6 +443,7 @@ export default async function StudentDetailPage({
           studentId={id}
           initialSummary={progression}
           canLogInitiative={canLogInitiative}
+          canAdjustPoints={canAdjustPoints}
         />
       ) : null}
 

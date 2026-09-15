@@ -42,8 +42,15 @@ export const routeGuards: Record<string, (user: PermissionUser) => boolean> = {
   // Anyone who can manage users already has the same data at /users.
   teachers: (user) => has(user, "users.view") && !canManageUsers(user),
   attendance: (user) => has(user, "attendance.record"),
-  quran: (user) =>
-    hasAny(user, ["quran_circles.view", "quran_paths.view", "groups.view"]),
+  // groups.view used to also qualify a viewer for this page (the Groups tab
+  // lived here) — that tab moved to its own /groups page below, so a
+  // groups.view-only holder (e.g. group_guide) no longer lands on an empty
+  // /quran with nothing left to show them. Same pattern as removing
+  // sports.create from /workshops's guard once its sports tab moved out.
+  quran: (user) => hasAny(user, ["quran_circles.view", "quran_paths.view"]),
+  // Standalone top-level section — the Groups tab that used to live inside
+  // /quran was moved here.
+  groups: (user) => has(user, "groups.view"),
   workshops: (user) =>
     hasAny(user, ["workshops.view", "workshop_preparations.view"]),
   // Standalone top-level section — the sports tab that used to also live

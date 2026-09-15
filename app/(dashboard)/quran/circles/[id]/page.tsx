@@ -36,6 +36,16 @@ const stageLabels: Record<string, string> = {
   intermediate: "متوسط", // legacy seed data used this label before a rename
 };
 
+const dayOfWeekLabels: Record<string, string> = {
+  saturday: "السبت",
+  sunday: "الأحد",
+  monday: "الإثنين",
+  tuesday: "الثلاثاء",
+  wednesday: "الأربعاء",
+  thursday: "الخميس",
+  friday: "الجمعة",
+};
+
 export default async function QuranCircleDetailPage({
   params,
 }: {
@@ -116,6 +126,14 @@ export default async function QuranCircleDetailPage({
           />
           <Field label="المسار القرآني" value={pathLabel} />
           <Field label="السعة القصوى" value={String(circle.max_capacity)} />
+          <Field
+            label="يوم اللقاء الأسبوعي"
+            value={
+              dayOfWeekLabels[circle.default_day_of_week] ??
+              circle.default_day_of_week
+            }
+          />
+          <Field label="وقت اللقاء" value={circle.default_time ?? "—"} />
           <Field
             label="عدد الطلاب"
             value={String(circle.students_count ?? students.length)}

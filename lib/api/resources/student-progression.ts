@@ -1,5 +1,6 @@
 "use server";
 
+import type { UserResource } from "@/lib/auth";
 import { apiFetch, performAction } from "../http";
 import type { ActionResponse } from "../types";
 
@@ -17,6 +18,8 @@ export interface LearnerAxis {
     tajweed_points: number;
     commitment_points: number;
   };
+  /** Signed — admin-added/subtracted points for this axis/term, see StudentPointAdjustment. */
+  manual_adjustment_points: number;
   promotion_rules: {
     level_2_required: number;
     level_3_required: number;
@@ -37,6 +40,7 @@ export interface MaherAxis {
     skill_mastery_points: number;
     physical_performance_points: number;
   };
+  manual_adjustment_points: number;
   promotion_rules: {
     level_3_required: number;
     ambassador_required: number;
@@ -54,6 +58,7 @@ export interface InitiatorAxis {
   // score row — treat as 0 when displaying.
   major_initiatives_count: number | null;
   initiative_positions_count: number | null;
+  manual_adjustment_points: number;
   promotion_rules: {
     ambassador_required: number;
   };
@@ -94,6 +99,48 @@ export async function logStudentInitiative(
 ): Promise<ActionResponse<StudentProgressionSummary>> {
   return performAction<StudentProgressionSummary>(
     `/students/${studentId}/initiatives`,
+    { method: "POST", body: JSON.stringify(input) },
+  );
+}
+
+export type ProgressionAxis = "learner" | "maher" | "initiator";
+
+export interface StudentPointAdjustmentResource {
+  id: number;
+  student_id: number;
+  academic_term_id: number | null;
+  axis: ProgressionAxis;
+  points: number;
+  reason: string;
+  created_by: number | null;
+  created_by_user?: UserResource | null;
+  created_at: string | null;
+}
+
+export interface StorePointAdjustmentRequest {
+  academic_term_id?: number | null;
+  axis: ProgressionAxis;
+  /** Signed — positive to add, negative to subtract. Never 0. */
+  points: number;
+  reason: string;
+}
+
+/** GET /students/{id}/point-adjustments — needs student_points.adjust (super_admin only). */
+export async function listPointAdjustments(
+  studentId: number,
+): Promise<StudentPointAdjustmentResource[]> {
+  return apiFetch<StudentPointAdjustmentResource[]>(
+    `/students/${studentId}/point-adjustments`,
+  );
+}
+
+/** POST /students/{id}/point-adjustments — needs student_points.adjust. Returns the recalculated summary. */
+export async function addPointAdjustment(
+  studentId: number,
+  input: StorePointAdjustmentRequest,
+): Promise<ActionResponse<StudentProgressionSummary>> {
+  return performAction<StudentProgressionSummary>(
+    `/students/${studentId}/point-adjustments`,
     { method: "POST", body: JSON.stringify(input) },
   );
 }

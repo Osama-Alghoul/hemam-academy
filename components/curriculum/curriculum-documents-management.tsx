@@ -16,6 +16,7 @@ import {
   type CurriculumDocumentResource,
 } from "@/lib/api/resources/curriculum-documents";
 import { Badge } from "@/components/ui/badge";
+import { roleLabels } from "@/lib/rbac-labels";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
@@ -126,7 +127,7 @@ export function CurriculumDocumentsManagement({
     fetchDocuments();
   }
 
-  const columnCount = canManage ? 6 : 5;
+  const columnCount = canManage ? 7 : 5;
 
   return (
     <div className="space-y-5">
@@ -166,6 +167,7 @@ export function CurriculumDocumentsManagement({
               <TableHead>العنوان</TableHead>
               <TableHead>التصنيف</TableHead>
               <TableHead>الفصل الدراسي</TableHead>
+              {canManage ? <TableHead>الجمهور</TableHead> : null}
               <TableHead>حجم الملف</TableHead>
               <TableHead>رفعه</TableHead>
               {canManage ? (
@@ -229,6 +231,15 @@ export function CurriculumDocumentsManagement({
                     </Badge>
                   </TableCell>
                   <TableCell>{doc.academic_term?.name ?? "—"}</TableCell>
+                  {canManage ? (
+                    <TableCell>
+                      {doc.visible_roles.length === 0
+                        ? "الكل"
+                        : doc.visible_roles
+                            .map((r) => roleLabels[r] ?? r)
+                            .join("، ")}
+                    </TableCell>
+                  ) : null}
                   <TableCell>{formatFileSize(doc.file_size)}</TableCell>
                   <TableCell>{doc.uploaded_by_user?.name ?? "—"}</TableCell>
                   {canManage ? (

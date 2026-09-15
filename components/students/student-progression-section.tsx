@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { BookOpen, Loader2, Medal, Rocket, Trophy } from "lucide-react";
+import { BookOpen, Loader2, Medal, PlusCircle, Rocket, Trophy } from "lucide-react";
 import {
   logStudentInitiative,
   type InitiativeType,
@@ -10,6 +10,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { toast } from "@/components/ui/toast";
+import { PointAdjustmentDialog } from "./point-adjustment-dialog";
 
 function ProgressBar({ percentage }: { percentage: number }) {
   const pct = Math.min(100, Math.max(0, percentage));
@@ -96,16 +97,20 @@ export interface StudentProgressionSectionProps {
   initialSummary: StudentProgressionSummary;
   /** behavior.create — gates the two "تسجيل مبادرة" buttons on the initiator axis. */
   canLogInitiative: boolean;
+  /** student_points.adjust (super_admin only) — gates the manual points button. */
+  canAdjustPoints: boolean;
 }
 
 export function StudentProgressionSection({
   studentId,
   initialSummary,
   canLogInitiative,
+  canAdjustPoints,
 }: StudentProgressionSectionProps) {
   const [summary, setSummary] = useState(initialSummary);
   const [isPending, startTransition] = useTransition();
   const [pendingType, setPendingType] = useState<InitiativeType | null>(null);
+  const [adjustOpen, setAdjustOpen] = useState(false);
 
   function handleLogInitiative(type: InitiativeType) {
     setPendingType(type);
@@ -137,9 +142,17 @@ export function StudentProgressionSection({
 
   return (
     <div className="space-y-4">
-      <h3 className="text-lg font-bold text-foreground">
-        نظام النقاط والترقية
-      </h3>
+      <div className="flex items-center justify-between gap-2">
+        <h3 className="text-lg font-bold text-foreground">
+          نظام النقاط والترقية
+        </h3>
+        {canAdjustPoints ? (
+          <Button size="sm" variant="outline" onClick={() => setAdjustOpen(true)}>
+            <PlusCircle className="size-4" />
+            نقاط يدوية
+          </Button>
+        ) : null}
+      </div>
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
         <AxisCard
           icon={BookOpen}
@@ -154,6 +167,9 @@ export function StudentProgressionSection({
             { label: "التسميع", value: learner.breakdown.recitation_points },
             { label: "التجويد", value: learner.breakdown.tajweed_points },
             { label: "الالتزام", value: learner.breakdown.commitment_points },
+            ...(learner.manual_adjustment_points !== 0
+              ? [{ label: "تعديل يدوي", value: learner.manual_adjustment_points }]
+              : []),
           ]}
         />
         <AxisCard
@@ -170,6 +186,9 @@ export function StudentProgressionSection({
             { label: "الالتزام الأسبوعي", value: maher.breakdown.weekly_commitment_points },
             { label: "إتقان المهارات", value: maher.breakdown.skill_mastery_points },
             { label: "الأداء الرياضي", value: maher.breakdown.physical_performance_points },
+            ...(maher.manual_adjustment_points !== 0
+              ? [{ label: "تعديل يدوي", value: maher.manual_adjustment_points }]
+              : []),
           ]}
         />
         <AxisCard
@@ -184,6 +203,9 @@ export function StudentProgressionSection({
           breakdown={[
             { label: "مبادرات كبرى", value: initiator.major_initiatives_count ?? 0 },
             { label: "مواقف مبادرة", value: initiator.initiative_positions_count ?? 0 },
+            ...(initiator.manual_adjustment_points !== 0
+              ? [{ label: "تعديل يدوي", value: initiator.manual_adjustment_points }]
+              : []),
           ]}
         >
           {canLogInitiative ? (
@@ -218,6 +240,15 @@ export function StudentProgressionSection({
           ) : null}
         </AxisCard>
       </div>
+
+      {canAdjustPoints ? (
+        <PointAdjustmentDialog
+          studentId={studentId}
+          open={adjustOpen}
+          onOpenChange={setAdjustOpen}
+          onSuccess={setSummary}
+        />
+      ) : null}
     </div>
   );
 }

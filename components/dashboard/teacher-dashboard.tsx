@@ -27,6 +27,7 @@ import {
 import { RecordAttendanceDialog } from "@/components/attendance/record-attendance-dialog";
 import { MemorizationRecordFormDialog } from "@/components/quran/memorization-record-form-dialog";
 import { MemorizationRecordsList } from "@/components/quran/memorization-records-list";
+import { NextAssignmentsList } from "@/components/quran/next-assignments-list";
 
 export function TeacherDashboard() {
   const [circle, setCircle] = useState<QuranCircleResource | null>(null);
@@ -155,12 +156,15 @@ export function TeacherDashboard() {
         open={recitationOpen}
         onOpenChange={setRecitationOpen}
         onSuccess={() => {
-          setRecitationOpen(false);
+          // Don't close here — the dialog stays open for its own "الورد
+          // القادم" step after a successful save, and closes itself
+          // (onOpenChange) once that step is skipped or saved.
           setRecordsRefreshKey((k) => k + 1);
         }}
         students={studentOptions}
         quranCircleId={circle.id}
         presetStudentId={recitationPresetStudentId}
+        circleDefaultDayOfWeek={circle.default_day_of_week}
       />
 
       <div className="grid gap-4 sm:grid-cols-2">
@@ -246,6 +250,14 @@ export function TeacherDashboard() {
           key={recordsRefreshKey}
           filters={{ quran_circle_id: circle.id }}
           students={studentOptions}
+        />
+      </div>
+
+      <div>
+        <h3 className="mb-3 font-bold text-primary">الورد القادم</h3>
+        <NextAssignmentsList
+          refreshKey={recordsRefreshKey}
+          filters={{ quran_circle_id: circle.id }}
         />
       </div>
     </div>

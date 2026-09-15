@@ -12,6 +12,7 @@ import {
   Trophy,
   UserRound,
   Users,
+  UsersRound,
 } from "lucide-react";
 import type { PermissionKey } from "../permission-context";
 
@@ -25,6 +26,7 @@ export const navLinks: {
   { key: "teachers", label: "المعلمون", icon: UserRound },
   { key: "attendance", label: "الحضور والغياب", icon: ClipboardCheck },
   { key: "quran", label: "الحلقات القرآنية", icon: BookOpen },
+  { key: "groups", label: "المجموعات", icon: UsersRound },
   { key: "workshops", label: "الدورات والورش", icon: CalendarDays },
   { key: "sports-activities", label: "الأنشطة الرياضية", icon: Trophy },
   { key: "reports", label: "التقارير", icon: FileBarChart },

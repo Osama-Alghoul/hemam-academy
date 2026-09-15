@@ -20,6 +20,8 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { StaffEvaluationFormDialog } from "@/components/staff-evaluations/staff-evaluation-form-dialog";
 import { StaffEvaluationsList } from "@/components/staff-evaluations/staff-evaluations-list";
+import { NextAssignmentsList } from "@/components/quran/next-assignments-list";
+import { SupervisorNotesList } from "@/components/quran/supervisor-notes-list";
 
 const trackLabels: Record<string, string> = {
   general: "المسار العام",
@@ -186,6 +188,19 @@ export function QuranSupervisorDashboard() {
           </p>
         </Link>
       </section>
+
+      <div className="grid gap-6 sm:grid-cols-2">
+        <section className="space-y-3">
+          <h3 className="text-lg font-bold text-foreground">الورد القادم</h3>
+          <NextAssignmentsList />
+        </section>
+        <section className="space-y-3">
+          <h3 className="text-lg font-bold text-foreground">
+            ملاحظات المربين
+          </h3>
+          <SupervisorNotesList />
+        </section>
+      </div>
 
       <section className="space-y-3">
         <div className="flex items-center justify-between">

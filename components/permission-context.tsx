@@ -17,7 +17,8 @@ type PermissionKey =
   | "users"
   | "settings"
   | "bug-reports"
-  | "curriculum";
+  | "curriculum"
+  | "groups";
 
 type PermissionContextValue = {
   can: (permission: PermissionKey) => boolean;

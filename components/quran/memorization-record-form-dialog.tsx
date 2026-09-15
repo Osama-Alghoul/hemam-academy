@@ -11,6 +11,12 @@ import {
   listQuranSurahs,
   type QuranSurah,
 } from "@/lib/api/resources/quran-surahs";
+import { getStudentMemorizationPlan } from "@/lib/api/resources/memorization-plans";
+import {
+  createNextAssignment,
+  type NextAssignmentType,
+} from "@/lib/api/resources/next-assignments";
+import type { QuranCircleDayOfWeek } from "@/lib/api/resources/quran-circles";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -74,6 +80,32 @@ function todayIso(): string {
   return new Date().toISOString().slice(0, 10);
 }
 
+const WEEKDAY_INDEX: Record<QuranCircleDayOfWeek, number> = {
+  sunday: 0,
+  monday: 1,
+  tuesday: 2,
+  wednesday: 3,
+  thursday: 4,
+  friday: 5,
+  saturday: 6,
+};
+
+/** The next calendar date (today or later) that falls on the circle's default meeting day. */
+function nextOccurrenceOfWeekday(day: QuranCircleDayOfWeek): string {
+  const target = WEEKDAY_INDEX[day];
+  const now = new Date();
+  const diff = (target - now.getDay() + 7) % 7;
+  const next = new Date(now);
+  next.setDate(now.getDate() + diff);
+  return next.toISOString().slice(0, 10);
+}
+
+const nextAssignmentTypeLabels: Record<NextAssignmentType, string> = {
+  new_memorization: "حفظ جديد",
+  review: "مراجعة",
+  combined: "حفظ ومراجعة",
+};
+
 function formatDuration(totalSeconds: number): string {
   const m = Math.floor(totalSeconds / 60);
   const s = totalSeconds % 60;
@@ -93,6 +125,8 @@ export interface MemorizationRecordFormDialogProps {
   quranCircleId?: number;
   /** Preselects the student and hides the picker, e.g. when opened from a student's own profile. */
   presetStudentId?: number;
+  /** The circle's recurring meeting day — used to default the next assignment's due date. Omit to skip that default (falls back to the BE's own "+1 day"). */
+  circleDefaultDayOfWeek?: QuranCircleDayOfWeek;
 }
 
 export function MemorizationRecordFormDialog({
@@ -102,8 +136,20 @@ export function MemorizationRecordFormDialog({
   students,
   quranCircleId,
   presetStudentId,
+  circleDefaultDayOfWeek,
 }: MemorizationRecordFormDialogProps) {
   const [isPending, startTransition] = useTransition();
+  // After a successful تسميع, the dialog switches to a second step asking
+  // for the student's next-session goal (الورد القادم) instead of closing —
+  // defaulted from their MemorizationPlan, editable, skippable.
+  const [step, setStep] = useState<"record" | "next-assignment">("record");
+  const [savedStudentId, setSavedStudentId] = useState<number | null>(null);
+  const [naType, setNaType] = useState<NextAssignmentType>("new_memorization");
+  const [naSurahNumber, setNaSurahNumber] = useState("");
+  const [naPagesCount, setNaPagesCount] = useState("");
+  const [naDueDate, setNaDueDate] = useState("");
+  const [naNotes, setNaNotes] = useState("");
+  const [isSavingNa, startSavingNa] = useTransition();
 
   const [surahs, setSurahs] = useState<QuranSurah[]>([]);
 
@@ -121,6 +167,7 @@ export function MemorizationRecordFormDialog({
   const [tajweedNotes, setTajweedNotes] = useState<string[]>([]);
   const [teacherGuidance, setTeacherGuidance] = useState("");
   const [notes, setNotes] = useState("");
+  const [supervisorNote, setSupervisorNote] = useState("");
   const [date, setDate] = useState(todayIso());
 
   // Audio recording — optional, uploaded alongside the record on submit.
@@ -232,8 +279,16 @@ export function MemorizationRecordFormDialog({
     setTajweedNotes([]);
     setTeacherGuidance("");
     setNotes("");
+    setSupervisorNote("");
     setDate(todayIso());
     resetRecording();
+    setStep("record");
+    setSavedStudentId(null);
+    setNaType("new_memorization");
+    setNaSurahNumber("");
+    setNaPagesCount("");
+    setNaDueDate("");
+    setNaNotes("");
   }, [open, presetStudentId]);
 
   const selectedSurah = surahs.find((s) => String(s.number) === surahNumber);
@@ -286,6 +341,7 @@ export function MemorizationRecordFormDialog({
           teacher_guidance: teacherGuidance || undefined,
           date,
           notes: notes || undefined,
+          supervisor_note: supervisorNote || undefined,
         },
         audioFile,
       );
@@ -305,8 +361,62 @@ export function MemorizationRecordFormDialog({
         type: "success",
       });
       resetRecording();
-      onOpenChange(false);
       onSuccess();
+
+      // Move to step 2 instead of closing — default the next goal from the
+      // student's MemorizationPlan when one exists (best-effort; a 404 just
+      // means no plan is set up yet, leave the fields blank).
+      const savedId = Number(studentId);
+      setSavedStudentId(savedId);
+      setNaDueDate(
+        circleDefaultDayOfWeek ? nextOccurrenceOfWeekday(circleDefaultDayOfWeek) : "",
+      );
+      getStudentMemorizationPlan(savedId)
+        .then((plan) => {
+          if (plan.end_surah) {
+            setNaSurahNumber(String(plan.end_surah));
+          }
+          if (plan.weekly_target_pages) {
+            setNaPagesCount(String(plan.weekly_target_pages));
+          }
+        })
+        .catch(() => {
+          // No plan set up for this student yet — leave defaults blank.
+        });
+      setStep("next-assignment");
+    });
+  }
+
+  function handleSkipNextAssignment() {
+    onOpenChange(false);
+  }
+
+  function handleSaveNextAssignment() {
+    if (savedStudentId === null) {
+      return;
+    }
+    startSavingNa(async () => {
+      const result = await createNextAssignment({
+        student_id: savedStudentId,
+        quran_circle_id: quranCircleId,
+        assignment_type: naType,
+        surah_number: naSurahNumber ? Number(naSurahNumber) : null,
+        pages_count: naPagesCount ? Number(naPagesCount) : null,
+        due_date: naDueDate || null,
+        notes: naNotes || null,
+      });
+
+      if (!result.success) {
+        toast.add({
+          title: "تعذر تسجيل الورد القادم",
+          description: result.message,
+          type: "error",
+        });
+        return;
+      }
+
+      toast.add({ title: "تم تحديد الورد القادم للطالب", type: "success" });
+      onOpenChange(false);
     });
   }
 
@@ -314,6 +424,115 @@ export function MemorizationRecordFormDialog({
     <>
       <Dialog open={open} onOpenChange={handleDialogOpenChange}>
         <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-xl">
+          {step === "next-assignment" ? (
+            <>
+              <DialogHeader>
+                <DialogTitle>الورد القادم للطالب</DialogTitle>
+                <DialogDescription>
+                  حدّد هدف الجلسة القادمة — مُعبَّأ افتراضيًا من خطة الحفظ إن
+                  وُجدت، يمكنك تعديله أو تخطيه.
+                </DialogDescription>
+              </DialogHeader>
+
+              <FieldGroup className="gap-4">
+                <Field>
+                  <FieldLabel>نوع الورد</FieldLabel>
+                  <Select
+                    items={nextAssignmentTypeLabels}
+                    value={naType}
+                    onValueChange={(v) => setNaType(v as NextAssignmentType)}
+                  >
+                    <SelectTrigger className="w-full">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {Object.entries(nextAssignmentTypeLabels).map(
+                        ([value, label]) => (
+                          <SelectItem key={value} value={value}>
+                            {label}
+                          </SelectItem>
+                        ),
+                      )}
+                    </SelectContent>
+                  </Select>
+                </Field>
+
+                <div className="grid grid-cols-2 gap-3">
+                  <Field>
+                    <FieldLabel>السورة</FieldLabel>
+                    <Select
+                      items={Object.fromEntries(
+                        surahs.map((s) => [String(s.number), s.name_ar]),
+                      )}
+                      value={naSurahNumber}
+                      onValueChange={(v) => setNaSurahNumber(v ?? "")}
+                    >
+                      <SelectTrigger className="w-full">
+                        <SelectValue placeholder="اختر السورة" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {surahs.map((s) => (
+                          <SelectItem key={s.number} value={String(s.number)}>
+                            {s.name_ar}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </Field>
+                  <Field>
+                    <FieldLabel>عدد الأوجه (تقديري)</FieldLabel>
+                    <Input
+                      type="number"
+                      min={0}
+                      step={0.5}
+                      value={naPagesCount}
+                      onChange={(e) => setNaPagesCount(e.target.value)}
+                    />
+                  </Field>
+                </div>
+
+                <Field>
+                  <FieldLabel>تاريخ الاستحقاق</FieldLabel>
+                  <Input
+                    type="date"
+                    value={naDueDate}
+                    onChange={(e) => setNaDueDate(e.target.value)}
+                  />
+                </Field>
+
+                <Field>
+                  <FieldLabel>ملاحظات وتوجيهات (اختياري)</FieldLabel>
+                  <Textarea
+                    rows={2}
+                    value={naNotes}
+                    onChange={(e) => setNaNotes(e.target.value)}
+                  />
+                </Field>
+              </FieldGroup>
+
+              <DialogFooter className="mt-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  disabled={isSavingNa}
+                  onClick={handleSkipNextAssignment}
+                >
+                  تخطي
+                </Button>
+                <Button
+                  type="button"
+                  disabled={isSavingNa}
+                  onClick={handleSaveNextAssignment}
+                >
+                  {isSavingNa ? (
+                    <Loader2 className="size-4 animate-spin" />
+                  ) : null}
+                  حفظ الورد القادم
+                </Button>
+              </DialogFooter>
+            </>
+          ) : (
+            <>
           <DialogHeader>
             <DialogTitle>تسجيل تسميع</DialogTitle>
             <DialogDescription>
@@ -634,6 +853,16 @@ export function MemorizationRecordFormDialog({
                 onChange={(e) => setNotes(e.target.value)}
               />
             </Field>
+
+            <Field>
+              <FieldLabel>ملاحظة للمشرف القرآني (اختياري)</FieldLabel>
+              <Textarea
+                rows={2}
+                placeholder="ملاحظة موجّهة تحديدًا لانتباه المشرف القرآني، مثال: طالب يحتاج متابعة خاصة."
+                value={supervisorNote}
+                onChange={(e) => setSupervisorNote(e.target.value)}
+              />
+            </Field>
           </FieldGroup>
 
           <DialogFooter className="mt-2">
@@ -655,6 +884,8 @@ export function MemorizationRecordFormDialog({
               )}
             </Button>
           </DialogFooter>
+            </>
+          )}
         </DialogContent>
       </Dialog>
 
