@@ -10,7 +10,12 @@ import type { SportsEvaluationResource } from "./sports-activities";
 
 export type Gender = "male" | "female";
 export type QuranPathKey = "general" | "special";
-export type EducationalStage = "primary" | "middle" | "secondary";
+// Was a fixed 3-value enum (primary/middle/secondary); the BE now manages
+// stages dynamically via GET /educational-stages (see ./educational-stages)
+// — current codes are young_leader/al_rowad/tawaq/safir_al_safwa, with the
+// legacy three still accepted for old records. A plain string so any
+// admin-added stage code round-trips without a type change here.
+export type EducationalStage = string;
 
 export interface StudentResource {
   id: number;
@@ -22,6 +27,11 @@ export interface StudentResource {
   gender: Gender;
   quran_path: string;
   educational_stage: EducationalStage;
+  // BE-computed Arabic label for educational_stage (dynamic-stage-aware,
+  // falls back to the legacy static map for primary/middle/secondary) —
+  // prefer this over a local label map wherever a full StudentResource is
+  // already in hand.
+  educational_stage_label?: string;
   medical_notes: string | null;
   is_active: boolean;
   // is_paid is always present (derived, same audience as students.view).

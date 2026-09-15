@@ -25,12 +25,6 @@ function Field({ label, value }: { label: string; value: string }) {
   );
 }
 
-const stageLabels: Record<string, string> = {
-  primary: "ابتدائي",
-  middle: "متوسط",
-  secondary: "ثانوي",
-};
-
 const genderLabels: Record<string, string> = {
   male: "بنين",
   female: "بنات",
@@ -170,7 +164,7 @@ export default async function TeacherDetailPage({
                       )}
                     </TableCell>
                     <TableCell>
-                      {stageLabels[student.educational_stage] ??
+                      {student.educational_stage_label ??
                         student.educational_stage}
                     </TableCell>
                     <TableCell>
@@ -233,7 +227,7 @@ export default async function TeacherDetailPage({
                       )}
                     </TableCell>
                     <TableCell>
-                      {stageLabels[student.educational_stage] ??
+                      {student.educational_stage_label ??
                         student.educational_stage}
                     </TableCell>
                     <TableCell>

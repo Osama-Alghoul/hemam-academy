@@ -8,12 +8,6 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { loadChildrenWithProfiles, type ChildWithProfile } from "./children-with-profiles";
 
 const genderLabels: Record<string, string> = { male: "ذكر", female: "أنثى" };
-const stageLabels: Record<string, string> = {
-  primary: "ابتدائي",
-  middle: "متوسط",
-  secondary: "ثانوي",
-  intermediate: "متوسط",
-};
 
 export function MyChildren() {
   const [children, setChildren] = useState<ChildWithProfile[] | null>(null);
@@ -74,7 +68,7 @@ export function MyChildren() {
               <p className="font-bold text-primary">{student.full_name}</p>
               <p className="mt-1 text-xs text-muted-foreground">
                 {genderLabels[student.gender] ?? student.gender} ·{" "}
-                {stageLabels[student.educational_stage] ?? student.educational_stage}
+                {student.educational_stage_label ?? student.educational_stage}
               </p>
             </div>
             <Badge variant={student.is_active ? "default" : "outline"}>

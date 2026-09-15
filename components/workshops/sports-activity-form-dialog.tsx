@@ -53,9 +53,16 @@ const statusLabels: Record<SportsActivityStatus, string> = {
   cancelled: "ملغى",
 };
 
+const genderLabels: Record<string, string> = {
+  male: "بنين",
+  female: "بنات",
+  mixed: "مختلطة",
+};
+
 const schema = z.object({
   academic_term_id: z.string().trim().min(1, "الفصل الدراسي مطلوب."),
   title: z.string().trim().min(1, "عنوان النشاط مطلوب."),
+  gender: z.enum(["male", "female", "mixed"]),
   description: z.string().trim().optional(),
   activity_type: z.string().trim().optional(),
   activity_date: z.string().trim().min(1, "تاريخ النشاط مطلوب."),
@@ -125,6 +132,7 @@ export function SportsActivityFormDialog({
         ? String(activity.academic_term_id)
         : "",
       title: activity?.title ?? "",
+      gender: activity?.gender ?? "male",
       description: activity?.description ?? "",
       activity_type: activity?.activity_type ?? "",
       activity_date: activity?.activity_date ?? "",
@@ -156,6 +164,7 @@ export function SportsActivityFormDialog({
           ? await createSportsActivity({
               academic_term_id: Number(values.academic_term_id),
               title: values.title,
+              gender: values.gender,
               description: values.description || null,
               activity_type: values.activity_type || null,
               activity_date: values.activity_date,
@@ -169,6 +178,7 @@ export function SportsActivityFormDialog({
           : await updateSportsActivity(activity!.id, {
               academic_term_id: Number(values.academic_term_id),
               title: values.title,
+              gender: values.gender,
               description: values.description || null,
               activity_type: values.activity_type || undefined,
               activity_date: values.activity_date,
@@ -184,6 +194,7 @@ export function SportsActivityFormDialog({
         const knownFields: (keyof FormValues)[] = [
           "academic_term_id",
           "title",
+          "gender",
           "activity_date",
           "activity_type",
           "start_time",
@@ -301,6 +312,32 @@ export function SportsActivityFormDialog({
                 <Input id="activity-location" {...register("location")} />
               </Field>
             </div>
+
+            <Field>
+              <FieldLabel>الجنس</FieldLabel>
+              <Controller
+                control={control}
+                name="gender"
+                render={({ field }) => (
+                  <Select
+                    items={genderLabels}
+                    value={field.value}
+                    onValueChange={(v) => field.onChange(v)}
+                  >
+                    <SelectTrigger className="w-full">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {Object.entries(genderLabels).map(([value, label]) => (
+                        <SelectItem key={value} value={value}>
+                          {label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                )}
+              />
+            </Field>
 
             <div className="grid grid-cols-2 gap-3">
               <Field data-invalid={!!errors.start_time}>

@@ -5,7 +5,10 @@ import { getCurrentUser } from "@/app/actions/auth";
 import { getRouteGuard } from "@/lib/route-permissions";
 import { ApiError } from "@/lib/api/http";
 import { getSportsActivity } from "@/lib/api/resources/sports-activities";
-import { statusLabels } from "@/components/sports-activities/sports-activities-management";
+import {
+  genderLabels,
+  statusLabels,
+} from "@/components/sports-activities/sports-activities-management";
 import { SportsActivityWorkspace } from "@/components/sports-activities/sports-activity-workspace";
 import { Badge } from "@/components/ui/badge";
 
@@ -81,6 +84,10 @@ export default async function SportsActivityDetailPage({
             value={activity.academic_term?.name ?? "—"}
           />
           <Field label="نوع النشاط" value={activity.activity_type || "—"} />
+          <Field
+            label="الجنس"
+            value={genderLabels[activity.gender] ?? activity.gender}
+          />
           <Field label="التاريخ" value={activity.activity_date} />
           <Field
             label="الوقت"

@@ -29,13 +29,6 @@ function Field({ label, value }: { label: string; value: string }) {
   );
 }
 
-const stageLabels: Record<string, string> = {
-  primary: "ابتدائي",
-  middle: "متوسط",
-  secondary: "ثانوي",
-  intermediate: "متوسط", // legacy seed data used this label before a rename
-};
-
 const dayOfWeekLabels: Record<string, string> = {
   saturday: "السبت",
   sunday: "الأحد",
@@ -44,6 +37,12 @@ const dayOfWeekLabels: Record<string, string> = {
   wednesday: "الأربعاء",
   thursday: "الخميس",
   friday: "الجمعة",
+};
+
+const genderLabels: Record<string, string> = {
+  male: "بنين",
+  female: "بنات",
+  mixed: "مختلطة",
 };
 
 export default async function QuranCircleDetailPage({
@@ -124,6 +123,10 @@ export default async function QuranCircleDetailPage({
             label="الفصل الدراسي"
             value={circle.academic_term?.name ?? "—"}
           />
+          <Field
+            label="الجنس"
+            value={genderLabels[circle.gender] ?? circle.gender}
+          />
           <Field label="المسار القرآني" value={pathLabel} />
           <Field label="السعة القصوى" value={String(circle.max_capacity)} />
           <Field
@@ -199,7 +202,7 @@ export default async function QuranCircleDetailPage({
                     )}
                   </TableCell>
                   <TableCell>
-                    {stageLabels[student.educational_stage] ??
+                    {student.educational_stage_label ??
                       student.educational_stage}
                   </TableCell>
                   <TableCell>

@@ -15,6 +15,8 @@ export type QuranCircleDayOfWeek =
   | "thursday"
   | "friday";
 
+export type QuranCircleGender = "male" | "female" | "mixed";
+
 export interface QuranCircleResource {
   id: number;
   academic_term_id: number;
@@ -22,6 +24,8 @@ export interface QuranCircleResource {
   teacher_id: number | null;
   teacher?: UserResource | null;
   name: string;
+  // Defaults to "male" on the BE for rows created before this field existed.
+  gender: QuranCircleGender;
   quran_path: string;
   description: string | null;
   max_capacity: number;
@@ -41,6 +45,7 @@ export interface QuranCircleResource {
 export interface QuranCircleFilters {
   academic_term_id?: number;
   quran_path?: string;
+  gender?: QuranCircleGender;
   teacher_id?: number;
   is_active?: boolean;
   per_page?: number;
@@ -51,6 +56,7 @@ export interface StoreQuranCircleRequest {
   academic_term_id: number;
   teacher_id?: number | null;
   name: string;
+  gender?: QuranCircleGender | null;
   quran_path?: string | null;
   description?: string | null;
   max_capacity?: number | null;
@@ -63,6 +69,7 @@ export interface UpdateQuranCircleRequest {
   academic_term_id?: number;
   teacher_id?: number | null;
   name?: string;
+  gender?: QuranCircleGender | null;
   quran_path?: string | null;
   description?: string | null;
   max_capacity?: number | null;

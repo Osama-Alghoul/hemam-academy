@@ -1,11 +1,10 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { AlertCircle, BookOpen, ChevronLeft, ChevronRight, Share2 } from "lucide-react";
+import { AlertCircle, BookOpen, ChevronLeft, ChevronRight } from "lucide-react";
 import type { PaginationMeta } from "@/lib/api/types";
 import {
   listMemorizationRecords,
-  shareMemorizationReport,
   type MemorizationRecordFilters,
   type MemorizationRecordResource,
 } from "@/lib/api/resources/memorization-records";
@@ -88,29 +87,29 @@ export function MemorizationRecordsList({
   const showStudentFilter =
     !hideStudentColumn && students !== undefined && students.length > 0;
 
-  async function handleShare(record: MemorizationRecordResource) {
-    setSharingId(record.id);
-    try {
-      const report = await shareMemorizationReport(record.id);
-      if (!report.parent_phone) {
-        toast.add({
-          title: "لا يوجد رقم هاتف لولي الأمر",
-          description: "لم يتم تسجيل رقم هاتف لولي أمر هذا الطالب.",
-          type: "error",
-        });
-        return;
-      }
-      window.open(report.whatsapp_url, "_blank", "noopener,noreferrer");
-    } catch (err: unknown) {
-      toast.add({
-        title: "تعذر إنشاء تقرير المشاركة",
-        description: err instanceof Error ? err.message : undefined,
-        type: "error",
-      });
-    } finally {
-      setSharingId(null);
-    }
-  }
+  // async function handleShare(record: MemorizationRecordResource) {
+  //   setSharingId(record.id);
+  //   try {
+  //     const report = await shareMemorizationReport(record.id);
+  //     if (!report.parent_phone) {
+  //       toast.add({
+  //         title: "لا يوجد رقم هاتف لولي الأمر",
+  //         description: "لم يتم تسجيل رقم هاتف لولي أمر هذا الطالب.",
+  //         type: "error",
+  //       });
+  //       return;
+  //     }
+  //     window.open(report.whatsapp_url, "_blank", "noopener,noreferrer");
+  //   } catch (err: unknown) {
+  //     toast.add({
+  //       title: "تعذر إنشاء تقرير المشاركة",
+  //       description: err instanceof Error ? err.message : undefined,
+  //       type: "error",
+  //     });
+  //   } finally {
+  //     setSharingId(null);
+  //   }
+  // }
 
   const columnCount = hideStudentColumn ? 5 : 6;
 
@@ -120,7 +119,9 @@ export function MemorizationRecordsList({
         <Select
           items={{
             all: "كل الطلاب",
-            ...Object.fromEntries(students!.map((s) => [String(s.id), s.full_name])),
+            ...Object.fromEntries(
+              students!.map((s) => [String(s.id), s.full_name]),
+            ),
           }}
           value={studentFilter}
           onValueChange={(v) => {
@@ -142,120 +143,112 @@ export function MemorizationRecordsList({
         </Select>
       ) : null}
 
-    <div className="overflow-hidden rounded-2xl border border-border bg-card shadow-sm">
-      <Table>
-        <TableHeader>
-          <TableRow>
-            {hideStudentColumn ? null : <TableHead>الطالب</TableHead>}
-            <TableHead>المقطع</TableHead>
-            <TableHead>النوع</TableHead>
-            <TableHead>الدرجة</TableHead>
-            <TableHead>التقييم</TableHead>
-            <TableHead>التاريخ</TableHead>
-            <TableHead className="text-left">مشاركة</TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {loading ? (
-            Array.from({ length: 4 }).map((_, i) => (
-              <TableRow key={i}>
-                {Array.from({ length: columnCount }).map((__, j) => (
-                  <TableCell key={j}>
-                    <Skeleton className="h-4 w-full max-w-24" />
-                  </TableCell>
-                ))}
-              </TableRow>
-            ))
-          ) : error ? (
+      <div className="overflow-hidden rounded-2xl border border-border bg-card shadow-sm">
+        <Table>
+          <TableHeader>
             <TableRow>
-              <TableCell colSpan={columnCount} className="py-10 text-center">
-                <div className="flex flex-col items-center gap-3 text-sm text-muted-foreground">
-                  <AlertCircle className="size-6 text-destructive" />
-                  {error}
-                  <Button variant="outline" size="sm" onClick={fetchRecords}>
-                    إعادة المحاولة
-                  </Button>
-                </div>
-              </TableCell>
+              {hideStudentColumn ? null : <TableHead>الطالب</TableHead>}
+              <TableHead>المقطع</TableHead>
+              <TableHead>النوع</TableHead>
+              <TableHead>الدرجة</TableHead>
+              <TableHead>التقييم</TableHead>
+              <TableHead>التاريخ</TableHead>
+              {/* <TableHead className="text-left">مشاركة</TableHead> */}
             </TableRow>
-          ) : records.length === 0 ? (
-            <TableRow>
-              <TableCell colSpan={columnCount} className="py-10 text-center">
-                <div className="flex flex-col items-center gap-2 text-sm text-muted-foreground">
-                  <BookOpen className="size-6" />
-                  لا يوجد سجلات تسميع بعد.
-                </div>
-              </TableCell>
-            </TableRow>
-          ) : (
-            records.map((record) => (
-              <TableRow key={record.id}>
-                {hideStudentColumn ? null : (
-                  <TableCell className="font-semibold text-foreground">
-                    {record.student?.full_name ?? `طالب #${record.student_id}`}
-                  </TableCell>
-                )}
-                <TableCell>
-                  سورة رقم {record.surah_number} ({record.from_verse}-
-                  {record.to_verse})
-                </TableCell>
-                <TableCell>{record.recitation_type_label}</TableCell>
-                <TableCell>{record.score}/10</TableCell>
-                <TableCell>
-                  <Badge
-                    variant={
-                      record.mastery_level === "excellent" ? "default" : "outline"
-                    }
-                  >
-                    {record.mastery_level_label}
-                  </Badge>
-                </TableCell>
-                <TableCell>{record.date}</TableCell>
-                <TableCell className="text-left">
-                  <Button
-                    variant="ghost"
-                    size="icon-sm"
-                    aria-label="مشاركة عبر واتساب"
-                    disabled={sharingId === record.id}
-                    onClick={() => handleShare(record)}
-                  >
-                    <Share2 className="size-4" />
-                  </Button>
+          </TableHeader>
+          <TableBody>
+            {loading ? (
+              Array.from({ length: 4 }).map((_, i) => (
+                <TableRow key={i}>
+                  {Array.from({ length: columnCount }).map((__, j) => (
+                    <TableCell key={j}>
+                      <Skeleton className="h-4 w-full max-w-24" />
+                    </TableCell>
+                  ))}
+                </TableRow>
+              ))
+            ) : error ? (
+              <TableRow>
+                <TableCell colSpan={columnCount} className="py-10 text-center">
+                  <div className="flex flex-col items-center gap-3 text-sm text-muted-foreground">
+                    <AlertCircle className="size-6 text-destructive" />
+                    {error}
+                    <Button variant="outline" size="sm" onClick={fetchRecords}>
+                      إعادة المحاولة
+                    </Button>
+                  </div>
                 </TableCell>
               </TableRow>
-            ))
-          )}
-        </TableBody>
-      </Table>
+            ) : records.length === 0 ? (
+              <TableRow>
+                <TableCell colSpan={columnCount} className="py-10 text-center">
+                  <div className="flex flex-col items-center gap-2 text-sm text-muted-foreground">
+                    <BookOpen className="size-6" />
+                    لا يوجد سجلات تسميع بعد.
+                  </div>
+                </TableCell>
+              </TableRow>
+            ) : (
+              records.map((record) => (
+                <TableRow key={record.id}>
+                  {hideStudentColumn ? null : (
+                    <TableCell className="font-semibold text-foreground">
+                      {record.student?.full_name ??
+                        `طالب #${record.student_id}`}
+                    </TableCell>
+                  )}
+                  <TableCell>
+                    سورة رقم {record.surah_number} ({record.from_verse}-
+                    {record.to_verse})
+                  </TableCell>
+                  <TableCell>{record.recitation_type_label}</TableCell>
+                  <TableCell>{record.score}/10</TableCell>
+                  <TableCell>
+                    <Badge
+                      variant={
+                        record.mastery_level === "excellent"
+                          ? "default"
+                          : "outline"
+                      }
+                    >
+                      {record.mastery_level_label}
+                    </Badge>
+                  </TableCell>
+                  <TableCell>{record.date}</TableCell>
+                </TableRow>
+              ))
+            )}
+          </TableBody>
+        </Table>
 
-      {meta && meta.lastPage > 1 ? (
-        <div className="flex items-center justify-between border-t border-border p-4 text-sm text-muted-foreground">
-          <p>
-            {meta.total} سجل — صفحة {meta.currentPage} من {meta.lastPage}
-          </p>
-          <div className="flex items-center gap-2">
-            <Button
-              variant="outline"
-              size="icon-sm"
-              disabled={meta.currentPage <= 1}
-              onClick={() => setPage((p) => p - 1)}
-              aria-label="الصفحة السابقة"
-            >
-              <ChevronRight className="size-4" />
-            </Button>
-            <Button
-              variant="outline"
-              size="icon-sm"
-              disabled={meta.currentPage >= meta.lastPage}
-              onClick={() => setPage((p) => p + 1)}
-              aria-label="الصفحة التالية"
-            >
-              <ChevronLeft className="size-4" />
-            </Button>
+        {meta && meta.lastPage > 1 ? (
+          <div className="flex items-center justify-between border-t border-border p-4 text-sm text-muted-foreground">
+            <p>
+              {meta.total} سجل — صفحة {meta.currentPage} من {meta.lastPage}
+            </p>
+            <div className="flex items-center gap-2">
+              <Button
+                variant="outline"
+                size="icon-sm"
+                disabled={meta.currentPage <= 1}
+                onClick={() => setPage((p) => p - 1)}
+                aria-label="الصفحة السابقة"
+              >
+                <ChevronRight className="size-4" />
+              </Button>
+              <Button
+                variant="outline"
+                size="icon-sm"
+                disabled={meta.currentPage >= meta.lastPage}
+                onClick={() => setPage((p) => p + 1)}
+                aria-label="الصفحة التالية"
+              >
+                <ChevronLeft className="size-4" />
+              </Button>
+            </div>
           </div>
-        </div>
-      ) : null}
-    </div>
+        ) : null}
+      </div>
     </div>
   );
 }

@@ -7,6 +7,7 @@ import type { StudentResource } from "./students";
 import type { AcademicTermResource } from "./terms";
 
 export type SportsActivityStatus = "scheduled" | "completed" | "cancelled";
+export type SportsActivityGender = "male" | "female" | "mixed";
 
 export interface SportsPreparationResource {
   id: number;
@@ -42,6 +43,8 @@ export interface SportsActivityResource {
   academic_term_id: number;
   academic_term?: AcademicTermResource;
   title: string;
+  // Defaults to "male" on the BE for rows created before this field existed.
+  gender: SportsActivityGender;
   description: string | null;
   activity_type: string;
   activity_date: string;
@@ -76,6 +79,7 @@ export interface SportsActivityFilters {
 export interface StoreSportsActivityRequest {
   academic_term_id: number;
   title: string;
+  gender?: SportsActivityGender | null;
   description?: string | null;
   activity_type?: string | null;
   activity_date: string;
@@ -90,6 +94,7 @@ export interface StoreSportsActivityRequest {
 export interface UpdateSportsActivityRequest {
   academic_term_id?: number;
   title?: string;
+  gender?: SportsActivityGender | null;
   description?: string | null;
   activity_type?: string;
   activity_date?: string;

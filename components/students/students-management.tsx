@@ -22,9 +22,12 @@ import {
   deleteStudent,
   listStudents,
   updateStudent,
-  type EducationalStage,
   type StudentResource,
 } from "@/lib/api/resources/students";
+import {
+  listEducationalStages,
+  type EducationalStageResource,
+} from "@/lib/api/resources/educational-stages";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
@@ -66,13 +69,6 @@ import { StudentFormDialog } from "./student-form-dialog";
 
 const PER_PAGE = 10;
 
-const stageLabels: Record<string, string> = {
-  primary: "ابتدائي",
-  middle: "متوسط",
-  secondary: "ثانوي",
-  intermediate: "متوسط", // legacy seed data used this label before a rename
-};
-
 const quranPathLabels: Record<string, string> = {
   general: "المسار العام",
   special: "المسار الخاص",
@@ -105,6 +101,7 @@ export function StudentsManagement({
   const [students, setStudents] = useState<StudentResource[]>([]);
   const [meta, setMeta] = useState<PaginationMeta | null>(null);
   const [parents, setParents] = useState<ParentResource[]>([]);
+  const [stages, setStages] = useState<EducationalStageResource[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -134,6 +131,9 @@ export function StudentsManagement({
       .catch(() => {
         // parent picker degrades gracefully if this fails
       });
+    listEducationalStages({ is_active: true })
+      .then(setStages)
+      .catch(() => setStages([]));
   }, []);
 
   const fetchStudents = useCallback(() => {
@@ -141,8 +141,7 @@ export function StudentsManagement({
     setError(null);
     listStudents({
       name: search || undefined,
-      educational_stage:
-        stageFilter !== "all" ? (stageFilter as EducationalStage) : undefined,
+      educational_stage: stageFilter !== "all" ? stageFilter : undefined,
       page,
       per_page: PER_PAGE,
     })
@@ -219,9 +218,9 @@ export function StudentsManagement({
           <Select
             items={{
               all: "كل المراحل",
-              primary: "ابتدائي",
-              middle: "متوسط",
-              secondary: "ثانوي",
+              ...Object.fromEntries(
+                stages.map((s) => [s.code ?? String(s.id), s.name]),
+              ),
             }}
             value={stageFilter}
             onValueChange={(value) => {
@@ -234,9 +233,11 @@ export function StudentsManagement({
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="all">كل المراحل</SelectItem>
-              <SelectItem value="primary">ابتدائي</SelectItem>
-              <SelectItem value="middle">متوسط</SelectItem>
-              <SelectItem value="secondary">ثانوي</SelectItem>
+              {stages.map((s) => (
+                <SelectItem key={s.id} value={s.code ?? String(s.id)}>
+                  {s.name}
+                </SelectItem>
+              ))}
             </SelectContent>
           </Select>
           {canCreate ? (
@@ -333,7 +334,7 @@ export function StudentsManagement({
                   </TableCell>
                   <TableCell>{student.parent?.user?.name ?? "—"}</TableCell>
                   <TableCell>
-                    {stageLabels[student.educational_stage] ??
+                    {student.educational_stage_label ??
                       student.educational_stage}
                   </TableCell>
                   <TableCell>

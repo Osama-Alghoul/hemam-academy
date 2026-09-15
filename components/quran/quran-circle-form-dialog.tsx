@@ -60,10 +60,17 @@ const dayOfWeekLabels: Record<QuranCircleDayOfWeek, string> = {
   friday: "الجمعة",
 };
 
+const genderLabels: Record<string, string> = {
+  male: "بنين",
+  female: "بنات",
+  mixed: "مختلطة",
+};
+
 const schema = z.object({
   academic_term_id: z.string().trim().min(1, "الفصل الدراسي مطلوب."),
   teacher_id: z.string().trim().optional(),
   name: z.string().trim().min(1, "اسم الحلقة مطلوب."),
+  gender: z.enum(["male", "female", "mixed"]),
   quran_path: z.string().trim().optional(),
   description: z.string().trim().optional(),
   max_capacity: z
@@ -136,6 +143,7 @@ export function QuranCircleFormDialog({
         : "",
       teacher_id: circle?.teacher_id ? String(circle.teacher_id) : "",
       name: circle?.name ?? "",
+      gender: circle?.gender ?? "male",
       quran_path: circle?.quran_path ?? "",
       description: circle?.description ?? "",
       max_capacity: circle?.max_capacity ? String(circle.max_capacity) : "",
@@ -151,6 +159,7 @@ export function QuranCircleFormDialog({
         academic_term_id: Number(values.academic_term_id),
         teacher_id: values.teacher_id ? Number(values.teacher_id) : null,
         name: values.name,
+        gender: values.gender,
         quran_path: values.quran_path || null,
         description: values.description || null,
         max_capacity: values.max_capacity
@@ -174,6 +183,7 @@ export function QuranCircleFormDialog({
           "academic_term_id",
           "teacher_id",
           "name",
+          "gender",
           "quran_path",
           "max_capacity",
         ];
@@ -294,25 +304,23 @@ export function QuranCircleFormDialog({
 
             <div className="grid grid-cols-2 gap-3">
               <Field>
-                <FieldLabel>المسار القرآني</FieldLabel>
+                <FieldLabel>الجنس</FieldLabel>
                 <Controller
                   control={control}
-                  name="quran_path"
+                  name="gender"
                   render={({ field }) => (
                     <Select
-                      items={Object.fromEntries(
-                        paths.map((p) => [p.key, p.name]),
-                      )}
+                      items={genderLabels}
                       value={field.value}
-                      onValueChange={(v) => field.onChange(v ?? "")}
+                      onValueChange={(v) => field.onChange(v)}
                     >
                       <SelectTrigger className="w-full">
-                        <SelectValue placeholder="اختر المسار" />
+                        <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
-                        {paths.map((p) => (
-                          <SelectItem key={p.id} value={p.key}>
-                            {p.name}
+                        {Object.entries(genderLabels).map(([value, label]) => (
+                          <SelectItem key={value} value={value}>
+                            {label}
                           </SelectItem>
                         ))}
                       </SelectContent>
@@ -336,6 +344,34 @@ export function QuranCircleFormDialog({
                 />
               </Field>
             </div>
+
+            <Field>
+              <FieldLabel>المسار القرآني</FieldLabel>
+              <Controller
+                control={control}
+                name="quran_path"
+                render={({ field }) => (
+                  <Select
+                    items={Object.fromEntries(
+                      paths.map((p) => [p.key, p.name]),
+                    )}
+                    value={field.value}
+                    onValueChange={(v) => field.onChange(v ?? "")}
+                  >
+                    <SelectTrigger className="w-full">
+                      <SelectValue placeholder="اختر المسار" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {paths.map((p) => (
+                        <SelectItem key={p.id} value={p.key}>
+                          {p.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                )}
+              />
+            </Field>
 
             <div className="grid grid-cols-2 gap-3">
               <Field>

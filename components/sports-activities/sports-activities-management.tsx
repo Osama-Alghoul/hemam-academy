@@ -65,6 +65,12 @@ export const statusLabels: Record<SportsActivityStatus, string> = {
   cancelled: "ملغى",
 };
 
+export const genderLabels: Record<string, string> = {
+  male: "بنين",
+  female: "بنات",
+  mixed: "مختلطة",
+};
+
 type DialogState = {
   mode: "create" | "edit";
   activity?: SportsActivityResource;
@@ -144,7 +150,7 @@ export function SportsActivitiesManagement({
     fetchActivities();
   }
 
-  const columnCount = hasRowActions ? 7 : 6;
+  const columnCount = hasRowActions ? 8 : 7;
 
   return (
     <div className="space-y-5">
@@ -183,6 +189,7 @@ export function SportsActivitiesManagement({
             <TableRow>
               <TableHead>العنوان</TableHead>
               <TableHead>النوع</TableHead>
+              <TableHead>الجنس</TableHead>
               <TableHead>التاريخ والوقت</TableHead>
               <TableHead>المجموعة</TableHead>
               <TableHead>المكان</TableHead>
@@ -239,6 +246,9 @@ export function SportsActivitiesManagement({
                     {activity.title}
                   </TableCell>
                   <TableCell>{activity.activity_type || "—"}</TableCell>
+                  <TableCell>
+                    {genderLabels[activity.gender] ?? activity.gender}
+                  </TableCell>
                   <TableCell>
                     {activity.activity_date}
                     {activity.start_time ? (

@@ -68,6 +68,12 @@ import { QuranCircleFormDialog } from "./quran-circle-form-dialog";
 
 const PER_PAGE = 10;
 
+const genderLabels: Record<string, string> = {
+  male: "بنين",
+  female: "بنات",
+  mixed: "مختلطة",
+};
+
 type DialogState = {
   mode: "create" | "edit";
   circle?: QuranCircleResource;
@@ -221,6 +227,7 @@ export function QuranCirclesTab() {
             <TableRow>
               <TableHead>الاسم</TableHead>
               <TableHead>المعلم</TableHead>
+              <TableHead>الجنس</TableHead>
               <TableHead>عدد الطلاب</TableHead>
               <TableHead>السعة</TableHead>
               <TableHead>الحالة</TableHead>
@@ -233,7 +240,7 @@ export function QuranCirclesTab() {
             {loading ? (
               Array.from({ length: 4 }).map((_, i) => (
                 <TableRow key={i}>
-                  {Array.from({ length: hasRowActions ? 6 : 5 }).map((__, j) => (
+                  {Array.from({ length: hasRowActions ? 7 : 6 }).map((__, j) => (
                     <TableCell key={j}>
                       <Skeleton className="h-4 w-full max-w-28" />
                     </TableCell>
@@ -243,7 +250,7 @@ export function QuranCirclesTab() {
             ) : error ? (
               <TableRow>
                 <TableCell
-                  colSpan={hasRowActions ? 6 : 5}
+                  colSpan={hasRowActions ? 7 : 6}
                   className="py-10 text-center"
                 >
                   <div className="flex flex-col items-center gap-3 text-sm text-muted-foreground">
@@ -258,7 +265,7 @@ export function QuranCirclesTab() {
             ) : circles.length === 0 ? (
               <TableRow>
                 <TableCell
-                  colSpan={hasRowActions ? 6 : 5}
+                  colSpan={hasRowActions ? 7 : 6}
                   className="py-10 text-center"
                 >
                   <div className="flex flex-col items-center gap-2 text-sm text-muted-foreground">
@@ -278,6 +285,9 @@ export function QuranCirclesTab() {
                     {circle.name}
                   </TableCell>
                   <TableCell>{circle.teacher?.name ?? "—"}</TableCell>
+                  <TableCell>
+                    {genderLabels[circle.gender] ?? circle.gender}
+                  </TableCell>
                   <TableCell>{circle.students_count ?? "—"}</TableCell>
                   <TableCell>{circle.max_capacity}</TableCell>
                   <TableCell>

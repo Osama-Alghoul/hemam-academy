@@ -23,13 +23,6 @@ import {
 import { QuranPlanRangeBar } from "@/components/students/quran-plan-range-bar";
 import { StudentProgressionSection } from "@/components/students/student-progression-section";
 
-const stageLabels: Record<string, string> = {
-  primary: "ابتدائي",
-  middle: "متوسط",
-  secondary: "ثانوي",
-  intermediate: "متوسط", // legacy seed data used this label before a rename
-};
-
 const quranPathLabels: Record<string, string> = {
   general: "المسار العام",
   special: "المسار الخاص",
@@ -126,8 +119,7 @@ export default async function StudentDetailPage({
         { label: "الجنس", value: student.gender === "male" ? "ذكر" : "أنثى" },
         {
           label: "المرحلة الدراسية",
-          value:
-            stageLabels[student.educational_stage] ?? student.educational_stage,
+          value: student.educational_stage_label ?? student.educational_stage,
         },
         {
           label: "المسار القرآني",
@@ -363,10 +355,7 @@ export default async function StudentDetailPage({
           />
           <Field
             label="المرحلة الدراسية"
-            value={
-              stageLabels[student.educational_stage] ??
-              student.educational_stage
-            }
+            value={student.educational_stage_label ?? student.educational_stage}
           />
           <Field
             label="المسار القرآني"

@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useTransition } from "react";
+import { useEffect, useMemo, useState, useTransition } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -13,6 +13,10 @@ import {
   type StudentResource,
   type UpdateStudentRequest,
 } from "@/lib/api/resources/students";
+import {
+  listEducationalStages,
+  type EducationalStageResource,
+} from "@/lib/api/resources/educational-stages";
 import { useUser } from "@/components/user-context";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -49,7 +53,7 @@ function buildSchema(mode: "create" | "edit") {
       birth_date: z.string().trim().optional(),
       gender: z.enum(["male", "female"]),
       quran_path: z.enum(["general", "special"]),
-      educational_stage: z.enum(["primary", "middle", "secondary"]),
+      educational_stage: z.string().trim().min(1, "المرحلة الدراسية مطلوبة."),
       medical_notes: z.string().trim().optional(),
       amount_paid: z.string().trim().optional(),
       discount_name: z.string().trim().optional(),
@@ -82,11 +86,6 @@ type StudentFormValues = z.infer<ReturnType<typeof buildSchema>>;
 
 const genderLabels: Record<string, string> = { male: "ذكر", female: "أنثى" };
 const quranPathLabels: Record<string, string> = { general: "المسار العام", special: "المسار الخاص" };
-const stageLabels: Record<string, string> = {
-  primary: "ابتدائي",
-  middle: "متوسط",
-  secondary: "ثانوي",
-};
 
 export interface StudentFormDialogProps {
   mode: "create" | "edit";
@@ -110,6 +109,38 @@ export function StudentFormDialog({
   const { user } = useUser();
   const canViewFinancial = user?.permissions.includes("financial.view") ?? false;
 
+  // Educational stages moved from a fixed 3-value enum to a BE-managed
+  // dynamic list (young_leader/al_rowad/tawaq/safir_al_safwa today) — fetch
+  // live instead of hardcoding, same convention as quran_path/terms/etc.
+  const [stages, setStages] = useState<EducationalStageResource[]>([]);
+
+  useEffect(() => {
+    if (!open) {
+      return;
+    }
+    listEducationalStages({ is_active: true })
+      .then(setStages)
+      .catch(() => setStages([]));
+  }, [open]);
+
+  // Fall back to the current student's own code/label when it isn't in the
+  // fetched active list (a legacy code like "primary", or a stage since
+  // deactivated) — otherwise the Select would silently show the raw code
+  // instead of an Arabic label.
+  const stageItems = useMemo(() => {
+    const items: Record<string, string> = Object.fromEntries(
+      stages.map((s) => [s.code ?? String(s.id), s.name]),
+    );
+    if (
+      student?.educational_stage &&
+      !(student.educational_stage in items)
+    ) {
+      items[student.educational_stage] =
+        student.educational_stage_label ?? student.educational_stage;
+    }
+    return items;
+  }, [stages, student]);
+
   const {
     register,
     control,
@@ -129,7 +160,7 @@ export function StudentFormDialog({
       birth_date: student?.birth_date ?? "",
       gender: student?.gender ?? "male",
       quran_path: student?.quran_path === "special" ? "special" : "general",
-      educational_stage: student?.educational_stage ?? "primary",
+      educational_stage: student?.educational_stage ?? "",
       medical_notes: student?.medical_notes ?? "",
       amount_paid:
         student?.amount_paid != null ? String(student.amount_paid) : "",
@@ -385,12 +416,12 @@ export function StudentFormDialog({
                   control={control}
                   name="educational_stage"
                   render={({ field }) => (
-                    <Select items={stageLabels} value={field.value} onValueChange={field.onChange}>
+                    <Select items={stageItems} value={field.value} onValueChange={field.onChange}>
                       <SelectTrigger className="w-full">
-                        <SelectValue />
+                        <SelectValue placeholder="اختر المرحلة" />
                       </SelectTrigger>
                       <SelectContent>
-                        {Object.entries(stageLabels).map(([value, label]) => (
+                        {Object.entries(stageItems).map(([value, label]) => (
                           <SelectItem key={value} value={value}>
                             {label}
                           </SelectItem>
