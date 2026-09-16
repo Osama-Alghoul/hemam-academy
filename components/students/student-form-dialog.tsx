@@ -17,6 +17,10 @@ import {
   listEducationalStages,
   type EducationalStageResource,
 } from "@/lib/api/resources/educational-stages";
+import {
+  listQuranPaths,
+  type QuranPathResource,
+} from "@/lib/api/resources/quran-paths";
 import { useUser } from "@/components/user-context";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -52,8 +56,8 @@ function buildSchema(mode: "create" | "edit") {
       national_id: z.string().trim().optional(),
       birth_date: z.string().trim().optional(),
       gender: z.enum(["male", "female"]),
-      quran_path: z.enum(["general", "special"]),
-      educational_stage: z.string().trim().min(1, "المرحلة الدراسية مطلوبة."),
+      quran_path: z.string().trim().min(1, "المسار القرآني مطلوب."),
+      educational_stage: z.string().trim().min(1, "الفئة مطلوبة."),
       medical_notes: z.string().trim().optional(),
       amount_paid: z.string().trim().optional(),
       discount_name: z.string().trim().optional(),
@@ -85,7 +89,6 @@ function buildSchema(mode: "create" | "edit") {
 type StudentFormValues = z.infer<ReturnType<typeof buildSchema>>;
 
 const genderLabels: Record<string, string> = { male: "ذكر", female: "أنثى" };
-const quranPathLabels: Record<string, string> = { general: "المسار العام", special: "المسار الخاص" };
 
 export interface StudentFormDialogProps {
   mode: "create" | "edit";
@@ -113,6 +116,11 @@ export function StudentFormDialog({
   // dynamic list (young_leader/al_rowad/tawaq/safir_al_safwa today) — fetch
   // live instead of hardcoding, same convention as quran_path/terms/etc.
   const [stages, setStages] = useState<EducationalStageResource[]>([]);
+  // Same story for quran paths — used to be a fixed 2-value enum
+  // (general/special), the BE now manages these dynamically too (4 today:
+  // general/special/full_quran/15_juz, more can be added via GET/POST
+  // /quran-paths) — fetch live instead of hardcoding.
+  const [paths, setPaths] = useState<QuranPathResource[]>([]);
 
   useEffect(() => {
     if (!open) {
@@ -121,6 +129,9 @@ export function StudentFormDialog({
     listEducationalStages({ is_active: true })
       .then(setStages)
       .catch(() => setStages([]));
+    listQuranPaths()
+      .then(setPaths)
+      .catch(() => setPaths([]));
   }, [open]);
 
   // Fall back to the current student's own code/label when it isn't in the
@@ -141,6 +152,16 @@ export function StudentFormDialog({
     return items;
   }, [stages, student]);
 
+  const pathItems = useMemo(() => {
+    const items: Record<string, string> = Object.fromEntries(
+      paths.map((p) => [p.key, p.name]),
+    );
+    if (student?.quran_path && !(student.quran_path in items)) {
+      items[student.quran_path] = student.quran_path;
+    }
+    return items;
+  }, [paths, student]);
+
   const {
     register,
     control,
@@ -159,7 +180,7 @@ export function StudentFormDialog({
       national_id: student?.national_id ?? "",
       birth_date: student?.birth_date ?? "",
       gender: student?.gender ?? "male",
-      quran_path: student?.quran_path === "special" ? "special" : "general",
+      quran_path: student?.quran_path ?? "",
       educational_stage: student?.educational_stage ?? "",
       medical_notes: student?.medical_notes ?? "",
       amount_paid:
@@ -394,12 +415,12 @@ export function StudentFormDialog({
                   control={control}
                   name="quran_path"
                   render={({ field }) => (
-                    <Select items={quranPathLabels} value={field.value} onValueChange={field.onChange}>
+                    <Select items={pathItems} value={field.value} onValueChange={field.onChange}>
                       <SelectTrigger className="w-full">
-                        <SelectValue />
+                        <SelectValue placeholder="اختر المسار القرآني" />
                       </SelectTrigger>
                       <SelectContent>
-                        {Object.entries(quranPathLabels).map(([value, label]) => (
+                        {Object.entries(pathItems).map(([value, label]) => (
                           <SelectItem key={value} value={value}>
                             {label}
                           </SelectItem>
@@ -411,14 +432,14 @@ export function StudentFormDialog({
                 <FieldError errors={errors.quran_path ? [errors.quran_path] : undefined} />
               </Field>
               <Field data-invalid={!!errors.educational_stage}>
-                <FieldLabel>المرحلة الدراسية</FieldLabel>
+                <FieldLabel>الفئة</FieldLabel>
                 <Controller
                   control={control}
                   name="educational_stage"
                   render={({ field }) => (
                     <Select items={stageItems} value={field.value} onValueChange={field.onChange}>
                       <SelectTrigger className="w-full">
-                        <SelectValue placeholder="اختر المرحلة" />
+                        <SelectValue placeholder="اختر الفئة" />
                       </SelectTrigger>
                       <SelectContent>
                         {Object.entries(stageItems).map(([value, label]) => (

@@ -28,6 +28,8 @@ import {
   listEducationalStages,
   type EducationalStageResource,
 } from "@/lib/api/resources/educational-stages";
+import { listQuranPaths } from "@/lib/api/resources/quran-paths";
+import { useUser } from "@/components/user-context";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
@@ -69,11 +71,6 @@ import { StudentFormDialog } from "./student-form-dialog";
 
 const PER_PAGE = 10;
 
-const quranPathLabels: Record<string, string> = {
-  general: "المسار العام",
-  special: "المسار الخاص",
-};
-
 type DialogState = {
   mode: "create" | "edit";
   student?: StudentResource;
@@ -97,11 +94,17 @@ export function StudentsManagement({
   canViewDetails = false,
 }: StudentsManagementProps = {}) {
   const router = useRouter();
+  const { user } = useUser();
+  // quran_paths.view is narrower than students.view (group_guide/
+  // sports_officer/quran_teacher can see this list but don't hold it) —
+  // skip the fetch entirely for them instead of a doomed 403.
+  const canViewQuranPaths = user?.permissions.includes("quran_paths.view") ?? false;
   const hasRowActions = canEdit || canDelete;
   const [students, setStudents] = useState<StudentResource[]>([]);
   const [meta, setMeta] = useState<PaginationMeta | null>(null);
   const [parents, setParents] = useState<ParentResource[]>([]);
   const [stages, setStages] = useState<EducationalStageResource[]>([]);
+  const [quranPathLabels, setQuranPathLabels] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -134,7 +137,16 @@ export function StudentsManagement({
     listEducationalStages({ is_active: true })
       .then(setStages)
       .catch(() => setStages([]));
-  }, []);
+    if (canViewQuranPaths) {
+      listQuranPaths()
+        .then((paths) =>
+          setQuranPathLabels(
+            Object.fromEntries(paths.map((p) => [p.key, p.name])),
+          ),
+        )
+        .catch(() => setQuranPathLabels({}));
+    }
+  }, [canViewQuranPaths]);
 
   const fetchStudents = useCallback(() => {
     setLoading(true);
@@ -217,7 +229,7 @@ export function StudentsManagement({
         <div className="flex flex-wrap items-center gap-2">
           <Select
             items={{
-              all: "كل المراحل",
+              all: "كل الفئات",
               ...Object.fromEntries(
                 stages.map((s) => [s.code ?? String(s.id), s.name]),
               ),
@@ -229,10 +241,10 @@ export function StudentsManagement({
             }}
           >
             <SelectTrigger className="w-40">
-              <SelectValue placeholder="كل المراحل" />
+              <SelectValue placeholder="كل الفئات" />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">كل المراحل</SelectItem>
+              <SelectItem value="all">كل الفئات</SelectItem>
               {stages.map((s) => (
                 <SelectItem key={s.id} value={s.code ?? String(s.id)}>
                   {s.name}
@@ -255,7 +267,7 @@ export function StudentsManagement({
             <TableRow>
               <TableHead>الاسم</TableHead>
               <TableHead>ولي الأمر</TableHead>
-              <TableHead>المرحلة الدراسية</TableHead>
+              <TableHead>الفئة</TableHead>
               <TableHead>المسار القرآني</TableHead>
               <TableHead>الحلقة القرآنية</TableHead>
               <TableHead>المجموعة التربوية</TableHead>

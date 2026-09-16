@@ -135,7 +135,7 @@ export default async function TeacherDetailPage({
             <TableHeader>
               <TableRow>
                 <TableHead>الاسم</TableHead>
-                <TableHead>المرحلة الدراسية</TableHead>
+                <TableHead>الفئة</TableHead>
                 <TableHead>الحالة</TableHead>
               </TableRow>
             </TableHeader>
@@ -198,7 +198,7 @@ export default async function TeacherDetailPage({
             <TableHeader>
               <TableRow>
                 <TableHead>الاسم</TableHead>
-                <TableHead>المرحلة الدراسية</TableHead>
+                <TableHead>الفئة</TableHead>
                 <TableHead>الحالة</TableHead>
               </TableRow>
             </TableHeader>

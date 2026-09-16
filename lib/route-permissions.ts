@@ -112,6 +112,11 @@ const dynamicGuards: Array<{
     guard: (user) => has(user, "quran_circles.view"),
   },
   {
+    test: (pathname) => /^\/groups\/\d+$/.test(pathname),
+    // GET /groups/{id} needs groups.view, same as the /groups list itself.
+    guard: (user) => has(user, "groups.view"),
+  },
+  {
     test: (pathname) => /^\/workshops\/\d+$/.test(pathname),
     // The /workshops list route also accepts workshop_preparations.view/
     // sports.create (no workshops.view needed to land on the tabs page),

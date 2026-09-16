@@ -13,6 +13,7 @@ import {
 import { getAttendanceSummary } from "@/lib/api/resources/attendance";
 import { getStudentMemorizationPlan } from "@/lib/api/resources/memorization-plans";
 import { getStudentProgression } from "@/lib/api/resources/student-progression";
+import { listQuranPaths } from "@/lib/api/resources/quran-paths";
 import { roleLabels } from "@/lib/rbac-labels";
 import { formatQuranPosition } from "@/lib/quran-surahs";
 import { Badge } from "@/components/ui/badge";
@@ -22,11 +23,6 @@ import {
 } from "@/components/students/export-student-button";
 import { QuranPlanRangeBar } from "@/components/students/quran-plan-range-bar";
 import { StudentProgressionSection } from "@/components/students/student-progression-section";
-
-const quranPathLabels: Record<string, string> = {
-  general: "المسار العام",
-  special: "المسار الخاص",
-};
 
 const memorizationPlanStatusLabels: Record<string, string> = {
   active: "نشطة",
@@ -86,6 +82,7 @@ export default async function StudentDetailPage({
     memorizationPlan,
     attendanceSummary,
     progression,
+    quranPaths,
   ] = await Promise.all([
       permissions.includes("quran_circles.view")
         ? getStudentQuranProfile(id).catch(() => null)
@@ -106,7 +103,15 @@ export default async function StudentDetailPage({
       // already required by this page's own guard — no extra permission
       // check needed, unlike the sections above.
       getStudentProgression(id).catch(() => null),
+      // quran_paths.view is held by every role that can also hold
+      // users.view (this page's own guard already requires it alongside
+      // students.view), so this is always safe to fetch unconditionally.
+      listQuranPaths().catch(() => []),
     ]);
+
+  const quranPathLabels: Record<string, string> = Object.fromEntries(
+    quranPaths.map((p) => [p.key, p.name]),
+  );
 
   const exportSections: ExportSection[] = [
     {
@@ -118,7 +123,7 @@ export default async function StudentDetailPage({
         { label: "تاريخ الميلاد", value: formatDate(student.birth_date) },
         { label: "الجنس", value: student.gender === "male" ? "ذكر" : "أنثى" },
         {
-          label: "المرحلة الدراسية",
+          label: "الفئة",
           value: student.educational_stage_label ?? student.educational_stage,
         },
         {
@@ -354,7 +359,7 @@ export default async function StudentDetailPage({
             value={student.gender === "male" ? "ذكر" : "أنثى"}
           />
           <Field
-            label="المرحلة الدراسية"
+            label="الفئة"
             value={student.educational_stage_label ?? student.educational_stage}
           />
           <Field

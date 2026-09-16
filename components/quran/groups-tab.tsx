@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import {
   AlertCircle,
   ChevronLeft,
@@ -76,6 +77,7 @@ const genderLabels: Record<string, string> = {
 type DialogState = { mode: "create" | "edit"; group?: GroupResource } | null;
 
 export function GroupsTab() {
+  const router = useRouter();
   const { user } = useUser();
   // GET /terms needs terms.view, which group_guide (this tab's main
   // audience) doesn't hold — skip the fetch and hide the filter instead of
@@ -270,7 +272,11 @@ export function GroupsTab() {
               </TableRow>
             ) : (
               groups.map((group) => (
-                <TableRow key={group.id}>
+                <TableRow
+                  key={group.id}
+                  className="cursor-pointer hover:bg-muted/50"
+                  onClick={() => router.push(`/groups/${group.id}`)}
+                >
                   <TableCell className="whitespace-normal font-semibold text-foreground">
                     {group.name}
                   </TableCell>
@@ -285,7 +291,10 @@ export function GroupsTab() {
                     </Badge>
                   </TableCell>
                   {hasRowActions ? (
-                    <TableCell className="text-left">
+                    <TableCell
+                      className="text-left"
+                      onClick={(e) => e.stopPropagation()}
+                    >
                       <DropdownMenu>
                         <DropdownMenuTrigger
                           render={<Button variant="ghost" size="icon-sm" />}

@@ -1,0 +1,309 @@
+"use client";
+
+import { useTransition } from "react";
+import { Controller, useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { z } from "zod";
+import { Loader2 } from "lucide-react";
+import {
+  createEducationalStage,
+  updateEducationalStage,
+  type EducationalStageResource,
+  type StoreEducationalStageRequest,
+  type UpdateEducationalStageRequest,
+} from "@/lib/api/resources/educational-stages";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Textarea } from "@/components/ui/textarea";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  Dialog,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+} from "@/components/ui/dialog";
+import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
+import { toast } from "@/components/ui/toast";
+
+const allowedGenderLabels: Record<string, string> = {
+  all: "الكل",
+  male_only: "ذكور فقط",
+  female_only: "إناث فقط",
+};
+
+const schema = z
+  .object({
+    code: z.string().trim().optional(),
+    name: z.string().trim().min(1, "اسم الفئة مطلوب."),
+    min_age: z
+      .string()
+      .trim()
+      .optional()
+      .refine((v) => !v || (/^\d+$/.test(v) && Number(v) >= 1), "يجب أن يكون رقمًا صحيحًا 1 أو أكثر."),
+    max_age: z
+      .string()
+      .trim()
+      .optional()
+      .refine((v) => !v || (/^\d+$/.test(v) && Number(v) >= 1), "يجب أن يكون رقمًا صحيحًا 1 أو أكثر."),
+    allowed_gender: z.enum(["all", "male_only", "female_only"]),
+    description: z.string().trim().optional(),
+    order: z
+      .string()
+      .trim()
+      .optional()
+      .refine((v) => !v || /^\d+$/.test(v), "يجب أن يكون رقمًا صحيحًا."),
+    is_active: z.boolean(),
+  })
+  .superRefine((values, ctx) => {
+    if (
+      values.min_age &&
+      values.max_age &&
+      Number(values.max_age) < Number(values.min_age)
+    ) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["max_age"],
+        message: "العمر الأقصى يجب أن يكون أكبر من أو يساوي العمر الأدنى.",
+      });
+    }
+  });
+
+type FormValues = z.infer<typeof schema>;
+
+export interface EducationalStageFormDialogProps {
+  mode: "create" | "edit";
+  stage?: EducationalStageResource;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  onSuccess: () => void;
+}
+
+export function EducationalStageFormDialog({
+  mode,
+  stage,
+  open,
+  onOpenChange,
+  onSuccess,
+}: EducationalStageFormDialogProps) {
+  const [isPending, startTransition] = useTransition();
+
+  const {
+    register,
+    control,
+    handleSubmit,
+    setError,
+    formState: { errors },
+  } = useForm<FormValues>({
+    resolver: zodResolver(schema),
+    defaultValues: {
+      code: stage?.code ?? "",
+      name: stage?.name ?? "",
+      min_age: stage?.min_age != null ? String(stage.min_age) : "",
+      max_age: stage?.max_age != null ? String(stage.max_age) : "",
+      allowed_gender: stage?.allowed_gender ?? "all",
+      description: stage?.description ?? "",
+      order: stage?.order != null ? String(stage.order) : "",
+      is_active: stage?.is_active ?? true,
+    },
+  });
+
+  function onSubmit(values: FormValues) {
+    startTransition(async () => {
+      const payload = {
+        code: values.code || null,
+        name: values.name,
+        min_age: values.min_age ? Number(values.min_age) : null,
+        max_age: values.max_age ? Number(values.max_age) : null,
+        allowed_gender: values.allowed_gender,
+        description: values.description || null,
+        order: values.order ? Number(values.order) : null,
+        is_active: values.is_active,
+      };
+
+      const result =
+        mode === "create"
+          ? await createEducationalStage(
+              payload satisfies StoreEducationalStageRequest,
+            )
+          : await updateEducationalStage(
+              stage!.id,
+              payload satisfies UpdateEducationalStageRequest,
+            );
+
+      if (!result.success) {
+        const knownFields: (keyof FormValues)[] = [
+          "code",
+          "name",
+          "min_age",
+          "max_age",
+          "allowed_gender",
+          "description",
+          "order",
+        ];
+        if (result.errors) {
+          for (const [field, messages] of Object.entries(result.errors)) {
+            if ((knownFields as string[]).includes(field)) {
+              setError(field as keyof FormValues, { message: messages[0] });
+            }
+          }
+        }
+        toast.add({
+          title: mode === "create" ? "تعذر إضافة الفئة" : "تعذر تحديث الفئة",
+          description: result.message,
+          type: "error",
+        });
+        return;
+      }
+
+      toast.add({
+        title: mode === "create" ? "تمت إضافة الفئة" : "تم تحديث الفئة",
+        description: result.message,
+        type: "success",
+      });
+      onOpenChange(false);
+      onSuccess();
+    });
+  }
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-md">
+        <DialogHeader>
+          <DialogTitle>{mode === "create" ? "إضافة فئة" : "تعديل الفئة"}</DialogTitle>
+          <DialogDescription>
+            {mode === "create" ? "أدخل بيانات الفئة الجديدة." : "حدّث بيانات الفئة."}
+          </DialogDescription>
+        </DialogHeader>
+
+        <form onSubmit={handleSubmit(onSubmit)}>
+          <FieldGroup className="gap-4">
+            <div className="grid grid-cols-2 gap-3">
+              <Field data-invalid={!!errors.name}>
+                <FieldLabel htmlFor="stage-name">الاسم</FieldLabel>
+                <Input id="stage-name" aria-invalid={!!errors.name} {...register("name")} />
+                <FieldError errors={errors.name ? [errors.name] : undefined} />
+              </Field>
+              <Field data-invalid={!!errors.code}>
+                <FieldLabel htmlFor="stage-code">الرمز (اختياري)</FieldLabel>
+                <Input id="stage-code" aria-invalid={!!errors.code} {...register("code")} />
+                <FieldError errors={errors.code ? [errors.code] : undefined} />
+              </Field>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3">
+              <Field data-invalid={!!errors.min_age}>
+                <FieldLabel htmlFor="stage-min-age">العمر الأدنى (اختياري)</FieldLabel>
+                <Input
+                  id="stage-min-age"
+                  type="number"
+                  min={1}
+                  aria-invalid={!!errors.min_age}
+                  {...register("min_age")}
+                />
+                <FieldError errors={errors.min_age ? [errors.min_age] : undefined} />
+              </Field>
+              <Field data-invalid={!!errors.max_age}>
+                <FieldLabel htmlFor="stage-max-age">العمر الأقصى (اختياري)</FieldLabel>
+                <Input
+                  id="stage-max-age"
+                  type="number"
+                  min={1}
+                  aria-invalid={!!errors.max_age}
+                  {...register("max_age")}
+                />
+                <FieldError errors={errors.max_age ? [errors.max_age] : undefined} />
+              </Field>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3">
+              <Field data-invalid={!!errors.allowed_gender}>
+                <FieldLabel>الجنس المسموح</FieldLabel>
+                <Controller
+                  control={control}
+                  name="allowed_gender"
+                  render={({ field }) => (
+                    <Select
+                      items={allowedGenderLabels}
+                      value={field.value}
+                      onValueChange={field.onChange}
+                    >
+                      <SelectTrigger className="w-full">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {Object.entries(allowedGenderLabels).map(([value, label]) => (
+                          <SelectItem key={value} value={value}>
+                            {label}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  )}
+                />
+                <FieldError
+                  errors={errors.allowed_gender ? [errors.allowed_gender] : undefined}
+                />
+              </Field>
+              <Field data-invalid={!!errors.order}>
+                <FieldLabel htmlFor="stage-order">ترتيب العرض (اختياري)</FieldLabel>
+                <Input
+                  id="stage-order"
+                  type="number"
+                  min={0}
+                  aria-invalid={!!errors.order}
+                  {...register("order")}
+                />
+                <FieldError errors={errors.order ? [errors.order] : undefined} />
+              </Field>
+            </div>
+
+            <Field>
+              <FieldLabel htmlFor="stage-description">الوصف (اختياري)</FieldLabel>
+              <Textarea id="stage-description" rows={2} {...register("description")} />
+            </Field>
+
+            <Field className="rounded-lg border border-border p-3">
+              <label className="flex items-center gap-2 text-sm text-foreground">
+                <Controller
+                  control={control}
+                  name="is_active"
+                  render={({ field }) => (
+                    <Checkbox checked={field.value} onCheckedChange={field.onChange} />
+                  )}
+                />
+                فئة نشطة (تظهر في قوائم الاختيار)
+              </label>
+            </Field>
+          </FieldGroup>
+
+          <DialogFooter className="mt-2">
+            <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
+              إلغاء
+            </Button>
+            <Button type="submit" disabled={isPending}>
+              {isPending ? (
+                <>
+                  <Loader2 className="size-4 animate-spin" />
+                  جاري الحفظ...
+                </>
+              ) : mode === "create" ? (
+                "إضافة"
+              ) : (
+                "حفظ التغييرات"
+              )}
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}

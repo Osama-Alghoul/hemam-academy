@@ -4,6 +4,7 @@ import { getCurrentUser } from "@/app/actions/auth";
 import { getRouteGuard } from "@/lib/route-permissions";
 import { getCurrentTerm } from "@/lib/api/resources/terms";
 import { TermsTab, statusLabels } from "@/components/settings/terms-tab";
+import { EducationalStagesTab } from "@/components/settings/educational-stages-tab";
 import { Badge } from "@/components/ui/badge";
 
 export default async function TermsPage() {
@@ -58,6 +59,8 @@ export default async function TermsPage() {
         canDelete={permissions.includes("terms.delete")}
         canSetCurrent={permissions.includes("terms.set_current")}
       />
+
+      <EducationalStagesTab />
     </main>
   );
 }

@@ -11,6 +11,7 @@ import {
 import { listQuranPaths } from "@/lib/api/resources/quran-paths";
 import type { StudentResource } from "@/lib/api/resources/students";
 import { Badge } from "@/components/ui/badge";
+import { ManageRosterButton } from "@/components/shared/manage-roster-button";
 import {
   Table,
   TableBody,
@@ -91,6 +92,7 @@ export default async function QuranCircleDetailPage({
   // Full student profile route needs students.view + users.view together.
   const canOpenStudentProfile =
     permissions.includes("students.view") && permissions.includes("users.view");
+  const canAssignStudents = permissions.includes("quran_circles.assign_students");
 
   return (
     <main className="mx-auto max-w-375 space-y-7 p-5 md:p-9">
@@ -163,17 +165,22 @@ export default async function QuranCircleDetailPage({
       </div>
 
       <div className="overflow-hidden rounded-2xl border border-border bg-card shadow-sm">
-        <div className="flex items-center gap-2 border-b border-border p-4">
-          <Users className="size-4 text-muted-foreground" />
-          <h3 className="text-sm font-bold text-foreground">
-            طلاب الحلقة ({students.length})
-          </h3>
+        <div className="flex items-center justify-between gap-2 border-b border-border p-4">
+          <div className="flex items-center gap-2">
+            <Users className="size-4 text-muted-foreground" />
+            <h3 className="text-sm font-bold text-foreground">
+              طلاب الحلقة ({students.length})
+            </h3>
+          </div>
+          {canAssignStudents ? (
+            <ManageRosterButton kind="circle" id={id} title={circle.name} />
+          ) : null}
         </div>
         <Table>
           <TableHeader>
             <TableRow>
               <TableHead>الاسم</TableHead>
-              <TableHead>المرحلة الدراسية</TableHead>
+              <TableHead>الفئة</TableHead>
               <TableHead>الحالة</TableHead>
             </TableRow>
           </TableHeader>

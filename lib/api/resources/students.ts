@@ -9,7 +9,11 @@ import type { BehaviorIncidentResource } from "./behavior-incidents";
 import type { SportsEvaluationResource } from "./sports-activities";
 
 export type Gender = "male" | "female";
-export type QuranPathKey = "general" | "special";
+// Was a fixed 2-value enum (general/special); the BE now manages quran
+// paths dynamically via GET /quran-paths (see ./quran-paths) — current keys
+// are general/special/full_quran/15_juz, and an admin can add more. A plain
+// string so any admin-added path key round-trips without a type change here.
+export type QuranPathKey = string;
 // Was a fixed 3-value enum (primary/middle/secondary); the BE now manages
 // stages dynamically via GET /educational-stages (see ./educational-stages)
 // — current codes are young_leader/al_rowad/tawaq/safir_al_safwa, with the
