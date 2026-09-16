@@ -59,6 +59,11 @@ function buildSchema(mode: "create" | "edit") {
       quran_path: z.string().trim().min(1, "المسار القرآني مطلوب."),
       educational_stage: z.string().trim().min(1, "الفئة مطلوبة."),
       medical_notes: z.string().trim().optional(),
+      address: z.string().trim().optional(),
+      school: z.string().trim().optional(),
+      mother_phone: z.string().trim().optional(),
+      father_phone: z.string().trim().optional(),
+      health_insurance: z.string().trim().optional(),
       amount_paid: z.string().trim().optional(),
       discount_name: z.string().trim().optional(),
       discount_value: z.string().trim().optional(),
@@ -183,6 +188,11 @@ export function StudentFormDialog({
       quran_path: student?.quran_path ?? "",
       educational_stage: student?.educational_stage ?? "",
       medical_notes: student?.medical_notes ?? "",
+      address: student?.address ?? "",
+      school: student?.school ?? "",
+      mother_phone: student?.mother_phone ?? "",
+      father_phone: student?.father_phone ?? "",
+      health_insurance: student?.health_insurance ?? "",
       amount_paid:
         student?.amount_paid != null ? String(student.amount_paid) : "",
       discount_name: student?.discount_name ?? "",
@@ -224,6 +234,11 @@ export function StudentFormDialog({
               quran_path: values.quran_path,
               educational_stage: values.educational_stage,
               medical_notes: values.medical_notes || null,
+              address: values.address || null,
+              school: values.school || null,
+              mother_phone: values.mother_phone || null,
+              father_phone: values.father_phone || null,
+              health_insurance: values.health_insurance || null,
               ...financialFields,
               ...(values.create_user
                 ? { create_user: true, email: values.email, password: values.password }
@@ -239,6 +254,11 @@ export function StudentFormDialog({
               quran_path: values.quran_path,
               educational_stage: values.educational_stage,
               medical_notes: values.medical_notes || null,
+              address: values.address || null,
+              school: values.school || null,
+              mother_phone: values.mother_phone || null,
+              father_phone: values.father_phone || null,
+              health_insurance: values.health_insurance || null,
               ...financialFields,
             } satisfies UpdateStudentRequest);
 
@@ -253,6 +273,11 @@ export function StudentFormDialog({
           "quran_path",
           "educational_stage",
           "medical_notes",
+          "address",
+          "school",
+          "mother_phone",
+          "father_phone",
+          "health_insurance",
           "amount_paid",
           "discount_name",
           "discount_value",
@@ -466,6 +491,78 @@ export function StudentFormDialog({
               <Textarea id="student-medical-notes" rows={2} {...register("medical_notes")} />
               <FieldError errors={errors.medical_notes ? [errors.medical_notes] : undefined} />
             </Field>
+
+            <div className="space-y-3 rounded-lg border border-border p-3">
+              <p className="text-sm font-semibold text-foreground">
+                بيانات إضافية (اختياري)
+              </p>
+              <div className="grid grid-cols-2 gap-3">
+                <Field data-invalid={!!errors.address}>
+                  <FieldLabel htmlFor="student-address">العنوان</FieldLabel>
+                  <Input
+                    id="student-address"
+                    aria-invalid={!!errors.address}
+                    {...register("address")}
+                  />
+                  <FieldError errors={errors.address ? [errors.address] : undefined} />
+                </Field>
+                <Field data-invalid={!!errors.school}>
+                  <FieldLabel htmlFor="student-school">المدرسة</FieldLabel>
+                  <Input
+                    id="student-school"
+                    aria-invalid={!!errors.school}
+                    {...register("school")}
+                  />
+                  <FieldError errors={errors.school ? [errors.school] : undefined} />
+                </Field>
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <Field data-invalid={!!errors.mother_phone}>
+                  <FieldLabel htmlFor="student-mother-phone">هاتف الأم</FieldLabel>
+                  <Input
+                    id="student-mother-phone"
+                    aria-invalid={!!errors.mother_phone}
+                    {...register("mother_phone")}
+                  />
+                  <FieldError
+                    errors={errors.mother_phone ? [errors.mother_phone] : undefined}
+                  />
+                </Field>
+                <Field data-invalid={!!errors.father_phone}>
+                  <FieldLabel htmlFor="student-father-phone">هاتف الأب</FieldLabel>
+                  <Input
+                    id="student-father-phone"
+                    aria-invalid={!!errors.father_phone}
+                    {...register("father_phone")}
+                  />
+                  <FieldError
+                    errors={errors.father_phone ? [errors.father_phone] : undefined}
+                  />
+                </Field>
+              </div>
+              {mode === "create" ? (
+                <p className="text-xs text-muted-foreground">
+                  إذا تُرك حقل &quot;ولي الأمر&quot; أعلاه بلا تحديد وأُدخل هاتف
+                  الأب، سينشئ النظام تلقائيًا حساب ولي أمر ويربطه بالطالب (أو
+                  يربطه بحساب موجود إن كان الرقم مسجّلاً مسبقًا).
+                </p>
+              ) : null}
+              <Field data-invalid={!!errors.health_insurance}>
+                <FieldLabel htmlFor="student-health-insurance">
+                  التأمين الصحي
+                </FieldLabel>
+                <Input
+                  id="student-health-insurance"
+                  aria-invalid={!!errors.health_insurance}
+                  {...register("health_insurance")}
+                />
+                <FieldError
+                  errors={
+                    errors.health_insurance ? [errors.health_insurance] : undefined
+                  }
+                />
+              </Field>
+            </div>
 
             {canViewFinancial ? (
               <div className="space-y-3 rounded-lg border border-border p-3">

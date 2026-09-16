@@ -134,6 +134,11 @@ export default async function StudentDetailPage({
         { label: "ملاحظات طبية", value: student.medical_notes ?? "—" },
         { label: "الحلقة القرآنية", value: student.quran_circle_name ?? "—" },
         { label: "المجموعة التربوية", value: student.group_name ?? "—" },
+        { label: "العنوان", value: student.address ?? "—" },
+        { label: "المدرسة", value: student.school ?? "—" },
+        { label: "هاتف الأم", value: student.mother_phone ?? "—" },
+        { label: "هاتف الأب", value: student.father_phone ?? "—" },
+        { label: "التأمين الصحي", value: student.health_insurance ?? "—" },
       ],
     },
   ];
@@ -387,6 +392,28 @@ export default async function StudentDetailPage({
           </div>
         ) : null}
       </div>
+
+      {student.address ||
+      student.school ||
+      student.mother_phone ||
+      student.father_phone ||
+      student.health_insurance ? (
+        <div className="rounded-2xl border border-border bg-card p-6 shadow-sm">
+          <h3 className="mb-4 text-lg font-bold text-foreground">
+            بيانات إضافية
+          </h3>
+          <dl className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <Field label="العنوان" value={student.address ?? "—"} />
+            <Field label="المدرسة" value={student.school ?? "—"} />
+            <Field label="هاتف الأم" value={student.mother_phone ?? "—"} />
+            <Field label="هاتف الأب" value={student.father_phone ?? "—"} />
+            <Field
+              label="التأمين الصحي"
+              value={student.health_insurance ?? "—"}
+            />
+          </dl>
+        </div>
+      ) : null}
 
       <div className="rounded-2xl border border-border bg-card p-6 shadow-sm">
         <div className="mb-4 flex items-center justify-between gap-2">

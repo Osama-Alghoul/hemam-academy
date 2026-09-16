@@ -15,6 +15,7 @@ import {
   Plus,
   Search,
   Trash2,
+  UploadCloud,
 } from "lucide-react";
 import type { PaginationMeta } from "@/lib/api/types";
 import { listParents, type ParentResource } from "@/lib/api/resources/parents";
@@ -68,6 +69,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { toast } from "@/components/ui/toast";
 import { StudentFormDialog } from "./student-form-dialog";
+import { BulkImportStudentsDialog } from "./bulk-import-students-dialog";
 
 const PER_PAGE = 10;
 
@@ -114,6 +116,7 @@ export function StudentsManagement({
   const [page, setPage] = useState(1);
 
   const [dialogState, setDialogState] = useState<DialogState>(null);
+  const [importOpen, setImportOpen] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<StudentResource | null>(
     null,
   );
@@ -253,10 +256,16 @@ export function StudentsManagement({
             </SelectContent>
           </Select>
           {canCreate ? (
-            <Button onClick={() => setDialogState({ mode: "create" })}>
-              <Plus className="size-4" />
-              إضافة طالب
-            </Button>
+            <>
+              <Button variant="outline" onClick={() => setImportOpen(true)}>
+                <UploadCloud className="size-4" />
+                استيراد من Excel
+              </Button>
+              <Button onClick={() => setDialogState({ mode: "create" })}>
+                <Plus className="size-4" />
+                إضافة طالب
+              </Button>
+            </>
           ) : null}
         </div>
       </div>
@@ -468,6 +477,12 @@ export function StudentsManagement({
         parents={parents}
         open={dialogState !== null}
         onOpenChange={(open) => !open && setDialogState(null)}
+        onSuccess={fetchStudents}
+      />
+
+      <BulkImportStudentsDialog
+        open={importOpen}
+        onOpenChange={setImportOpen}
         onSuccess={fetchStudents}
       />
 

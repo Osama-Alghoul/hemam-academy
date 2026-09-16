@@ -37,6 +37,11 @@ export interface StudentResource {
   // already in hand.
   educational_stage_label?: string;
   medical_notes: string | null;
+  address?: string | null;
+  school?: string | null;
+  mother_phone?: string | null;
+  father_phone?: string | null;
+  health_insurance?: string | null;
   is_active: boolean;
   // is_paid is always present (derived, same audience as students.view).
   // The rest only arrive when the viewer holds financial.view (super_admin
@@ -101,6 +106,14 @@ export interface StoreStudentRequest {
   quran_path: QuranPathKey;
   educational_stage: EducationalStage;
   medical_notes?: string | null;
+  // Optional extra contact/enrollment details. Leaving father_phone set with
+  // no parent_profile_id makes the BE auto-create (or reuse, by phone) a
+  // parent account and link it — see StudentFormDialog's hint text.
+  address?: string | null;
+  school?: string | null;
+  mother_phone?: string | null;
+  father_phone?: string | null;
+  health_insurance?: string | null;
   email?: string | null;
   password?: string | null;
   create_user?: boolean;
@@ -120,6 +133,11 @@ export interface UpdateStudentRequest {
   quran_path?: QuranPathKey;
   educational_stage?: EducationalStage;
   medical_notes?: string | null;
+  address?: string | null;
+  school?: string | null;
+  mother_phone?: string | null;
+  father_phone?: string | null;
+  health_insurance?: string | null;
   is_active?: boolean;
   amount_paid?: number;
   discount_name?: string | null;
@@ -152,6 +170,31 @@ export async function createStudent(
   return performAction<StudentResource>("/students", {
     method: "POST",
     body: JSON.stringify(input),
+  });
+}
+
+export interface BulkImportError {
+  index?: number;
+  national_id?: string | null;
+  message: string;
+}
+
+export interface BulkImportResult {
+  success_count: number;
+  errors_count: number;
+  errors: BulkImportError[];
+}
+
+/** POST /students/import — Excel/CSV upload (xlsx/csv/xls, max 10MB), needs students.create. */
+export async function importStudents(
+  file: File,
+): Promise<ActionResponse<BulkImportResult>> {
+  const formData = new FormData();
+  formData.append("file", file);
+
+  return performAction<BulkImportResult>("/students/import", {
+    method: "POST",
+    body: formData,
   });
 }
 
