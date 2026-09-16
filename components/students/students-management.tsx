@@ -101,6 +101,9 @@ export function StudentsManagement({
   // sports_officer/quran_teacher can see this list but don't hold it) —
   // skip the fetch entirely for them instead of a doomed 403.
   const canViewQuranPaths = user?.permissions.includes("quran_paths.view") ?? false;
+  // parents.view is narrower than students.edit too — quran_supervisor
+  // holds the latter (can open the edit dialog) but not the former.
+  const canViewParents = user?.permissions.includes("parents.view") ?? false;
   const hasRowActions = canEdit || canDelete;
   const [students, setStudents] = useState<StudentResource[]>([]);
   const [meta, setMeta] = useState<PaginationMeta | null>(null);
@@ -132,11 +135,13 @@ export function StudentsManagement({
   }, [searchInput]);
 
   useEffect(() => {
-    listParents({ per_page: 100 })
-      .then((result) => setParents(result.items))
-      .catch(() => {
-        // parent picker degrades gracefully if this fails
-      });
+    if (canViewParents) {
+      listParents({ per_page: 100 })
+        .then((result) => setParents(result.items))
+        .catch(() => {
+          // parent picker degrades gracefully if this fails
+        });
+    }
     listEducationalStages({ is_active: true })
       .then(setStages)
       .catch(() => setStages([]));
@@ -149,7 +154,7 @@ export function StudentsManagement({
         )
         .catch(() => setQuranPathLabels({}));
     }
-  }, [canViewQuranPaths]);
+  }, [canViewQuranPaths, canViewParents]);
 
   const fetchStudents = useCallback(() => {
     setLoading(true);

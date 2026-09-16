@@ -14,6 +14,7 @@ import { getAttendanceSummary } from "@/lib/api/resources/attendance";
 import { getStudentMemorizationPlan } from "@/lib/api/resources/memorization-plans";
 import { getStudentProgression } from "@/lib/api/resources/student-progression";
 import { listQuranPaths } from "@/lib/api/resources/quran-paths";
+import { listParents, type ParentResource } from "@/lib/api/resources/parents";
 import { roleLabels } from "@/lib/rbac-labels";
 import { formatQuranPosition } from "@/lib/quran-surahs";
 import { Badge } from "@/components/ui/badge";
@@ -23,6 +24,7 @@ import {
 } from "@/components/students/export-student-button";
 import { QuranPlanRangeBar } from "@/components/students/quran-plan-range-bar";
 import { StudentProgressionSection } from "@/components/students/student-progression-section";
+import { EditStudentButton } from "@/components/students/edit-student-button";
 
 const memorizationPlanStatusLabels: Record<string, string> = {
   active: "نشطة",
@@ -75,6 +77,12 @@ export default async function StudentDetailPage({
   const canLogInitiative = permissions.includes("behavior.create");
   const canViewFinancial = permissions.includes("financial.view");
   const canAdjustPoints = permissions.includes("student_points.adjust");
+  const canEdit = permissions.includes("students.edit");
+  // parents.view is narrower than students.edit — quran_supervisor holds
+  // the latter but not the former, so fetch only when both are held
+  // (StudentFormDialog degrades fine with an empty parents list: "none" is
+  // still offered, only the named-parent picker options are unavailable).
+  const canPickParents = canEdit && permissions.includes("parents.view");
   const [
     quranProfile,
     behavior,
@@ -83,6 +91,7 @@ export default async function StudentDetailPage({
     attendanceSummary,
     progression,
     quranPaths,
+    parents,
   ] = await Promise.all([
       permissions.includes("quran_circles.view")
         ? getStudentQuranProfile(id).catch(() => null)
@@ -107,6 +116,11 @@ export default async function StudentDetailPage({
       // users.view (this page's own guard already requires it alongside
       // students.view), so this is always safe to fetch unconditionally.
       listQuranPaths().catch(() => []),
+      canPickParents
+        ? listParents({ per_page: 100 })
+            .then((r) => r.items)
+            .catch(() => [] as ParentResource[])
+        : Promise.resolve([] as ParentResource[]),
     ]);
 
   const quranPathLabels: Record<string, string> = Object.fromEntries(
@@ -341,11 +355,16 @@ export default async function StudentDetailPage({
               {student.is_active ? "نشط" : "موقوف"}
             </Badge>
           </div>
-          <ExportStudentButton
-            fileName={`student-${student.id}-${student.full_name}`}
-            sheetName={student.full_name}
-            sections={exportSections}
-          />
+          <div className="flex items-center gap-2">
+            {canEdit ? (
+              <EditStudentButton student={student} parents={parents} />
+            ) : null}
+            <ExportStudentButton
+              fileName={`student-${student.id}-${student.full_name}`}
+              sheetName={student.full_name}
+              sections={exportSections}
+            />
+          </div>
         </div>
         <p className="mt-2 text-sm text-muted-foreground">
           الملف الكامل للطالب
