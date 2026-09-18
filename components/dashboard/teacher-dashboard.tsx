@@ -4,16 +4,21 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import {
   AlertCircle,
+  AlertTriangle,
   ArrowLeft,
   BookOpen,
   CalendarX2,
   ClipboardCheck,
+  FileEdit,
   NotebookPen,
 } from "lucide-react";
 import {
   getMyQuranCircleSafe,
   type QuranCircleResource,
 } from "@/lib/api/resources/quran-circles";
+import { listQuranPreparations } from "@/lib/api/resources/quran-preparations";
+import { getCurrentTerm } from "@/lib/api/resources/terms";
+import { nextOccurrenceOfWeekday, type DayOfWeek } from "@/lib/schedule";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
@@ -28,6 +33,7 @@ import { RecordAttendanceDialog } from "@/components/attendance/record-attendanc
 import { MemorizationRecordFormDialog } from "@/components/quran/memorization-record-form-dialog";
 import { MemorizationRecordsList } from "@/components/quran/memorization-records-list";
 import { NextAssignmentsList } from "@/components/quran/next-assignments-list";
+import { QuranPreparationFormDialog } from "@/components/quran/quran-preparation-form-dialog";
 
 export function TeacherDashboard() {
   const [circle, setCircle] = useState<QuranCircleResource | null>(null);
@@ -42,9 +48,45 @@ export function TeacherDashboard() {
   // MemorizationRecordsList below.
   const [recordsRefreshKey, setRecordsRefreshKey] = useState(0);
 
+  // Whether the circle's upcoming session (by its default_day_of_week) has
+  // a quran_preparation on file yet — null while checking, or when there's
+  // no upcoming-session concept to check (no current term).
+  const [prepStatus, setPrepStatus] = useState<{
+    needed: boolean;
+    date: string;
+    nextSessionNumber: number;
+    termId: number;
+  } | null>(null);
+  const [prepDialogOpen, setPrepDialogOpen] = useState(false);
+
   function openRecitationDialog(studentId?: number) {
     setRecitationPresetStudentId(studentId);
     setRecitationOpen(true);
+  }
+
+  function loadPrepStatus(circleId: number, dayOfWeek: DayOfWeek) {
+    const date = nextOccurrenceOfWeekday(dayOfWeek);
+    getCurrentTerm()
+      .then((term) =>
+        Promise.all([
+          Promise.resolve(term),
+          listQuranPreparations({ quran_circle_id: circleId, date }),
+          listQuranPreparations({
+            quran_circle_id: circleId,
+            academic_term_id: term.id,
+            per_page: 1,
+          }),
+        ]),
+      )
+      .then(([term, forDate, latest]) => {
+        setPrepStatus({
+          needed: forDate.items.length === 0,
+          date,
+          nextSessionNumber: (latest.items[0]?.session_number ?? 0) + 1,
+          termId: term.id,
+        });
+      })
+      .catch(() => setPrepStatus(null));
   }
 
   function load() {
@@ -55,6 +97,7 @@ export function TeacherDashboard() {
       .then((result) => {
         if (result.found) {
           setCircle(result.circle);
+          loadPrepStatus(result.circle.id, result.circle.default_day_of_week);
         } else {
           setNotAssigned(true);
         }
@@ -140,8 +183,45 @@ export function TeacherDashboard() {
             <NotebookPen className="size-4" />
             تسجيل تسميع
           </Button>
+          {prepStatus ? (
+            <Button
+              variant="outline"
+              className="border-primary-foreground/30 bg-transparent text-primary-foreground hover:bg-primary-foreground/10 hover:text-primary-foreground"
+              onClick={() => setPrepDialogOpen(true)}
+            >
+              <FileEdit className="size-4" />
+              التحضير القرآني
+            </Button>
+          ) : null}
         </div>
       </div>
+
+      {prepStatus?.needed ? (
+        <div className="flex items-center gap-3 rounded-2xl border border-destructive/30 bg-destructive/5 p-4">
+          <AlertTriangle className="size-5 shrink-0 text-destructive" />
+          <p className="text-sm text-foreground">
+            لم يتم رفع التحضير للقاء القادم ({prepStatus.date}) بعد.{" "}
+            <button
+              type="button"
+              className="font-semibold text-destructive underline underline-offset-2"
+              onClick={() => setPrepDialogOpen(true)}
+            >
+              رفع التحضير الآن
+            </button>
+          </p>
+        </div>
+      ) : null}
+
+      <QuranPreparationFormDialog
+        mode="create"
+        open={prepDialogOpen}
+        onOpenChange={setPrepDialogOpen}
+        onSuccess={() => loadPrepStatus(circle.id, circle.default_day_of_week)}
+        defaultTermId={prepStatus?.termId}
+        defaultCircleId={circle.id}
+        defaultSessionNumber={prepStatus?.nextSessionNumber}
+        defaultDate={prepStatus?.date}
+      />
 
       <RecordAttendanceDialog
         open={attendanceOpen}

@@ -1,7 +1,14 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { AlertCircle, CalendarX2, ClipboardCheck, ClipboardList, MapPin } from "lucide-react";
+import {
+  AlertCircle,
+  AlertTriangle,
+  CalendarX2,
+  ClipboardCheck,
+  ClipboardList,
+  MapPin,
+} from "lucide-react";
 import {
   listMySportsActivities,
   type SportsActivityResource,
@@ -101,6 +108,12 @@ export function SportsOfficerDashboard() {
               {statusLabels[activity.status] ?? activity.status}
             </Badge>
           </div>
+          {!activity.preparation ? (
+            <div className="mt-3 flex items-center gap-2 rounded-lg border border-destructive/30 bg-destructive/5 p-2.5 text-sm text-destructive">
+              <AlertTriangle className="size-4 shrink-0" />
+              لم يتم رفع التحضير لهذا النشاط بعد.
+            </div>
+          ) : null}
           <div className="mt-4 grid gap-2 sm:grid-cols-2">
             <Button
               className="h-auto py-2.5"
@@ -110,12 +123,12 @@ export function SportsOfficerDashboard() {
               تسجيل حضور
             </Button>
             <Button
-              variant="outline"
+              variant={activity.preparation ? "outline" : "default"}
               className="h-auto py-2.5"
               onClick={() => setDetailTargetId(activity.id)}
             >
               <ClipboardList className="size-4" />
-              التحضير والتقييمات
+              {activity.preparation ? "التحضير والتقييمات" : "رفع التحضير الآن"}
             </Button>
           </div>
         </div>
@@ -131,7 +144,14 @@ export function SportsOfficerDashboard() {
 
       <SportsActivityDetailDialog
         activityId={detailTargetId}
-        onOpenChange={(open) => !open && setDetailTargetId(null)}
+        onOpenChange={(open) => {
+          if (!open) {
+            setDetailTargetId(null);
+            // The dialog has no onSuccess callback of its own — refetch on
+            // close so a just-uploaded preparation clears the warning below.
+            load();
+          }
+        }}
       />
     </div>
   );

@@ -212,6 +212,20 @@ export async function deleteStudent(id: number): Promise<ActionResponse> {
   return performAction(`/students/${id}`, { method: "DELETE" });
 }
 
+export interface BulkDeleteResult {
+  deleted_count: number;
+}
+
+/** POST /students/bulk-delete — needs students.delete. */
+export async function bulkDeleteStudents(
+  ids: number[],
+): Promise<ActionResponse<BulkDeleteResult>> {
+  return performAction<BulkDeleteResult>("/students/bulk-delete", {
+    method: "POST",
+    body: JSON.stringify({ ids }),
+  });
+}
+
 export async function getStudentQuranProfile(
   studentId: number,
 ): Promise<QuranStudentProfileResource> {

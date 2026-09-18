@@ -17,6 +17,11 @@ export interface GroupResource {
   gender: GroupGender;
   max_capacity: number;
   students_count?: number;
+  // Recurring weekly meeting schedule — defaults to Saturday server-side
+  // if never set (see the migration comment; no real-world status quo to
+  // formalize, unlike quran_circles' Friday default).
+  default_day_of_week: string;
+  default_time: string | null;
   is_active: boolean;
   created_at: string | null;
   updated_at: string | null;
@@ -39,6 +44,8 @@ export interface StoreGroupRequest {
   description?: string | null;
   gender?: GroupGender | null;
   max_capacity?: number | null;
+  default_day_of_week?: string | null;
+  default_time?: string | null;
   is_active?: boolean | null;
 }
 
@@ -49,6 +56,8 @@ export interface UpdateGroupRequest {
   description?: string | null;
   gender?: GroupGender | null;
   max_capacity?: number | null;
+  default_day_of_week?: string | null;
+  default_time?: string | null;
   is_active?: boolean | null;
 }
 

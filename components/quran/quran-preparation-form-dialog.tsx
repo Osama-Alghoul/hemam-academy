@@ -70,6 +70,13 @@ type FormValues = z.infer<typeof schema>;
 export interface QuranPreparationFormDialogProps {
   mode: "create" | "edit";
   preparation?: QuranPreparationResource;
+  // Create-mode-only prefill for a "quick action" launch (e.g. a dashboard's
+  // "تحضير" button aimed at a specific circle's upcoming session) — the
+  // pickers stay editable, just pre-set instead of empty.
+  defaultTermId?: number;
+  defaultCircleId?: number;
+  defaultSessionNumber?: number;
+  defaultDate?: string;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onSuccess: () => void;
@@ -78,6 +85,10 @@ export interface QuranPreparationFormDialogProps {
 export function QuranPreparationFormDialog({
   mode,
   preparation,
+  defaultTermId,
+  defaultCircleId,
+  defaultSessionNumber,
+  defaultDate,
   open,
   onOpenChange,
   onSuccess,
@@ -105,14 +116,20 @@ export function QuranPreparationFormDialog({
     defaultValues: {
       academic_term_id: preparation?.academic_term_id
         ? String(preparation.academic_term_id)
-        : "",
+        : defaultTermId
+          ? String(defaultTermId)
+          : "",
       quran_circle_id: preparation?.quran_circle_id
         ? String(preparation.quran_circle_id)
-        : "",
+        : defaultCircleId
+          ? String(defaultCircleId)
+          : "",
       session_number: preparation?.session_number
         ? String(preparation.session_number)
-        : "",
-      date: preparation?.date ?? "",
+        : defaultSessionNumber
+          ? String(defaultSessionNumber)
+          : "",
+      date: preparation?.date ?? defaultDate ?? "",
       topic: preparation?.topic ?? "",
       taqeen_verses: preparation?.taqeen_verses ?? "",
       tadabbur_notes: preparation?.tadabbur_notes ?? "",

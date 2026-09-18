@@ -1,14 +1,25 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { AlertCircle, CalendarX2, ClipboardCheck, MessageSquareWarning, Users } from "lucide-react";
+import {
+  AlertCircle,
+  AlertTriangle,
+  CalendarX2,
+  ClipboardCheck,
+  FileEdit,
+  MessageSquareWarning,
+  Users,
+} from "lucide-react";
 import { getMyGroupSafe, getGroupStudents, type GroupResource } from "@/lib/api/resources/groups";
 import type { StudentResource } from "@/lib/api/resources/students";
-import { listTerms, type AcademicTermResource } from "@/lib/api/resources/terms";
+import { listTerms, getCurrentTerm, type AcademicTermResource } from "@/lib/api/resources/terms";
+import { listWorkshopPreparations } from "@/lib/api/resources/workshop-preparations";
+import { nextOccurrenceOfWeekday, type DayOfWeek } from "@/lib/schedule";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { RecordAttendanceDialog } from "@/components/attendance/record-attendance-dialog";
 import { BehaviorIncidentFormDialog } from "@/components/attendance/behavior-incident-form-dialog";
+import { WorkshopPreparationFormDialog } from "@/components/workshops/workshop-preparation-form-dialog";
 
 /**
  * Quick-actions widget for group_guide: "today's" target is simply their
@@ -29,6 +40,39 @@ export function GroupGuideDashboard() {
   const [attendanceOpen, setAttendanceOpen] = useState(false);
   const [behaviorOpen, setBehaviorOpen] = useState(false);
 
+  const [prepStatus, setPrepStatus] = useState<{
+    needed: boolean;
+    date: string;
+    nextSessionNumber: number;
+    termId: number;
+  } | null>(null);
+  const [prepDialogOpen, setPrepDialogOpen] = useState(false);
+
+  function loadPrepStatus(groupId: number, dayOfWeek: string) {
+    const date = nextOccurrenceOfWeekday(dayOfWeek as DayOfWeek);
+    getCurrentTerm()
+      .then((term) =>
+        Promise.all([
+          Promise.resolve(term),
+          listWorkshopPreparations({ group_id: groupId, date }),
+          listWorkshopPreparations({
+            group_id: groupId,
+            academic_term_id: term.id,
+            per_page: 1,
+          }),
+        ]),
+      )
+      .then(([term, forDate, latest]) => {
+        setPrepStatus({
+          needed: forDate.items.length === 0,
+          date,
+          nextSessionNumber: (latest.items[0]?.session_number ?? 0) + 1,
+          termId: term.id,
+        });
+      })
+      .catch(() => setPrepStatus(null));
+  }
+
   function load() {
     setLoading(true);
     setError(null);
@@ -41,6 +85,7 @@ export function GroupGuideDashboard() {
         }
         setGroup(result.group);
         getGroupStudents(result.group.id).then(setStudents);
+        loadPrepStatus(result.group.id, result.group.default_day_of_week);
       })
       .catch((err: unknown) => {
         setError(err instanceof Error ? err.message : "تعذر تحميل بيانات المجموعة.");
@@ -102,7 +147,44 @@ export function GroupGuideDashboard() {
           <MessageSquareWarning className="size-4" />
           تسجيل حالة سلوك
         </Button>
+        {prepStatus ? (
+          <Button
+            variant="outline"
+            className="h-auto py-3 sm:col-span-2"
+            onClick={() => setPrepDialogOpen(true)}
+          >
+            <FileEdit className="size-4" />
+            التحضير التربوي
+          </Button>
+        ) : null}
       </div>
+
+      {prepStatus?.needed ? (
+        <div className="flex items-center gap-3 rounded-2xl border border-destructive/30 bg-destructive/5 p-4">
+          <AlertTriangle className="size-5 shrink-0 text-destructive" />
+          <p className="text-sm text-foreground">
+            لم يتم رفع التحضير للقاء القادم ({prepStatus.date}) بعد.{" "}
+            <button
+              type="button"
+              className="font-semibold text-destructive underline underline-offset-2"
+              onClick={() => setPrepDialogOpen(true)}
+            >
+              رفع التحضير الآن
+            </button>
+          </p>
+        </div>
+      ) : null}
+
+      <WorkshopPreparationFormDialog
+        mode="create"
+        open={prepDialogOpen}
+        onOpenChange={setPrepDialogOpen}
+        onSuccess={() => loadPrepStatus(group.id, group.default_day_of_week)}
+        defaultTermId={prepStatus?.termId}
+        defaultGroupId={group.id}
+        defaultSessionNumber={prepStatus?.nextSessionNumber}
+        defaultDate={prepStatus?.date}
+      />
 
       <RecordAttendanceDialog
         open={attendanceOpen}

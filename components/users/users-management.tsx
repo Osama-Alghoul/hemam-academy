@@ -20,6 +20,7 @@ import type { UserResource } from "@/lib/auth";
 import type { PaginationMeta } from "@/lib/api/types";
 import { listRoles, type RoleResource } from "@/lib/api/resources/roles";
 import {
+  bulkDeleteUsers,
   deleteUser,
   listUsers,
   toggleUserStatus,
@@ -27,6 +28,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   Select,
@@ -61,6 +63,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { toast } from "@/components/ui/toast";
+import { useUser } from "@/components/user-context";
 import { UserFormDialog } from "./user-form-dialog";
 
 const PER_PAGE = 10;
@@ -88,6 +91,7 @@ export function UsersManagement({
   profileBasePath,
 }: UsersManagementProps = {}) {
   const router = useRouter();
+  const { user: currentUser } = useUser();
   const [users, setUsers] = useState<UserResource[]>([]);
   const [meta, setMeta] = useState<PaginationMeta | null>(null);
   const [roles, setRoles] = useState<RoleResource[]>([]);
@@ -104,6 +108,9 @@ export function UsersManagement({
   const [deleteTarget, setDeleteTarget] = useState<UserResource | null>(null);
   const [pendingActionId, setPendingActionId] = useState<number | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
+  const [selectedIds, setSelectedIds] = useState<Set<number>>(new Set());
+  const [bulkDeleteOpen, setBulkDeleteOpen] = useState(false);
+  const [isBulkDeleting, setIsBulkDeleting] = useState(false);
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -146,7 +153,44 @@ export function UsersManagement({
 
   useEffect(() => {
     fetchUsers();
+    setSelectedIds(new Set());
   }, [fetchUsers]);
+
+  function toggleSelected(id: number, checked: boolean) {
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      if (checked) {
+        next.add(id);
+      } else {
+        next.delete(id);
+      }
+      return next;
+    });
+  }
+
+  async function handleConfirmBulkDelete() {
+    if (selectedIds.size === 0) {
+      return;
+    }
+    setIsBulkDeleting(true);
+    const result = await bulkDeleteUsers([...selectedIds]);
+    setIsBulkDeleting(false);
+    if (!result.success) {
+      toast.add({
+        title: "تعذر حذف المستخدمين المحددين",
+        description: result.message,
+        type: "error",
+      });
+      return;
+    }
+    toast.add({
+      title: `تم حذف ${result.data?.deleted_count ?? selectedIds.size} مستخدم`,
+      type: "success",
+    });
+    setBulkDeleteOpen(false);
+    setSelectedIds(new Set());
+    fetchUsers();
+  }
 
   function roleLabel(roleName: string): string {
     return roles.find((r) => r.name === roleName)?.label ?? roleName;
@@ -255,10 +299,50 @@ export function UsersManagement({
         </div>
       </div>
 
+      {!readOnly && selectedIds.size > 0 ? (
+        <div className="flex items-center justify-between gap-3 rounded-lg border border-destructive/30 bg-destructive/5 p-3">
+          <p className="text-sm text-foreground">
+            تم تحديد <span className="font-semibold">{selectedIds.size}</span> مستخدم
+          </p>
+          <Button
+            variant="destructive"
+            size="sm"
+            onClick={() => setBulkDeleteOpen(true)}
+          >
+            <Trash2 className="size-4" />
+            حذف المحدد
+          </Button>
+        </div>
+      ) : null}
+
       <div className="overflow-hidden rounded-2xl border border-border bg-card shadow-sm">
         <Table>
           <TableHeader>
             <TableRow>
+              {readOnly ? null : (
+                <TableHead className="w-10">
+                  <Checkbox
+                    checked={
+                      users.length > 0 &&
+                      users
+                        .filter((u) => u.id !== currentUser?.id)
+                        .every((u) => selectedIds.has(u.id))
+                    }
+                    onCheckedChange={(checked) =>
+                      setSelectedIds(
+                        checked
+                          ? new Set(
+                              users
+                                .filter((u) => u.id !== currentUser?.id)
+                                .map((u) => u.id),
+                            )
+                          : new Set(),
+                      )
+                    }
+                    aria-label="تحديد الكل"
+                  />
+                </TableHead>
+              )}
               <TableHead>الاسم</TableHead>
               <TableHead>الجوال</TableHead>
               <TableHead>الأدوار</TableHead>
@@ -273,7 +357,7 @@ export function UsersManagement({
             {loading ? (
               Array.from({ length: 5 }).map((_, i) => (
                 <TableRow key={i}>
-                  {Array.from({ length: readOnly ? 5 : 6 }).map((__, j) => (
+                  {Array.from({ length: readOnly ? 5 : 7 }).map((__, j) => (
                     <TableCell key={j}>
                       <Skeleton className="h-4 w-full max-w-32" />
                     </TableCell>
@@ -283,7 +367,7 @@ export function UsersManagement({
             ) : error ? (
               <TableRow>
                 <TableCell
-                  colSpan={readOnly ? 5 : 6}
+                  colSpan={readOnly ? 5 : 7}
                   className="py-10 text-center"
                 >
                   <div className="flex flex-col items-center gap-3 text-sm text-muted-foreground">
@@ -298,7 +382,7 @@ export function UsersManagement({
             ) : users.length === 0 ? (
               <TableRow>
                 <TableCell
-                  colSpan={readOnly ? 5 : 6}
+                  colSpan={readOnly ? 5 : 7}
                   className="py-10 text-center"
                 >
                   <div className="flex flex-col items-center gap-2 text-sm text-muted-foreground">
@@ -320,6 +404,18 @@ export function UsersManagement({
                       : undefined
                   }
                 >
+                  {readOnly ? null : (
+                    <TableCell onClick={(e) => e.stopPropagation()}>
+                      <Checkbox
+                        checked={selectedIds.has(user.id)}
+                        disabled={user.id === currentUser?.id}
+                        onCheckedChange={(checked) =>
+                          toggleSelected(user.id, checked === true)
+                        }
+                        aria-label={`تحديد ${user.name}`}
+                      />
+                    </TableCell>
+                  )}
                   <TableCell className="whitespace-normal">
                     <p className="font-semibold text-foreground">{user.name}</p>
                     <p className="text-xs text-muted-foreground">
@@ -464,6 +560,34 @@ export function UsersManagement({
               onClick={handleConfirmDelete}
             >
               {isDeleting ? <Loader2 className="size-4 animate-spin" /> : null}
+              حذف
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      <AlertDialog
+        open={bulkDeleteOpen}
+        onOpenChange={(open) => !open && setBulkDeleteOpen(false)}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>حذف المستخدمين المحددين</AlertDialogTitle>
+            <AlertDialogDescription>
+              هل أنت متأكد من حذف {selectedIds.size} مستخدم؟ لا يمكن التراجع
+              عن هذا الإجراء.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>إلغاء</AlertDialogCancel>
+            <AlertDialogAction
+              variant="destructive"
+              disabled={isBulkDeleting}
+              onClick={handleConfirmBulkDelete}
+            >
+              {isBulkDeleting ? (
+                <Loader2 className="size-4 animate-spin" />
+              ) : null}
               حذف
             </AlertDialogAction>
           </AlertDialogFooter>

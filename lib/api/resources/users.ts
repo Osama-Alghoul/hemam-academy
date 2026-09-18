@@ -63,6 +63,22 @@ export async function deleteUser(id: number): Promise<ActionResponse> {
   return performAction(`/users/${id}`, { method: "DELETE" });
 }
 
+export interface BulkDeleteResult {
+  deleted_count: number;
+}
+
+/** POST /users/bulk-delete — needs users.delete. The BE silently drops the
+ * caller's own id and, if the batch would empty out the last super_admin,
+ * drops every super_admin id from the batch too (422 if nothing's left). */
+export async function bulkDeleteUsers(
+  ids: number[],
+): Promise<ActionResponse<BulkDeleteResult>> {
+  return performAction<BulkDeleteResult>("/users/bulk-delete", {
+    method: "POST",
+    body: JSON.stringify({ ids }),
+  });
+}
+
 export async function toggleUserStatus(id: number): Promise<ActionResponse<UserResource>> {
   return performAction<UserResource>(`/users/${id}/toggle-status`, {
     method: "PATCH",

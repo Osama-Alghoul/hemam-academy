@@ -18,6 +18,7 @@ import {
 } from "@/lib/api/resources/terms";
 import { listUsers } from "@/lib/api/resources/users";
 import type { UserResource } from "@/lib/auth";
+import { dayOfWeekLabels } from "@/lib/schedule";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -65,6 +66,16 @@ const schema = z.object({
       (v) => !v || (/^\d+$/.test(v) && Number(v) >= 1),
       "السعة يجب أن تكون رقمًا صحيحًا 1 أو أكثر.",
     ),
+  default_day_of_week: z.enum([
+    "saturday",
+    "sunday",
+    "monday",
+    "tuesday",
+    "wednesday",
+    "thursday",
+    "friday",
+  ]),
+  default_time: z.string().trim().optional(),
   is_active: z.boolean(),
 });
 
@@ -116,6 +127,8 @@ export function GroupFormDialog({
       gender: group?.gender ?? "mixed",
       description: group?.description ?? "",
       max_capacity: group?.max_capacity ? String(group.max_capacity) : "",
+      default_day_of_week: (group?.default_day_of_week ?? "saturday") as FormValues["default_day_of_week"],
+      default_time: group?.default_time ?? "",
       is_active: group?.is_active ?? true,
     },
   });
@@ -133,6 +146,8 @@ export function GroupFormDialog({
         max_capacity: values.max_capacity
           ? Number(values.max_capacity)
           : undefined,
+        default_day_of_week: values.default_day_of_week,
+        default_time: values.default_time || null,
         is_active: values.is_active,
       };
 
@@ -304,6 +319,44 @@ export function GroupFormDialog({
                   errors={
                     errors.max_capacity ? [errors.max_capacity] : undefined
                   }
+                />
+              </Field>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3">
+              <Field>
+                <FieldLabel>يوم اللقاء الأسبوعي الافتراضي</FieldLabel>
+                <Controller
+                  control={control}
+                  name="default_day_of_week"
+                  render={({ field }) => (
+                    <Select
+                      items={dayOfWeekLabels}
+                      value={field.value}
+                      onValueChange={field.onChange}
+                    >
+                      <SelectTrigger className="w-full">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {Object.entries(dayOfWeekLabels).map(([value, label]) => (
+                          <SelectItem key={value} value={value}>
+                            {label}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  )}
+                />
+              </Field>
+              <Field>
+                <FieldLabel htmlFor="group-time">
+                  الوقت الافتراضي (اختياري)
+                </FieldLabel>
+                <Input
+                  id="group-time"
+                  type="time"
+                  {...register("default_time")}
                 />
               </Field>
             </div>

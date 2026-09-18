@@ -72,6 +72,13 @@ type FormValues = z.infer<typeof schema>;
 export interface WorkshopPreparationFormDialogProps {
   mode: "create" | "edit";
   preparation?: WorkshopPreparationResource;
+  // Create-mode-only prefill for a "quick action" launch (e.g. a dashboard's
+  // "تحضير" button aimed at a specific group's upcoming session) — the
+  // pickers stay editable, just pre-set instead of empty.
+  defaultTermId?: number;
+  defaultGroupId?: number;
+  defaultSessionNumber?: number;
+  defaultDate?: string;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onSuccess: () => void;
@@ -80,6 +87,10 @@ export interface WorkshopPreparationFormDialogProps {
 export function WorkshopPreparationFormDialog({
   mode,
   preparation,
+  defaultTermId,
+  defaultGroupId,
+  defaultSessionNumber,
+  defaultDate,
   open,
   onOpenChange,
   onSuccess,
@@ -109,15 +120,23 @@ export function WorkshopPreparationFormDialog({
     defaultValues: {
       academic_term_id: preparation?.academic_term_id
         ? String(preparation.academic_term_id)
-        : "",
-      group_id: preparation?.group_id ? String(preparation.group_id) : "",
+        : defaultTermId
+          ? String(defaultTermId)
+          : "",
+      group_id: preparation?.group_id
+        ? String(preparation.group_id)
+        : defaultGroupId
+          ? String(defaultGroupId)
+          : "",
       workshop_id: preparation?.workshop_id
         ? String(preparation.workshop_id)
         : "",
       session_number: preparation?.session_number
         ? String(preparation.session_number)
-        : "",
-      date: preparation?.date ?? "",
+        : defaultSessionNumber
+          ? String(defaultSessionNumber)
+          : "",
+      date: preparation?.date ?? defaultDate ?? "",
       topic: preparation?.topic ?? "",
       preparation_stage: preparation?.preparation_stage ?? "",
       deepening_stage: preparation?.deepening_stage ?? "",

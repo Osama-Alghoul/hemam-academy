@@ -1,16 +1,26 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { BookOpen, Loader2, Medal, PlusCircle, Rocket, Trophy } from "lucide-react";
+import {
+  BookOpen,
+  Loader2,
+  Medal,
+  Pencil,
+  PlusCircle,
+  Rocket,
+  Trophy,
+} from "lucide-react";
 import {
   logStudentInitiative,
   type InitiativeType,
+  type ProgressionAxis,
   type StudentProgressionSummary,
 } from "@/lib/api/resources/student-progression";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { toast } from "@/components/ui/toast";
 import { PointAdjustmentDialog } from "./point-adjustment-dialog";
+import { OverrideAxisDialog } from "./override-axis-dialog";
 
 function ProgressBar({ percentage }: { percentage: number }) {
   const pct = Math.min(100, Math.max(0, percentage));
@@ -34,6 +44,8 @@ interface AxisCardProps {
   nextThresholdPoints: number;
   progressPercentage: number;
   breakdown: { label: string; value: number }[];
+  isOverridden?: boolean;
+  onEditOverride?: () => void;
   children?: React.ReactNode;
 }
 
@@ -47,6 +59,8 @@ function AxisCard({
   nextThresholdPoints,
   progressPercentage,
   breakdown,
+  isOverridden,
+  onEditOverride,
   children,
 }: AxisCardProps) {
   const isAmbassador = level === "ambassador";
@@ -57,15 +71,32 @@ function AxisCard({
           <Icon className="size-4 text-primary" />
           <p className="text-sm font-bold text-foreground">{title}</p>
         </div>
-        <Badge variant={isAmbassador ? "default" : "outline"}>
-          {levelLabel}
-        </Badge>
+        <div className="flex items-center gap-1.5">
+          <Badge variant={isAmbassador ? "default" : "outline"}>
+            {levelLabel}
+          </Badge>
+          {onEditOverride ? (
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              aria-label={`تعديل نقاط ${title} مباشرة`}
+              onClick={onEditOverride}
+            >
+              <Pencil className="size-3.5" />
+            </Button>
+          ) : null}
+        </div>
       </div>
       <p className="mt-3 text-2xl font-bold text-primary">
         {points}{" "}
         <span className="text-sm font-normal text-muted-foreground">
           / {maxStagePoints} نقطة
         </span>
+        {isOverridden ? (
+          <Badge variant="outline" className="mr-2 align-middle text-[0.65rem]">
+            معدّلة يدويًا
+          </Badge>
+        ) : null}
       </p>
       <div className="mt-3">
         <ProgressBar percentage={progressPercentage} />
@@ -111,6 +142,12 @@ export function StudentProgressionSection({
   const [isPending, startTransition] = useTransition();
   const [pendingType, setPendingType] = useState<InitiativeType | null>(null);
   const [adjustOpen, setAdjustOpen] = useState(false);
+  const [overrideTarget, setOverrideTarget] = useState<{
+    axis: ProgressionAxis;
+    label: string;
+    points: number;
+    isOverridden: boolean;
+  } | null>(null);
 
   function handleLogInitiative(type: InitiativeType) {
     setPendingType(type);
@@ -171,6 +208,18 @@ export function StudentProgressionSection({
               ? [{ label: "تعديل يدوي", value: learner.manual_adjustment_points }]
               : []),
           ]}
+          isOverridden={learner.is_overridden}
+          onEditOverride={
+            canAdjustPoints
+              ? () =>
+                  setOverrideTarget({
+                    axis: "learner",
+                    label: "محور المتعلم",
+                    points: learner.points,
+                    isOverridden: learner.is_overridden,
+                  })
+              : undefined
+          }
         />
         <AxisCard
           icon={Medal}
@@ -190,6 +239,18 @@ export function StudentProgressionSection({
               ? [{ label: "تعديل يدوي", value: maher.manual_adjustment_points }]
               : []),
           ]}
+          isOverridden={maher.is_overridden}
+          onEditOverride={
+            canAdjustPoints
+              ? () =>
+                  setOverrideTarget({
+                    axis: "maher",
+                    label: "محور الماهر",
+                    points: maher.points,
+                    isOverridden: maher.is_overridden,
+                  })
+              : undefined
+          }
         />
         <AxisCard
           icon={Rocket}
@@ -207,6 +268,18 @@ export function StudentProgressionSection({
               ? [{ label: "تعديل يدوي", value: initiator.manual_adjustment_points }]
               : []),
           ]}
+          isOverridden={initiator.is_overridden}
+          onEditOverride={
+            canAdjustPoints
+              ? () =>
+                  setOverrideTarget({
+                    axis: "initiator",
+                    label: "محور المبادِر",
+                    points: initiator.points,
+                    isOverridden: initiator.is_overridden,
+                  })
+              : undefined
+          }
         >
           {canLogInitiative ? (
             <div className="mt-4 flex flex-wrap gap-2 border-t border-border pt-3">
@@ -246,6 +319,19 @@ export function StudentProgressionSection({
           studentId={studentId}
           open={adjustOpen}
           onOpenChange={setAdjustOpen}
+          onSuccess={setSummary}
+        />
+      ) : null}
+
+      {canAdjustPoints && overrideTarget ? (
+        <OverrideAxisDialog
+          studentId={studentId}
+          axis={overrideTarget.axis}
+          axisLabel={overrideTarget.label}
+          currentPoints={overrideTarget.points}
+          isOverridden={overrideTarget.isOverridden}
+          open={overrideTarget !== null}
+          onOpenChange={(open) => !open && setOverrideTarget(null)}
           onSuccess={setSummary}
         />
       ) : null}

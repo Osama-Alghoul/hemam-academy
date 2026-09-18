@@ -20,6 +20,7 @@ import {
 import type { PaginationMeta } from "@/lib/api/types";
 import { listParents, type ParentResource } from "@/lib/api/resources/parents";
 import {
+  bulkDeleteStudents,
   deleteStudent,
   listStudents,
   updateStudent,
@@ -34,6 +35,7 @@ import { useUser } from "@/components/user-context";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   Select,
@@ -105,6 +107,7 @@ export function StudentsManagement({
   // holds the latter (can open the edit dialog) but not the former.
   const canViewParents = user?.permissions.includes("parents.view") ?? false;
   const hasRowActions = canEdit || canDelete;
+  const columnCount = 9 + (canDelete ? 1 : 0) + (hasRowActions ? 1 : 0);
   const [students, setStudents] = useState<StudentResource[]>([]);
   const [meta, setMeta] = useState<PaginationMeta | null>(null);
   const [parents, setParents] = useState<ParentResource[]>([]);
@@ -125,6 +128,9 @@ export function StudentsManagement({
   );
   const [pendingActionId, setPendingActionId] = useState<number | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
+  const [selectedIds, setSelectedIds] = useState<Set<number>>(new Set());
+  const [bulkDeleteOpen, setBulkDeleteOpen] = useState(false);
+  const [isBulkDeleting, setIsBulkDeleting] = useState(false);
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -179,7 +185,46 @@ export function StudentsManagement({
 
   useEffect(() => {
     fetchStudents();
+    // Selection is page/filter-scoped — a ticked id from a previous page's
+    // result set shouldn't silently ride along into a bulk-delete later.
+    setSelectedIds(new Set());
   }, [fetchStudents]);
+
+  function toggleSelected(id: number, checked: boolean) {
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      if (checked) {
+        next.add(id);
+      } else {
+        next.delete(id);
+      }
+      return next;
+    });
+  }
+
+  async function handleConfirmBulkDelete() {
+    if (selectedIds.size === 0) {
+      return;
+    }
+    setIsBulkDeleting(true);
+    const result = await bulkDeleteStudents([...selectedIds]);
+    setIsBulkDeleting(false);
+    if (!result.success) {
+      toast.add({
+        title: "تعذر حذف الطلاب المحددين",
+        description: result.message,
+        type: "error",
+      });
+      return;
+    }
+    toast.add({
+      title: `تم حذف ${result.data?.deleted_count ?? selectedIds.size} طالب`,
+      type: "success",
+    });
+    setBulkDeleteOpen(false);
+    setSelectedIds(new Set());
+    fetchStudents();
+  }
 
   async function handleToggleStatus(student: StudentResource) {
     setPendingActionId(student.id);
@@ -275,10 +320,42 @@ export function StudentsManagement({
         </div>
       </div>
 
+      {canDelete && selectedIds.size > 0 ? (
+        <div className="flex items-center justify-between gap-3 rounded-lg border border-destructive/30 bg-destructive/5 p-3">
+          <p className="text-sm text-foreground">
+            تم تحديد <span className="font-semibold">{selectedIds.size}</span> طالب
+          </p>
+          <Button
+            variant="destructive"
+            size="sm"
+            onClick={() => setBulkDeleteOpen(true)}
+          >
+            <Trash2 className="size-4" />
+            حذف المحدد
+          </Button>
+        </div>
+      ) : null}
+
       <div className="overflow-hidden rounded-2xl border border-border bg-card shadow-sm">
         <Table>
           <TableHeader>
             <TableRow>
+              {canDelete ? (
+                <TableHead className="w-10">
+                  <Checkbox
+                    checked={
+                      students.length > 0 &&
+                      students.every((s) => selectedIds.has(s.id))
+                    }
+                    onCheckedChange={(checked) =>
+                      setSelectedIds(
+                        checked ? new Set(students.map((s) => s.id)) : new Set(),
+                      )
+                    }
+                    aria-label="تحديد الكل"
+                  />
+                </TableHead>
+              ) : null}
               <TableHead>الاسم</TableHead>
               <TableHead>ولي الأمر</TableHead>
               <TableHead>الفئة</TableHead>
@@ -297,7 +374,7 @@ export function StudentsManagement({
             {loading ? (
               Array.from({ length: 5 }).map((_, i) => (
                 <TableRow key={i}>
-                  {Array.from({ length: hasRowActions ? 10 : 9 }).map(
+                  {Array.from({ length: columnCount }).map(
                     (__, j) => (
                       <TableCell key={j}>
                         <Skeleton className="h-4 w-full max-w-32" />
@@ -309,7 +386,7 @@ export function StudentsManagement({
             ) : error ? (
               <TableRow>
                 <TableCell
-                  colSpan={hasRowActions ? 10 : 9}
+                  colSpan={columnCount}
                   className="py-10 text-center"
                 >
                   <div className="flex flex-col items-center gap-3 text-sm text-muted-foreground">
@@ -324,7 +401,7 @@ export function StudentsManagement({
             ) : students.length === 0 ? (
               <TableRow>
                 <TableCell
-                  colSpan={hasRowActions ? 10 : 9}
+                  colSpan={columnCount}
                   className="py-10 text-center"
                 >
                   <div className="flex flex-col items-center gap-2 text-sm text-muted-foreground">
@@ -348,6 +425,17 @@ export function StudentsManagement({
                       : undefined
                   }
                 >
+                  {canDelete ? (
+                    <TableCell onClick={(e) => e.stopPropagation()}>
+                      <Checkbox
+                        checked={selectedIds.has(student.id)}
+                        onCheckedChange={(checked) =>
+                          toggleSelected(student.id, checked === true)
+                        }
+                        aria-label={`تحديد ${student.full_name}`}
+                      />
+                    </TableCell>
+                  ) : null}
                   <TableCell className="whitespace-normal">
                     <p className="font-semibold text-foreground">
                       {student.full_name}
@@ -511,6 +599,34 @@ export function StudentsManagement({
               onClick={handleConfirmDelete}
             >
               {isDeleting ? <Loader2 className="size-4 animate-spin" /> : null}
+              حذف
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      <AlertDialog
+        open={bulkDeleteOpen}
+        onOpenChange={(open) => !open && setBulkDeleteOpen(false)}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>حذف الطلاب المحددين</AlertDialogTitle>
+            <AlertDialogDescription>
+              هل أنت متأكد من حذف {selectedIds.size} طالب؟ لا يمكن التراجع عن
+              هذا الإجراء.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>إلغاء</AlertDialogCancel>
+            <AlertDialogAction
+              variant="destructive"
+              disabled={isBulkDeleting}
+              onClick={handleConfirmBulkDelete}
+            >
+              {isBulkDeleting ? (
+                <Loader2 className="size-4 animate-spin" />
+              ) : null}
               حذف
             </AlertDialogAction>
           </AlertDialogFooter>

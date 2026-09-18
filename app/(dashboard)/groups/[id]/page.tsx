@@ -8,6 +8,7 @@ import { getGroup, getGroupStudents } from "@/lib/api/resources/groups";
 import type { StudentResource } from "@/lib/api/resources/students";
 import { Badge } from "@/components/ui/badge";
 import { ManageRosterButton } from "@/components/shared/manage-roster-button";
+import { dayOfWeekLabels, type DayOfWeek } from "@/lib/schedule";
 import {
   Table,
   TableBody,
@@ -111,6 +112,14 @@ export default async function GroupDetailPage({
             label="عدد الطلاب"
             value={String(group.students_count ?? students.length)}
           />
+          <Field
+            label="يوم اللقاء الأسبوعي"
+            value={
+              dayOfWeekLabels[group.default_day_of_week as DayOfWeek] ??
+              group.default_day_of_week
+            }
+          />
+          <Field label="وقت اللقاء" value={group.default_time ?? "—"} />
           <Field
             label="تاريخ الإنشاء"
             value={
