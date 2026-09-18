@@ -9,6 +9,7 @@ import {
   UploadCloud,
 } from "lucide-react";
 import type { PaginationMeta } from "@/lib/api/types";
+import { pastLastPage } from "@/lib/pagination";
 import {
   deleteCurriculumDocument,
   listCurriculumDocuments,
@@ -92,6 +93,11 @@ export function CurriculumDocumentsManagement({
       per_page: PER_PAGE,
     })
       .then((result) => {
+        const stepBackTo = pastLastPage(result.meta, page);
+        if (stepBackTo !== null) {
+          setPage(stepBackTo);
+          return;
+        }
         setDocuments(result.items);
         setMeta(result.meta);
       })

@@ -18,6 +18,7 @@ import {
   UploadCloud,
 } from "lucide-react";
 import type { PaginationMeta } from "@/lib/api/types";
+import { pastLastPage } from "@/lib/pagination";
 import { listParents, type ParentResource } from "@/lib/api/resources/parents";
 import {
   bulkDeleteStudents,
@@ -172,6 +173,11 @@ export function StudentsManagement({
       per_page: PER_PAGE,
     })
       .then((result) => {
+        const stepBackTo = pastLastPage(result.meta, page);
+        if (stepBackTo !== null) {
+          setPage(stepBackTo);
+          return;
+        }
         setStudents(result.items);
         setMeta(result.meta);
       })

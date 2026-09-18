@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import type { UserResource } from "@/lib/auth";
 import type { PaginationMeta } from "@/lib/api/types";
+import { pastLastPage } from "@/lib/pagination";
 import { listRoles, type RoleResource } from "@/lib/api/resources/roles";
 import {
   bulkDeleteUsers,
@@ -139,6 +140,11 @@ export function UsersManagement({
       per_page: PER_PAGE,
     })
       .then((result) => {
+        const stepBackTo = pastLastPage(result.meta, page);
+        if (stepBackTo !== null) {
+          setPage(stepBackTo);
+          return;
+        }
         setUsers(result.items);
         setMeta(result.meta);
       })

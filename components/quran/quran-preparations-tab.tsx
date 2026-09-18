@@ -15,6 +15,7 @@ import {
   X,
 } from "lucide-react";
 import type { PaginationMeta } from "@/lib/api/types";
+import { pastLastPage } from "@/lib/pagination";
 import { useUser } from "@/components/user-context";
 import {
   approveQuranPreparation,
@@ -133,6 +134,11 @@ export function QuranPreparationsTab() {
       per_page: PER_PAGE,
     })
       .then((result) => {
+        const stepBackTo = pastLastPage(result.meta, page);
+        if (stepBackTo !== null) {
+          setPage(stepBackTo);
+          return;
+        }
         setPreparations(result.items);
         setMeta(result.meta);
       })

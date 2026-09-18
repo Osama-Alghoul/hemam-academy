@@ -82,6 +82,16 @@ export function BugReportsManagement({
       per_page: PER_PAGE,
     })
       .then((result) => {
+        if (
+          result.pagination.total > 0 &&
+          page > result.pagination.totalPages
+        ) {
+          // The current page emptied out (e.g. the last report on it was
+          // resolved off the list via a status filter) — step back instead
+          // of showing a blank table.
+          setPage(result.pagination.totalPages);
+          return;
+        }
         setReports(result.items);
         setPendingCount(result.pendingCount);
         setTotalPages(result.pagination.totalPages);

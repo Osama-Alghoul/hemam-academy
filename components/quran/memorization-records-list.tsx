@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { AlertCircle, BookOpen, ChevronLeft, ChevronRight } from "lucide-react";
 import type { PaginationMeta } from "@/lib/api/types";
+import { pastLastPage } from "@/lib/pagination";
 import {
   listMemorizationRecords,
   type MemorizationRecordFilters,
@@ -70,6 +71,11 @@ export function MemorizationRecordsList({
       per_page: PER_PAGE,
     })
       .then((result) => {
+        const stepBackTo = pastLastPage(result.meta, page);
+        if (stepBackTo !== null) {
+          setPage(stepBackTo);
+          return;
+        }
         setRecords(result.items);
         setMeta(result.meta);
       })

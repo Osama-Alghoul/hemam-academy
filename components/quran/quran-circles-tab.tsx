@@ -14,6 +14,7 @@ import {
   Users,
 } from "lucide-react";
 import type { PaginationMeta } from "@/lib/api/types";
+import { pastLastPage } from "@/lib/pagination";
 import { useUser } from "@/components/user-context";
 import {
   assignStudentsToQuranCircle,
@@ -131,6 +132,11 @@ export function QuranCirclesTab() {
       per_page: PER_PAGE,
     })
       .then((result) => {
+        const stepBackTo = pastLastPage(result.meta, page);
+        if (stepBackTo !== null) {
+          setPage(stepBackTo);
+          return;
+        }
         setCircles(result.items);
         setMeta(result.meta);
       })

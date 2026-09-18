@@ -15,6 +15,7 @@ import {
   Trash2,
 } from "lucide-react";
 import type { PaginationMeta } from "@/lib/api/types";
+import { pastLastPage } from "@/lib/pagination";
 import {
   deleteTerm,
   listTerms,
@@ -122,6 +123,11 @@ export function TermsTab({
       per_page: PER_PAGE,
     })
       .then((result) => {
+        const stepBackTo = pastLastPage(result.meta, page);
+        if (stepBackTo !== null) {
+          setPage(stepBackTo);
+          return;
+        }
         setTerms(result.items);
         setMeta(result.meta);
       })

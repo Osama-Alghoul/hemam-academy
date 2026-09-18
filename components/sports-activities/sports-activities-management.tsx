@@ -13,6 +13,7 @@ import {
   Trophy,
 } from "lucide-react";
 import type { PaginationMeta } from "@/lib/api/types";
+import { pastLastPage } from "@/lib/pagination";
 import {
   deleteSportsActivity,
   listSportsActivities,
@@ -115,6 +116,11 @@ export function SportsActivitiesManagement({
       per_page: PER_PAGE,
     })
       .then((result) => {
+        const stepBackTo = pastLastPage(result.meta, page);
+        if (stepBackTo !== null) {
+          setPage(stepBackTo);
+          return;
+        }
         setActivities(result.items);
         setMeta(result.meta);
       })

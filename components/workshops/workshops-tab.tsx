@@ -14,6 +14,7 @@ import {
   Trash2,
 } from "lucide-react";
 import type { PaginationMeta } from "@/lib/api/types";
+import { pastLastPage } from "@/lib/pagination";
 import {
   deleteWorkshop,
   listWorkshops,
@@ -111,6 +112,11 @@ export function WorkshopsTab() {
       per_page: PER_PAGE,
     })
       .then((result) => {
+        const stepBackTo = pastLastPage(result.meta, page);
+        if (stepBackTo !== null) {
+          setPage(stepBackTo);
+          return;
+        }
         setWorkshops(result.items);
         setMeta(result.meta);
       })
