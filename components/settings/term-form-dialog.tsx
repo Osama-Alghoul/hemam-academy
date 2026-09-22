@@ -1,6 +1,6 @@
 "use client";
 
-import { useTransition } from "react";
+import { useEffect, useTransition } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -65,6 +65,22 @@ const schema = z.object({
 
 type TermFormValues = z.infer<typeof schema>;
 
+function buildDefaultValues(term?: AcademicTermResource): TermFormValues {
+  return {
+    name: term?.name ?? "",
+    code: term?.code ?? "",
+    start_date: term?.start_date ?? "",
+    end_date: term?.end_date ?? "",
+    total_sessions: term?.total_sessions ? String(term.total_sessions) : "",
+    status: term?.status ?? "draft",
+    default_subscription_fee:
+      term?.default_subscription_fee != null
+        ? String(term.default_subscription_fee)
+        : "",
+    is_current: term?.is_current ?? false,
+  };
+}
+
 export interface TermFormDialogProps {
   mode: "create" | "edit";
   term?: AcademicTermResource;
@@ -89,23 +105,18 @@ export function TermFormDialog({
     control,
     handleSubmit,
     setError,
+    reset,
     formState: { errors },
   } = useForm<TermFormValues>({
     resolver: zodResolver(schema),
-    defaultValues: {
-      name: term?.name ?? "",
-      code: term?.code ?? "",
-      start_date: term?.start_date ?? "",
-      end_date: term?.end_date ?? "",
-      total_sessions: term?.total_sessions ? String(term.total_sessions) : "",
-      status: term?.status ?? "draft",
-      default_subscription_fee:
-        term?.default_subscription_fee != null
-          ? String(term.default_subscription_fee)
-          : "",
-      is_current: term?.is_current ?? false,
-    },
+    defaultValues: buildDefaultValues(term),
   });
+
+  useEffect(() => {
+    if (open) {
+      reset(buildDefaultValues(term));
+    }
+  }, [open, term, reset]);
 
   function onSubmit(values: TermFormValues) {
     startTransition(async () => {

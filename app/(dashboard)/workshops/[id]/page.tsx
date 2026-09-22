@@ -28,13 +28,6 @@ function Field({ label, value }: { label: string; value: string }) {
   );
 }
 
-const stageLabels: Record<string, string> = {
-  primary: "ابتدائي",
-  middle: "متوسط",
-  secondary: "ثانوي",
-  all: "كل المراحل",
-};
-
 const statusLabels: Record<string, string> = {
   draft: "مسودة",
   submitted: "قيد المراجعة",
@@ -107,8 +100,17 @@ export default async function WorkshopDetailPage({
           <Field label="الموضوع" value={workshop.topic ?? "—"} />
           <Field
             label="الفئة المستهدفة"
-            value={stageLabels[workshop.target_stage] ?? workshop.target_stage}
+            value={workshop.target_stage_label ?? workshop.target_stage}
           />
+          <Field
+            label="الوقت"
+            value={
+              workshop.start_time
+                ? `${workshop.start_time}${workshop.end_time ? ` - ${workshop.end_time}` : ""}`
+                : "—"
+            }
+          />
+          <Field label="المجموعة" value={workshop.group_name ?? "عام (بلا مجموعة محددة)"} />
           <Field
             label="تاريخ الإنشاء"
             value={

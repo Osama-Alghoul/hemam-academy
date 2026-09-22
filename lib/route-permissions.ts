@@ -37,6 +37,7 @@ export function canManageUsers(user: PermissionUser): boolean {
 // Static routes, keyed by the pathname's first segment.
 export const routeGuards: Record<string, (user: PermissionUser) => boolean> = {
   students: (user) => hasAny(user, ["students.view", "parent.children.view"]),
+  parents: (user) => has(user, "parents.view"),
   // Read-only, role-filtered view of the Users page (quran teachers only) —
   // for roles that can see accounts but hold no user-management permission.
   // Anyone who can manage users already has the same data at /users.

@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState, useTransition } from "react";
+import { useEffect, useMemo, useState, useTransition } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -95,6 +95,7 @@ export function UserFormDialog({
     control,
     handleSubmit,
     setError,
+    reset,
     formState: { errors },
   } = useForm<UserFormValues>({
     resolver: zodResolver(schema),
@@ -107,6 +108,25 @@ export function UserFormDialog({
       roles: user?.roles ?? [],
     },
   });
+
+  // The dialog's own React instance can outlive a single open/close cycle
+  // (the "create" key stays the same across every create-mode open, so no
+  // remount happens between them) — without this, whatever was last typed
+  // (or a previous edit's loaded values) stays in the fields on reopen.
+  // Reset to the correct defaults every time the dialog opens instead of
+  // relying on mount-time defaultValues alone.
+  useEffect(() => {
+    if (open) {
+      reset({
+        name: user?.name ?? "",
+        email: user?.email ?? "",
+        phone: user?.phone ?? "",
+        password: "",
+        is_active: user?.is_active ?? true,
+        roles: user?.roles ?? [],
+      });
+    }
+  }, [open, user, reset]);
 
   function onSubmit(values: UserFormValues) {
     startTransition(async () => {

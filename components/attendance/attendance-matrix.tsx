@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { AlertCircle, ArrowRight, Loader2 } from "lucide-react";
+import { AlertCircle, ArrowRight, Loader2, StickyNote } from "lucide-react";
 import {
   getAttendanceMatrix,
   type AttendanceMatrix,
@@ -10,6 +10,13 @@ import {
 import { useUser } from "@/components/user-context";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 
 const dayStatusLabels: Record<string, string> = {
   present: "حاضر",
@@ -58,6 +65,12 @@ export function AttendanceMatrixView({
   const [matrix, setMatrix] = useState<AttendanceMatrix | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [noteDialog, setNoteDialog] = useState<{
+    studentName: string;
+    date: string;
+    status: string;
+    notes: string;
+  } | null>(null);
 
   useEffect(() => {
     setLoading(true);
@@ -69,7 +82,9 @@ export function AttendanceMatrixView({
     })
       .then(setMatrix)
       .catch((err: unknown) => {
-        setError(err instanceof Error ? err.message : "تعذر تحميل مصفوفة الحضور.");
+        setError(
+          err instanceof Error ? err.message : "تعذر تحميل مصفوفة الحضور.",
+        );
       })
       .finally(() => setLoading(false));
   }, [groupId, quranCircleId, academicTermId]);
@@ -78,15 +93,24 @@ export function AttendanceMatrixView({
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
-          <Button variant="outline" size="icon-sm" onClick={onBack} aria-label="عودة">
+          <Button
+            variant="outline"
+            size="icon-sm"
+            onClick={onBack}
+            aria-label="عودة"
+          >
             <ArrowRight className="size-4" />
           </Button>
           <div>
             <h3 className="text-lg font-bold text-foreground">{title}</h3>
-            {subtitle ? <p className="text-sm text-muted-foreground">{subtitle}</p> : null}
+            {subtitle ? (
+              <p className="text-sm text-muted-foreground">{subtitle}</p>
+            ) : null}
           </div>
         </div>
-        {matrix ? <Badge variant="outline">{matrix.total_days} يوم دراسي</Badge> : null}
+        {matrix ? (
+          <Badge variant="outline">{matrix.total_days} يوم دراسي</Badge>
+        ) : null}
       </div>
 
       {loading ? (
@@ -99,7 +123,9 @@ export function AttendanceMatrixView({
           <AlertCircle className="size-6 text-destructive" />
           {error}
         </div>
-      ) : !matrix || matrix.students.length === 0 || matrix.dates.length === 0 ? (
+      ) : !matrix ||
+        matrix.students.length === 0 ||
+        matrix.dates.length === 0 ? (
         <p className="py-12 text-center text-sm text-muted-foreground">
           لا يوجد أيام حضور مسجلة بعد لهذا الفصل.
         </p>
@@ -128,7 +154,10 @@ export function AttendanceMatrixView({
               </thead>
               <tbody>
                 {matrix.students.map((student) => (
-                  <tr key={student.student_id} className="border-b border-border last:border-0">
+                  <tr
+                    key={student.student_id}
+                    className="border-b border-border last:border-0"
+                  >
                     <td className="sticky right-0 z-10 bg-card px-3 py-2 font-medium text-foreground">
                       {canOpenStudentProfile ? (
                         <button
@@ -146,15 +175,43 @@ export function AttendanceMatrixView({
                     </td>
                     {student.days.map((day) => (
                       <td key={day.date} className="p-0.5 text-center">
-                        <span
-                          title={`${day.date} — ${dayStatusLabels[day.status] ?? day.status}${day.notes ? ` (${day.notes})` : ""}`}
-                          className="mx-auto block size-4 rounded-sm"
-                          style={{ backgroundColor: day.color_code }}
-                        />
+                        {day.notes ? (
+                          <button
+                            type="button"
+                            title={`${day.date} — ${dayStatusLabels[day.status] ?? day.status} (اضغط لعرض الملاحظة)`}
+                            onClick={() =>
+                              setNoteDialog({
+                                studentName: student.student_name,
+                                date: day.date,
+                                status: day.status,
+                                notes: day.notes!,
+                              })
+                            }
+                            className="relative mx-auto block size-4 rounded-sm"
+                            style={{ backgroundColor: day.color_code }}
+                          >
+                            <span className="absolute -left-1 -top-1 flex size-2.5 items-center justify-center rounded-full border border-card bg-foreground text-card">
+                              <StickyNote
+                                className="size-1.5"
+                                strokeWidth={3}
+                              />
+                            </span>
+                          </button>
+                        ) : (
+                          <span
+                            title={`${day.date} — ${dayStatusLabels[day.status] ?? day.status}`}
+                            className="mx-auto block size-4 rounded-sm"
+                            style={{ backgroundColor: day.color_code }}
+                          />
+                        )}
                       </td>
                     ))}
                     <td className="px-3 py-2 text-center">
-                      <Badge variant={student.attendance_rate >= 75 ? "default" : "outline"}>
+                      <Badge
+                        variant={
+                          student.attendance_rate >= 75 ? "default" : "outline"
+                        }
+                      >
                         {student.attendance_rate}%
                       </Badge>
                     </td>
@@ -174,9 +231,35 @@ export function AttendanceMatrixView({
                 {item.label}
               </div>
             ))}
+            <div className="flex items-center gap-1.5">
+              <span className="relative size-3 rounded-sm bg-muted">
+                <span className="absolute -left-1 -top-1 flex size-2.5 items-center justify-center rounded-full border border-card bg-foreground text-card">
+                  <StickyNote className="size-1.5" strokeWidth={3} />
+                </span>
+              </span>
+              يوجد ملاحظة (اضغط للعرض)
+            </div>
           </div>
         </>
       )}
+
+      <Dialog
+        open={noteDialog !== null}
+        onOpenChange={(open) => !open && setNoteDialog(null)}
+      >
+        <DialogContent className="sm:max-w-sm">
+          <DialogHeader>
+            <DialogTitle>ملاحظة الحضور</DialogTitle>
+            <DialogDescription>
+              {noteDialog?.studentName} - {noteDialog?.date}{" "}
+              {noteDialog
+                ? `- ${dayStatusLabels[noteDialog.status] ?? noteDialog.status}`
+                : ""}
+            </DialogDescription>
+          </DialogHeader>
+          <p className="text-sm text-foreground">{noteDialog?.notes}</p>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import { useTransition } from "react";
+import { useEffect, useTransition } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -40,6 +40,16 @@ const schema = z.object({
 
 type FormValues = z.infer<typeof schema>;
 
+function buildDefaultValues(path?: QuranPathResource): FormValues {
+  return {
+    key: path?.key ?? "",
+    name: path?.name ?? "",
+    weekly_target_pages: path?.weekly_target_pages ? String(path.weekly_target_pages) : "",
+    description: path?.description ?? "",
+    curriculum_notes: path?.curriculum_notes ?? "",
+  };
+}
+
 export interface QuranPathFormDialogProps {
   mode: "create" | "edit";
   path?: QuranPathResource;
@@ -55,17 +65,18 @@ export function QuranPathFormDialog({ mode, path, open, onOpenChange, onSuccess 
     register,
     handleSubmit,
     setError,
+    reset,
     formState: { errors },
   } = useForm<FormValues>({
     resolver: zodResolver(schema),
-    defaultValues: {
-      key: path?.key ?? "",
-      name: path?.name ?? "",
-      weekly_target_pages: path?.weekly_target_pages ? String(path.weekly_target_pages) : "",
-      description: path?.description ?? "",
-      curriculum_notes: path?.curriculum_notes ?? "",
-    },
+    defaultValues: buildDefaultValues(path),
   });
+
+  useEffect(() => {
+    if (open) {
+      reset(buildDefaultValues(path));
+    }
+  }, [open, path, reset]);
 
   function onSubmit(values: FormValues) {
     startTransition(async () => {

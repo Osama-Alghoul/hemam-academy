@@ -7,6 +7,7 @@ import { useUser } from "./user-context";
 type PermissionKey =
   | "dashboard"
   | "students"
+  | "parents"
   | "teachers"
   | "attendance"
   | "quran"

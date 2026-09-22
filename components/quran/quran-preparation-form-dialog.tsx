@@ -67,6 +67,38 @@ const schema = z.object({
 
 type FormValues = z.infer<typeof schema>;
 
+function buildDefaultValues(
+  preparation: QuranPreparationResource | undefined,
+  defaultTermId: number | undefined,
+  defaultCircleId: number | undefined,
+  defaultSessionNumber: number | undefined,
+  defaultDate: string | undefined,
+): FormValues {
+  return {
+    academic_term_id: preparation?.academic_term_id
+      ? String(preparation.academic_term_id)
+      : defaultTermId
+        ? String(defaultTermId)
+        : "",
+    quran_circle_id: preparation?.quran_circle_id
+      ? String(preparation.quran_circle_id)
+      : defaultCircleId
+        ? String(defaultCircleId)
+        : "",
+    session_number: preparation?.session_number
+      ? String(preparation.session_number)
+      : defaultSessionNumber
+        ? String(defaultSessionNumber)
+        : "",
+    date: preparation?.date ?? defaultDate ?? "",
+    topic: preparation?.topic ?? "",
+    taqeen_verses: preparation?.taqeen_verses ?? "",
+    tadabbur_notes: preparation?.tadabbur_notes ?? "",
+    majlis_quran: preparation?.majlis_quran ?? "",
+    notes: preparation?.notes ?? "",
+  };
+}
+
 export interface QuranPreparationFormDialogProps {
   mode: "create" | "edit";
   preparation?: QuranPreparationResource;
@@ -110,33 +142,40 @@ export function QuranPreparationFormDialog({
     control,
     handleSubmit,
     setError,
+    reset,
     formState: { errors },
   } = useForm<FormValues>({
     resolver: zodResolver(schema),
-    defaultValues: {
-      academic_term_id: preparation?.academic_term_id
-        ? String(preparation.academic_term_id)
-        : defaultTermId
-          ? String(defaultTermId)
-          : "",
-      quran_circle_id: preparation?.quran_circle_id
-        ? String(preparation.quran_circle_id)
-        : defaultCircleId
-          ? String(defaultCircleId)
-          : "",
-      session_number: preparation?.session_number
-        ? String(preparation.session_number)
-        : defaultSessionNumber
-          ? String(defaultSessionNumber)
-          : "",
-      date: preparation?.date ?? defaultDate ?? "",
-      topic: preparation?.topic ?? "",
-      taqeen_verses: preparation?.taqeen_verses ?? "",
-      tadabbur_notes: preparation?.tadabbur_notes ?? "",
-      majlis_quran: preparation?.majlis_quran ?? "",
-      notes: preparation?.notes ?? "",
-    },
+    defaultValues: buildDefaultValues(
+      preparation,
+      defaultTermId,
+      defaultCircleId,
+      defaultSessionNumber,
+      defaultDate,
+    ),
   });
+
+  useEffect(() => {
+    if (open) {
+      reset(
+        buildDefaultValues(
+          preparation,
+          defaultTermId,
+          defaultCircleId,
+          defaultSessionNumber,
+          defaultDate,
+        ),
+      );
+    }
+  }, [
+    open,
+    preparation,
+    defaultTermId,
+    defaultCircleId,
+    defaultSessionNumber,
+    defaultDate,
+    reset,
+  ]);
 
   function onSubmit(values: FormValues) {
     startTransition(async () => {

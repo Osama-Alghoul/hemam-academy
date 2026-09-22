@@ -6,6 +6,7 @@ import {
   ClipboardCheck,
   FileBarChart,
   GraduationCap,
+  HeartHandshake,
   LayoutDashboard,
   Library,
   Settings,
@@ -23,6 +24,7 @@ export const navLinks: {
 }[] = [
   { key: "dashboard", label: "لوحة التحكم", icon: LayoutDashboard },
   { key: "students", label: "الطلاب", icon: GraduationCap },
+  { key: "parents", label: "أولياء الأمور", icon: HeartHandshake },
   { key: "teachers", label: "المعلمون", icon: UserRound },
   { key: "attendance", label: "الحضور والغياب", icon: ClipboardCheck },
   { key: "quran", label: "الحلقات القرآنية", icon: BookOpen },

@@ -81,6 +81,23 @@ const schema = z.object({
 
 type FormValues = z.infer<typeof schema>;
 
+function buildDefaultValues(group?: GroupResource): FormValues {
+  return {
+    academic_term_id: group?.academic_term_id
+      ? String(group.academic_term_id)
+      : "",
+    supervisor_id: group?.supervisor_id ? String(group.supervisor_id) : "",
+    name: group?.name ?? "",
+    gender: group?.gender ?? "mixed",
+    description: group?.description ?? "",
+    max_capacity: group?.max_capacity ? String(group.max_capacity) : "",
+    default_day_of_week: (group?.default_day_of_week ??
+      "saturday") as FormValues["default_day_of_week"],
+    default_time: group?.default_time ?? "",
+    is_active: group?.is_active ?? true,
+  };
+}
+
 export interface GroupFormDialogProps {
   mode: "create" | "edit";
   group?: GroupResource;
@@ -115,23 +132,18 @@ export function GroupFormDialog({
     control,
     handleSubmit,
     setError,
+    reset,
     formState: { errors },
   } = useForm<FormValues>({
     resolver: zodResolver(schema),
-    defaultValues: {
-      academic_term_id: group?.academic_term_id
-        ? String(group.academic_term_id)
-        : "",
-      supervisor_id: group?.supervisor_id ? String(group.supervisor_id) : "",
-      name: group?.name ?? "",
-      gender: group?.gender ?? "mixed",
-      description: group?.description ?? "",
-      max_capacity: group?.max_capacity ? String(group.max_capacity) : "",
-      default_day_of_week: (group?.default_day_of_week ?? "saturday") as FormValues["default_day_of_week"],
-      default_time: group?.default_time ?? "",
-      is_active: group?.is_active ?? true,
-    },
+    defaultValues: buildDefaultValues(group),
   });
+
+  useEffect(() => {
+    if (open) {
+      reset(buildDefaultValues(group));
+    }
+  }, [open, group, reset]);
 
   function onSubmit(values: FormValues) {
     startTransition(async () => {

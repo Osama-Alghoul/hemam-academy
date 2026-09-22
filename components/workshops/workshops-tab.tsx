@@ -20,6 +20,10 @@ import {
   listWorkshops,
   type WorkshopResource,
 } from "@/lib/api/resources/workshops";
+import {
+  listEducationalStages,
+  type EducationalStageResource,
+} from "@/lib/api/resources/educational-stages";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
@@ -61,13 +65,6 @@ import { WorkshopFormDialog } from "./workshop-form-dialog";
 
 const PER_PAGE = 10;
 
-const stageLabels: Record<string, string> = {
-  primary: "ابتدائي",
-  middle: "متوسط",
-  secondary: "ثانوي",
-  all: "كل المراحل",
-};
-
 type DialogState = {
   mode: "create" | "edit";
   workshop?: WorkshopResource;
@@ -90,6 +87,18 @@ export function WorkshopsTab() {
     null,
   );
   const [isDeleting, setIsDeleting] = useState(false);
+  const [stages, setStages] = useState<EducationalStageResource[]>([]);
+
+  useEffect(() => {
+    listEducationalStages({ is_active: true })
+      .then(setStages)
+      .catch(() => setStages([]));
+  }, []);
+
+  const stageLabels: Record<string, string> = {
+    all: "كل الفئات",
+    ...Object.fromEntries(stages.map((s) => [s.code ?? String(s.id), s.name])),
+  };
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -172,10 +181,9 @@ export function WorkshopsTab() {
             }}
           >
             <SelectTrigger className="w-40">
-              <SelectValue placeholder="كل المراحل" />
+              <SelectValue placeholder="كل الفئات" />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">كل المراحل</SelectItem>
               {Object.entries(stageLabels).map(([value, label]) => (
                 <SelectItem key={value} value={value}>
                   {label}
@@ -197,6 +205,8 @@ export function WorkshopsTab() {
               <TableHead>الاسم</TableHead>
               <TableHead>الموضوع</TableHead>
               <TableHead>الفئة المستهدفة</TableHead>
+              <TableHead>الوقت</TableHead>
+              <TableHead>المجموعة</TableHead>
               <TableHead>الحالة</TableHead>
               <TableHead className="text-right">الإجراءات</TableHead>
             </TableRow>
@@ -205,7 +215,7 @@ export function WorkshopsTab() {
             {loading ? (
               Array.from({ length: 4 }).map((_, i) => (
                 <TableRow key={i}>
-                  {Array.from({ length: 5 }).map((__, j) => (
+                  {Array.from({ length: 7 }).map((__, j) => (
                     <TableCell key={j}>
                       <Skeleton className="h-4 w-full max-w-28" />
                     </TableCell>
@@ -214,7 +224,7 @@ export function WorkshopsTab() {
               ))
             ) : error ? (
               <TableRow>
-                <TableCell colSpan={5} className="py-10 text-center">
+                <TableCell colSpan={7} className="py-10 text-center">
                   <div className="flex flex-col items-center gap-3 text-sm text-muted-foreground">
                     <AlertCircle className="size-6 text-destructive" />
                     {error}
@@ -230,7 +240,7 @@ export function WorkshopsTab() {
               </TableRow>
             ) : workshops.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={5} className="py-10 text-center">
+                <TableCell colSpan={7} className="py-10 text-center">
                   <div className="flex flex-col items-center gap-2 text-sm text-muted-foreground">
                     <CalendarDays className="size-6" />
                     لا يوجد دورات مطابقة.
@@ -249,9 +259,14 @@ export function WorkshopsTab() {
                   </TableCell>
                   <TableCell>{workshop.topic ?? "—"}</TableCell>
                   <TableCell>
-                    {stageLabels[workshop.target_stage] ??
-                      workshop.target_stage}
+                    {workshop.target_stage_label ?? workshop.target_stage}
                   </TableCell>
+                  <TableCell>
+                    {workshop.start_time
+                      ? `${workshop.start_time}${workshop.end_time ? ` - ${workshop.end_time}` : ""}`
+                      : "—"}
+                  </TableCell>
+                  <TableCell>{workshop.group_name ?? "—"}</TableCell>
                   <TableCell>
                     <Badge variant={workshop.is_active ? "default" : "outline"}>
                       {workshop.is_active ? "مفعّلة" : "معطّلة"}

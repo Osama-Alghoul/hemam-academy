@@ -9,6 +9,7 @@ import {
   ChevronLeft,
   ChevronRight,
   GraduationCap,
+  KeyRound,
   Loader2,
   MoreVertical,
   Pencil,
@@ -73,6 +74,8 @@ import {
 import { toast } from "@/components/ui/toast";
 import { StudentFormDialog } from "./student-form-dialog";
 import { BulkImportStudentsDialog } from "./bulk-import-students-dialog";
+import { CreateAccountDialog } from "@/components/shared/create-account-dialog";
+import { BulkCreateAccountsDialog } from "@/components/shared/bulk-create-accounts-dialog";
 
 const PER_PAGE = 10;
 
@@ -107,8 +110,10 @@ export function StudentsManagement({
   // parents.view is narrower than students.edit too — quran_supervisor
   // holds the latter (can open the edit dialog) but not the former.
   const canViewParents = user?.permissions.includes("parents.view") ?? false;
-  const hasRowActions = canEdit || canDelete;
-  const columnCount = 9 + (canDelete ? 1 : 0) + (hasRowActions ? 1 : 0);
+  const canCreateAccounts = user?.permissions.includes("users.create") ?? false;
+  const hasRowActions = canEdit || canDelete || canCreateAccounts;
+  const canBulkSelect = canDelete || canCreateAccounts;
+  const columnCount = 10 + (canBulkSelect ? 1 : 0) + (hasRowActions ? 1 : 0);
   const [students, setStudents] = useState<StudentResource[]>([]);
   const [meta, setMeta] = useState<PaginationMeta | null>(null);
   const [parents, setParents] = useState<ParentResource[]>([]);
@@ -132,6 +137,12 @@ export function StudentsManagement({
   const [selectedIds, setSelectedIds] = useState<Set<number>>(new Set());
   const [bulkDeleteOpen, setBulkDeleteOpen] = useState(false);
   const [isBulkDeleting, setIsBulkDeleting] = useState(false);
+  const [createAccountTarget, setCreateAccountTarget] =
+    useState<StudentResource | null>(null);
+  const [bulkCreateAccountsOpen, setBulkCreateAccountsOpen] = useState(false);
+  const [bulkCreateAccountsScope, setBulkCreateAccountsScope] = useState<
+    "selected" | "all"
+  >("all");
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -143,7 +154,10 @@ export function StudentsManagement({
 
   useEffect(() => {
     if (canViewParents) {
-      listParents({ per_page: 100 })
+      // 500, not the previous 100 — the picker needs every parent, not a
+      // paginated subset, and 100 was silently cutting off the list once
+      // the academy had more than 100 parent profiles.
+      listParents({ per_page: 500 })
         .then((result) => setParents(result.items))
         .catch(() => {
           // parent picker degrades gracefully if this fails
@@ -311,6 +325,18 @@ export function StudentsManagement({
               ))}
             </SelectContent>
           </Select>
+          {canCreateAccounts ? (
+            <Button
+              variant="outline"
+              onClick={() => {
+                setBulkCreateAccountsScope("all");
+                setBulkCreateAccountsOpen(true);
+              }}
+            >
+              <KeyRound className="size-4" />
+              إنشاء حسابات للجميع
+            </Button>
+          ) : null}
           {canCreate ? (
             <>
               <Button variant="outline" onClick={() => setImportOpen(true)}>
@@ -326,19 +352,36 @@ export function StudentsManagement({
         </div>
       </div>
 
-      {canDelete && selectedIds.size > 0 ? (
-        <div className="flex items-center justify-between gap-3 rounded-lg border border-destructive/30 bg-destructive/5 p-3">
+      {canBulkSelect && selectedIds.size > 0 ? (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-destructive/30 bg-destructive/5 p-3">
           <p className="text-sm text-foreground">
             تم تحديد <span className="font-semibold">{selectedIds.size}</span> طالب
           </p>
-          <Button
-            variant="destructive"
-            size="sm"
-            onClick={() => setBulkDeleteOpen(true)}
-          >
-            <Trash2 className="size-4" />
-            حذف المحدد
-          </Button>
+          <div className="flex items-center gap-2">
+            {canCreateAccounts ? (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  setBulkCreateAccountsScope("selected");
+                  setBulkCreateAccountsOpen(true);
+                }}
+              >
+                <KeyRound className="size-4" />
+                إنشاء حسابات للمحددين
+              </Button>
+            ) : null}
+            {canDelete ? (
+              <Button
+                variant="destructive"
+                size="sm"
+                onClick={() => setBulkDeleteOpen(true)}
+              >
+                <Trash2 className="size-4" />
+                حذف المحدد
+              </Button>
+            ) : null}
+          </div>
         </div>
       ) : null}
 
@@ -346,7 +389,7 @@ export function StudentsManagement({
         <Table>
           <TableHeader>
             <TableRow>
-              {canDelete ? (
+              {canBulkSelect ? (
                 <TableHead className="w-10">
                   <Checkbox
                     checked={
@@ -369,6 +412,7 @@ export function StudentsManagement({
               <TableHead>الحلقة القرآنية</TableHead>
               <TableHead>المجموعة التربوية</TableHead>
               <TableHead>الحالة</TableHead>
+              <TableHead>الحساب</TableHead>
               <TableHead>الحالة المالية</TableHead>
               <TableHead>تاريخ الإضافة</TableHead>
               {hasRowActions ? (
@@ -431,7 +475,7 @@ export function StudentsManagement({
                       : undefined
                   }
                 >
-                  {canDelete ? (
+                  {canBulkSelect ? (
                     <TableCell onClick={(e) => e.stopPropagation()}>
                       <Checkbox
                         checked={selectedIds.has(student.id)}
@@ -452,7 +496,7 @@ export function StudentsManagement({
                       </p>
                     ) : null}
                   </TableCell>
-                  <TableCell>{student.parent?.user?.name ?? "—"}</TableCell>
+                  <TableCell>{student.parent?.name ?? "—"}</TableCell>
                   <TableCell>
                     {student.educational_stage_label ??
                       student.educational_stage}
@@ -465,6 +509,11 @@ export function StudentsManagement({
                   <TableCell>
                     <Badge variant={student.is_active ? "default" : "outline"}>
                       {student.is_active ? "نشط" : "موقوف"}
+                    </Badge>
+                  </TableCell>
+                  <TableCell>
+                    <Badge variant={student.user ? "default" : "outline"}>
+                      {student.user ? "له حساب" : "بلا حساب"}
                     </Badge>
                   </TableCell>
                   <TableCell>
@@ -512,6 +561,14 @@ export function StudentsManagement({
                                 <Check className="size-4" />
                               )}
                               {student.is_active ? "تعطيل" : "تفعيل"}
+                            </DropdownMenuItem>
+                          ) : null}
+                          {canCreateAccounts && !student.user ? (
+                            <DropdownMenuItem
+                              onClick={() => setCreateAccountTarget(student)}
+                            >
+                              <KeyRound className="size-4" />
+                              إنشاء حساب دخول
                             </DropdownMenuItem>
                           ) : null}
                           {canDelete ? (
@@ -583,6 +640,30 @@ export function StudentsManagement({
         open={importOpen}
         onOpenChange={setImportOpen}
         onSuccess={fetchStudents}
+      />
+
+      {createAccountTarget ? (
+        <CreateAccountDialog
+          kind="student"
+          id={createAccountTarget.id}
+          name={createAccountTarget.full_name}
+          open={createAccountTarget !== null}
+          onOpenChange={(open) => !open && setCreateAccountTarget(null)}
+          onSuccess={fetchStudents}
+        />
+      ) : null}
+
+      <BulkCreateAccountsDialog
+        kind="student"
+        ids={
+          bulkCreateAccountsScope === "selected" ? [...selectedIds] : undefined
+        }
+        open={bulkCreateAccountsOpen}
+        onOpenChange={setBulkCreateAccountsOpen}
+        onSuccess={() => {
+          setSelectedIds(new Set());
+          fetchStudents();
+        }}
       />
 
       <AlertDialog

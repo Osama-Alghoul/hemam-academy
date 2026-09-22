@@ -96,6 +96,23 @@ const schema = z.object({
 
 type FormValues = z.infer<typeof schema>;
 
+function buildDefaultValues(circle?: QuranCircleResource): FormValues {
+  return {
+    academic_term_id: circle?.academic_term_id
+      ? String(circle.academic_term_id)
+      : "",
+    teacher_id: circle?.teacher_id ? String(circle.teacher_id) : "",
+    name: circle?.name ?? "",
+    gender: circle?.gender ?? "male",
+    quran_path: circle?.quran_path ?? "",
+    description: circle?.description ?? "",
+    max_capacity: circle?.max_capacity ? String(circle.max_capacity) : "",
+    default_day_of_week: circle?.default_day_of_week ?? "friday",
+    default_time: circle?.default_time ?? "",
+    is_active: circle?.is_active ?? true,
+  };
+}
+
 export interface QuranCircleFormDialogProps {
   mode: "create" | "edit";
   circle?: QuranCircleResource;
@@ -134,24 +151,18 @@ export function QuranCircleFormDialog({
     control,
     handleSubmit,
     setError,
+    reset,
     formState: { errors },
   } = useForm<FormValues>({
     resolver: zodResolver(schema),
-    defaultValues: {
-      academic_term_id: circle?.academic_term_id
-        ? String(circle.academic_term_id)
-        : "",
-      teacher_id: circle?.teacher_id ? String(circle.teacher_id) : "",
-      name: circle?.name ?? "",
-      gender: circle?.gender ?? "male",
-      quran_path: circle?.quran_path ?? "",
-      description: circle?.description ?? "",
-      max_capacity: circle?.max_capacity ? String(circle.max_capacity) : "",
-      default_day_of_week: circle?.default_day_of_week ?? "friday",
-      default_time: circle?.default_time ?? "",
-      is_active: circle?.is_active ?? true,
-    },
+    defaultValues: buildDefaultValues(circle),
   });
+
+  useEffect(() => {
+    if (open) {
+      reset(buildDefaultValues(circle));
+    }
+  }, [open, circle, reset]);
 
   function onSubmit(values: FormValues) {
     startTransition(async () => {

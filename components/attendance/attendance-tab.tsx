@@ -266,6 +266,7 @@ export function AttendanceTab() {
               <TableHead>المجموعة/الحلقة</TableHead>
               <TableHead>التاريخ</TableHead>
               <TableHead>الحالة</TableHead>
+              <TableHead>ملاحظات</TableHead>
               <TableHead className="text-right">الإجراءات</TableHead>
             </TableRow>
           </TableHeader>
@@ -273,7 +274,7 @@ export function AttendanceTab() {
             {loading ? (
               Array.from({ length: 5 }).map((_, i) => (
                 <TableRow key={i}>
-                  {Array.from({ length: 6 }).map((__, j) => (
+                  {Array.from({ length: 7 }).map((__, j) => (
                     <TableCell key={j}>
                       <Skeleton className="h-4 w-full max-w-28" />
                     </TableCell>
@@ -282,7 +283,7 @@ export function AttendanceTab() {
               ))
             ) : error ? (
               <TableRow>
-                <TableCell colSpan={6} className="py-10 text-center">
+                <TableCell colSpan={7} className="py-10 text-center">
                   <div className="flex flex-col items-center gap-3 text-sm text-muted-foreground">
                     <AlertCircle className="size-6 text-destructive" />
                     {error}
@@ -294,7 +295,7 @@ export function AttendanceTab() {
               </TableRow>
             ) : records.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={6} className="py-10 text-center">
+                <TableCell colSpan={7} className="py-10 text-center">
                   <div className="flex flex-col items-center gap-2 text-sm text-muted-foreground">
                     <ClipboardCheck className="size-6" />
                     لا يوجد سجلات حضور مطابقة.
@@ -339,6 +340,9 @@ export function AttendanceTab() {
                     >
                       {statusLabels[record.status] ?? record.status}
                     </Badge>
+                  </TableCell>
+                  <TableCell className="max-w-50 whitespace-normal text-muted-foreground">
+                    {record.notes ?? "—"}
                   </TableCell>
                   <TableCell
                     className="text-left"

@@ -76,6 +76,35 @@ const schema = z.object({
 
 type FormValues = z.infer<typeof schema>;
 
+function buildDefaultValues(
+  activity: SportsActivityResource | undefined,
+  isSportsOfficer: boolean,
+  currentUserId: number | undefined,
+): FormValues {
+  return {
+    academic_term_id: activity?.academic_term_id
+      ? String(activity.academic_term_id)
+      : "",
+    title: activity?.title ?? "",
+    gender: activity?.gender ?? "male",
+    description: activity?.description ?? "",
+    activity_type: activity?.activity_type ?? "",
+    activity_date: activity?.activity_date ?? "",
+    start_time: activity?.start_time ?? "",
+    end_time: activity?.end_time ?? "",
+    group_id: activity?.group_id ? String(activity.group_id) : "",
+    location: activity?.location ?? "",
+    coach_id: isSportsOfficer
+      ? currentUserId
+        ? String(currentUserId)
+        : ""
+      : activity?.coach_id
+        ? String(activity.coach_id)
+        : "",
+    status: activity?.status ?? "scheduled",
+  };
+}
+
 export interface SportsActivityFormDialogProps {
   mode: "create" | "edit";
   activity?: SportsActivityResource;
@@ -124,32 +153,18 @@ export function SportsActivityFormDialog({
     control,
     handleSubmit,
     setError,
+    reset,
     formState: { errors },
   } = useForm<FormValues>({
     resolver: zodResolver(schema),
-    defaultValues: {
-      academic_term_id: activity?.academic_term_id
-        ? String(activity.academic_term_id)
-        : "",
-      title: activity?.title ?? "",
-      gender: activity?.gender ?? "male",
-      description: activity?.description ?? "",
-      activity_type: activity?.activity_type ?? "",
-      activity_date: activity?.activity_date ?? "",
-      start_time: activity?.start_time ?? "",
-      end_time: activity?.end_time ?? "",
-      group_id: activity?.group_id ? String(activity.group_id) : "",
-      location: activity?.location ?? "",
-      coach_id: isSportsOfficer
-        ? user
-          ? String(user.id)
-          : ""
-        : activity?.coach_id
-          ? String(activity.coach_id)
-          : "",
-      status: activity?.status ?? "scheduled",
-    },
+    defaultValues: buildDefaultValues(activity, isSportsOfficer, user?.id),
   });
+
+  useEffect(() => {
+    if (open) {
+      reset(buildDefaultValues(activity, isSportsOfficer, user?.id));
+    }
+  }, [open, activity, isSportsOfficer, user?.id, reset]);
 
   function onSubmit(values: FormValues) {
     startTransition(async () => {
@@ -199,6 +214,11 @@ export function SportsActivityFormDialog({
           "activity_type",
           "start_time",
           "end_time",
+          "group_id",
+          "location",
+          "coach_id",
+          "status",
+          "description",
         ];
         if (result.errors) {
           for (const [field, messages] of Object.entries(result.errors)) {
@@ -236,13 +256,14 @@ export function SportsActivityFormDialog({
             {mode === "create"
               ? "أدخل بيانات النشاط الجديد."
               : "حدّث بيانات النشاط."}
+            {" "}الحقول المميّزة بـ * مطلوبة، والباقي اختياري ويمكن تركه فارغًا.
           </DialogDescription>
         </DialogHeader>
 
         <form onSubmit={handleSubmit(onSubmit)}>
           <FieldGroup className="gap-4">
             <Field data-invalid={!!errors.title}>
-              <FieldLabel htmlFor="activity-title">العنوان</FieldLabel>
+              <FieldLabel htmlFor="activity-title">العنوان *</FieldLabel>
               <Input
                 id="activity-title"
                 aria-invalid={!!errors.title}
@@ -253,7 +274,7 @@ export function SportsActivityFormDialog({
 
             <div className="grid grid-cols-2 gap-3">
               <Field data-invalid={!!errors.academic_term_id}>
-                <FieldLabel>الفصل الدراسي</FieldLabel>
+                <FieldLabel>الفصل الدراسي *</FieldLabel>
                 <Controller
                   control={control}
                   name="academic_term_id"
@@ -287,7 +308,7 @@ export function SportsActivityFormDialog({
                 />
               </Field>
               <Field data-invalid={!!errors.activity_date}>
-                <FieldLabel htmlFor="activity-date">التاريخ</FieldLabel>
+                <FieldLabel htmlFor="activity-date">التاريخ *</FieldLabel>
                 <Input
                   id="activity-date"
                   type="date"
@@ -303,17 +324,37 @@ export function SportsActivityFormDialog({
             </div>
 
             <div className="grid grid-cols-2 gap-3">
-              <Field>
-                <FieldLabel htmlFor="activity-type">نوع النشاط</FieldLabel>
-                <Input id="activity-type" {...register("activity_type")} />
+              <Field data-invalid={!!errors.activity_type}>
+                <FieldLabel htmlFor="activity-type">
+                  نوع النشاط (اختياري)
+                </FieldLabel>
+                <Input
+                  id="activity-type"
+                  aria-invalid={!!errors.activity_type}
+                  {...register("activity_type")}
+                />
+                <FieldError
+                  errors={
+                    errors.activity_type ? [errors.activity_type] : undefined
+                  }
+                />
               </Field>
-              <Field>
-                <FieldLabel htmlFor="activity-location">المكان</FieldLabel>
-                <Input id="activity-location" {...register("location")} />
+              <Field data-invalid={!!errors.location}>
+                <FieldLabel htmlFor="activity-location">
+                  المكان (اختياري)
+                </FieldLabel>
+                <Input
+                  id="activity-location"
+                  aria-invalid={!!errors.location}
+                  {...register("location")}
+                />
+                <FieldError
+                  errors={errors.location ? [errors.location] : undefined}
+                />
               </Field>
             </div>
 
-            <Field>
+            <Field data-invalid={!!errors.gender}>
               <FieldLabel>الجنس</FieldLabel>
               <Controller
                 control={control}
@@ -337,12 +378,13 @@ export function SportsActivityFormDialog({
                   </Select>
                 )}
               />
+              <FieldError errors={errors.gender ? [errors.gender] : undefined} />
             </Field>
 
             <div className="grid grid-cols-2 gap-3">
               <Field data-invalid={!!errors.start_time}>
                 <FieldLabel htmlFor="activity-start-time">
-                  وقت البداية
+                  وقت البداية (اختياري)
                 </FieldLabel>
                 <Input
                   id="activity-start-time"
@@ -355,7 +397,9 @@ export function SportsActivityFormDialog({
                 />
               </Field>
               <Field data-invalid={!!errors.end_time}>
-                <FieldLabel htmlFor="activity-end-time">وقت النهاية</FieldLabel>
+                <FieldLabel htmlFor="activity-end-time">
+                  وقت النهاية (اختياري)
+                </FieldLabel>
                 <Input
                   id="activity-end-time"
                   type="time"
@@ -369,8 +413,8 @@ export function SportsActivityFormDialog({
             </div>
 
             {canPickGroup ? (
-              <Field>
-                <FieldLabel>المجموعة التربوية</FieldLabel>
+              <Field data-invalid={!!errors.group_id}>
+                <FieldLabel>المجموعة التربوية (اختياري)</FieldLabel>
                 <Controller
                   control={control}
                   name="group_id"
@@ -395,12 +439,17 @@ export function SportsActivityFormDialog({
                     </Select>
                   )}
                 />
+                <FieldError
+                  errors={errors.group_id ? [errors.group_id] : undefined}
+                />
               </Field>
             ) : null}
 
             <div className="grid grid-cols-2 gap-3">
-              <Field>
-                <FieldLabel>المدرّب</FieldLabel>
+              <Field data-invalid={!!errors.coach_id}>
+                <FieldLabel>
+                  المدرّب{isSportsOfficer ? "" : " (اختياري)"}
+                </FieldLabel>
                 {isSportsOfficer ? (
                   <Input value={user?.name ?? ""} disabled readOnly />
                 ) : (
@@ -429,8 +478,11 @@ export function SportsActivityFormDialog({
                     )}
                   />
                 )}
+                <FieldError
+                  errors={errors.coach_id ? [errors.coach_id] : undefined}
+                />
               </Field>
-              <Field>
+              <Field data-invalid={!!errors.status}>
                 <FieldLabel>الحالة</FieldLabel>
                 <Controller
                   control={control}
@@ -454,15 +506,22 @@ export function SportsActivityFormDialog({
                     </Select>
                   )}
                 />
+                <FieldError errors={errors.status ? [errors.status] : undefined} />
               </Field>
             </div>
 
-            <Field>
-              <FieldLabel htmlFor="activity-description">الوصف</FieldLabel>
+            <Field data-invalid={!!errors.description}>
+              <FieldLabel htmlFor="activity-description">
+                الوصف (اختياري)
+              </FieldLabel>
               <Textarea
                 id="activity-description"
                 rows={2}
+                aria-invalid={!!errors.description}
                 {...register("description")}
+              />
+              <FieldError
+                errors={errors.description ? [errors.description] : undefined}
               />
             </Field>
           </FieldGroup>

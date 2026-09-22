@@ -93,6 +93,35 @@ function buildSchema(mode: "create" | "edit") {
 
 type StudentFormValues = z.infer<ReturnType<typeof buildSchema>>;
 
+function buildDefaultValues(student?: StudentResource): StudentFormValues {
+  return {
+    parent_profile_id: student?.parent_profile_id
+      ? String(student.parent_profile_id)
+      : "none",
+    first_name: student?.first_name ?? "",
+    last_name: student?.last_name ?? "",
+    national_id: student?.national_id ?? "",
+    birth_date: student?.birth_date ?? "",
+    gender: student?.gender ?? "male",
+    quran_path: student?.quran_path ?? "",
+    educational_stage: student?.educational_stage ?? "",
+    medical_notes: student?.medical_notes ?? "",
+    address: student?.address ?? "",
+    school: student?.school ?? "",
+    mother_phone: student?.mother_phone ?? "",
+    father_phone: student?.father_phone ?? "",
+    health_insurance: student?.health_insurance ?? "",
+    amount_paid:
+      student?.amount_paid != null ? String(student.amount_paid) : "",
+    discount_name: student?.discount_name ?? "",
+    discount_value:
+      student?.discount_value != null ? String(student.discount_value) : "",
+    create_user: false,
+    email: "",
+    password: "",
+  };
+}
+
 const genderLabels: Record<string, string> = { male: "ذكر", female: "أنثى" };
 
 export interface StudentFormDialogProps {
@@ -173,36 +202,24 @@ export function StudentFormDialog({
     handleSubmit,
     setError,
     watch,
+    reset,
     formState: { errors },
   } = useForm<StudentFormValues>({
     resolver: zodResolver(schema),
-    defaultValues: {
-      parent_profile_id: student?.parent_profile_id
-        ? String(student.parent_profile_id)
-        : "none",
-      first_name: student?.first_name ?? "",
-      last_name: student?.last_name ?? "",
-      national_id: student?.national_id ?? "",
-      birth_date: student?.birth_date ?? "",
-      gender: student?.gender ?? "male",
-      quran_path: student?.quran_path ?? "",
-      educational_stage: student?.educational_stage ?? "",
-      medical_notes: student?.medical_notes ?? "",
-      address: student?.address ?? "",
-      school: student?.school ?? "",
-      mother_phone: student?.mother_phone ?? "",
-      father_phone: student?.father_phone ?? "",
-      health_insurance: student?.health_insurance ?? "",
-      amount_paid:
-        student?.amount_paid != null ? String(student.amount_paid) : "",
-      discount_name: student?.discount_name ?? "",
-      discount_value:
-        student?.discount_value != null ? String(student.discount_value) : "",
-      create_user: false,
-      email: "",
-      password: "",
-    },
+    defaultValues: buildDefaultValues(student),
   });
+
+  // This dialog's own React instance can outlive a single open/close cycle
+  // (the "create" key the caller passes stays the same across every
+  // create-mode open, so no remount happens between them) — without this,
+  // whatever was last typed stays in the fields on reopen. Reset to the
+  // correct defaults every time the dialog opens instead of relying on
+  // mount-time defaultValues alone.
+  useEffect(() => {
+    if (open) {
+      reset(buildDefaultValues(student));
+    }
+  }, [open, student, reset]);
 
   const createUserAccount = watch("create_user");
 
@@ -336,7 +353,7 @@ export function StudentFormDialog({
                       ...Object.fromEntries(
                         parents.map((parent) => [
                           String(parent.id),
-                          parent.user?.name ?? `ولي أمر #${parent.id}`,
+                          parent.name ?? `ولي أمر #${parent.id}`,
                         ]),
                       ),
                     }}
@@ -352,7 +369,7 @@ export function StudentFormDialog({
                       </SelectItem>
                       {parents.map((parent) => (
                         <SelectItem key={parent.id} value={String(parent.id)}>
-                          {parent.user?.name ?? `ولي أمر #${parent.id}`}
+                          {parent.name ?? `ولي أمر #${parent.id}`}
                         </SelectItem>
                       ))}
                     </SelectContent>

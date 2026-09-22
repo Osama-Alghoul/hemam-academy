@@ -15,6 +15,7 @@ import { navLinks } from "./layout/navLinks";
 const sectionRoutes: Partial<Record<PermissionKey, string>> = {
   users: "/users",
   students: "/students",
+  parents: "/parents",
   settings: "/settings",
   attendance: "/attendance",
   teachers: "/teachers",

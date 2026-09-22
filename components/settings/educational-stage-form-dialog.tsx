@@ -1,6 +1,6 @@
 "use client";
 
-import { useTransition } from "react";
+import { useEffect, useTransition } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -79,6 +79,19 @@ const schema = z
 
 type FormValues = z.infer<typeof schema>;
 
+function buildDefaultValues(stage?: EducationalStageResource): FormValues {
+  return {
+    code: stage?.code ?? "",
+    name: stage?.name ?? "",
+    min_age: stage?.min_age != null ? String(stage.min_age) : "",
+    max_age: stage?.max_age != null ? String(stage.max_age) : "",
+    allowed_gender: stage?.allowed_gender ?? "all",
+    description: stage?.description ?? "",
+    order: stage?.order != null ? String(stage.order) : "",
+    is_active: stage?.is_active ?? true,
+  };
+}
+
 export interface EducationalStageFormDialogProps {
   mode: "create" | "edit";
   stage?: EducationalStageResource;
@@ -101,20 +114,18 @@ export function EducationalStageFormDialog({
     control,
     handleSubmit,
     setError,
+    reset,
     formState: { errors },
   } = useForm<FormValues>({
     resolver: zodResolver(schema),
-    defaultValues: {
-      code: stage?.code ?? "",
-      name: stage?.name ?? "",
-      min_age: stage?.min_age != null ? String(stage.min_age) : "",
-      max_age: stage?.max_age != null ? String(stage.max_age) : "",
-      allowed_gender: stage?.allowed_gender ?? "all",
-      description: stage?.description ?? "",
-      order: stage?.order != null ? String(stage.order) : "",
-      is_active: stage?.is_active ?? true,
-    },
+    defaultValues: buildDefaultValues(stage),
   });
+
+  useEffect(() => {
+    if (open) {
+      reset(buildDefaultValues(stage));
+    }
+  }, [open, stage, reset]);
 
   function onSubmit(values: FormValues) {
     startTransition(async () => {

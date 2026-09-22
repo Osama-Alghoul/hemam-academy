@@ -3,7 +3,7 @@
 import type { UserResource } from "@/lib/auth";
 import { apiFetch, apiFetchPaginated, buildQuery, performAction } from "../http";
 import type { ActionResponse, PaginatedResult } from "../types";
-import type { ParentResource } from "./parents";
+import type { CreatedAccount, ParentResource } from "./parents";
 import type { QuranCircleResource } from "./quran-circles";
 import type { BehaviorIncidentResource } from "./behavior-incidents";
 import type { SportsEvaluationResource } from "./sports-activities";
@@ -224,6 +224,55 @@ export async function bulkDeleteStudents(
     method: "POST",
     body: JSON.stringify({ ids }),
   });
+}
+
+export interface RelinkParentsResult {
+  students_linked: number;
+}
+
+/** POST /students/relink-parents — needs students.edit. Re-runs the
+ * father_phone → ParentProfile auto-linking for any student that's missing
+ * it. Exists because that linking used to only run via a queued job that
+ * silently never executed (no queue worker on this host) — bulk-imported/
+ * bulk-created students before the fix are stuck without a linked parent
+ * until this is triggered once. Safe to call repeatedly; a no-op once
+ * every student with a father_phone already has a parent_profile_id. */
+export async function relinkStudentParents(): Promise<ActionResponse<RelinkParentsResult>> {
+  return performAction<RelinkParentsResult>("/students/relink-parents", {
+    method: "POST",
+  });
+}
+
+export interface CreateStudentAccountResult extends CreatedAccount {
+  student_id: number;
+}
+
+export interface StudentBulkCreateAccountsResult {
+  created_count: number;
+  accounts: CreateStudentAccountResult[];
+}
+
+/** POST /students/{id}/create-account — needs users.create. 422s if the
+ * student already has an account. Returns the plaintext password once —
+ * it can never be retrieved again after this response. */
+export async function createStudentAccount(
+  id: number,
+): Promise<ActionResponse<CreateStudentAccountResult>> {
+  return performAction<CreateStudentAccountResult>(
+    `/students/${id}/create-account`,
+    { method: "POST" },
+  );
+}
+
+/** POST /students/bulk-create-accounts — needs users.create. Omit `ids` to
+ * create accounts for every student that doesn't have one yet. */
+export async function bulkCreateStudentAccounts(
+  ids?: number[],
+): Promise<ActionResponse<StudentBulkCreateAccountsResult>> {
+  return performAction<StudentBulkCreateAccountsResult>(
+    "/students/bulk-create-accounts",
+    { method: "POST", body: JSON.stringify(ids ? { ids } : {}) },
+  );
 }
 
 export async function getStudentQuranProfile(

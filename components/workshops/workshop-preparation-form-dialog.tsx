@@ -69,6 +69,41 @@ const schema = z.object({
 
 type FormValues = z.infer<typeof schema>;
 
+function buildDefaultValues(
+  preparation: WorkshopPreparationResource | undefined,
+  defaultTermId: number | undefined,
+  defaultGroupId: number | undefined,
+  defaultSessionNumber: number | undefined,
+  defaultDate: string | undefined,
+): FormValues {
+  return {
+    academic_term_id: preparation?.academic_term_id
+      ? String(preparation.academic_term_id)
+      : defaultTermId
+        ? String(defaultTermId)
+        : "",
+    group_id: preparation?.group_id
+      ? String(preparation.group_id)
+      : defaultGroupId
+        ? String(defaultGroupId)
+        : "",
+    workshop_id: preparation?.workshop_id
+      ? String(preparation.workshop_id)
+      : "",
+    session_number: preparation?.session_number
+      ? String(preparation.session_number)
+      : defaultSessionNumber
+        ? String(defaultSessionNumber)
+        : "",
+    date: preparation?.date ?? defaultDate ?? "",
+    topic: preparation?.topic ?? "",
+    preparation_stage: preparation?.preparation_stage ?? "",
+    deepening_stage: preparation?.deepening_stage ?? "",
+    application_stage: preparation?.application_stage ?? "",
+    notes: preparation?.notes ?? "",
+  };
+}
+
 export interface WorkshopPreparationFormDialogProps {
   mode: "create" | "edit";
   preparation?: WorkshopPreparationResource;
@@ -114,36 +149,40 @@ export function WorkshopPreparationFormDialog({
     control,
     handleSubmit,
     setError,
+    reset,
     formState: { errors },
   } = useForm<FormValues>({
     resolver: zodResolver(schema),
-    defaultValues: {
-      academic_term_id: preparation?.academic_term_id
-        ? String(preparation.academic_term_id)
-        : defaultTermId
-          ? String(defaultTermId)
-          : "",
-      group_id: preparation?.group_id
-        ? String(preparation.group_id)
-        : defaultGroupId
-          ? String(defaultGroupId)
-          : "",
-      workshop_id: preparation?.workshop_id
-        ? String(preparation.workshop_id)
-        : "",
-      session_number: preparation?.session_number
-        ? String(preparation.session_number)
-        : defaultSessionNumber
-          ? String(defaultSessionNumber)
-          : "",
-      date: preparation?.date ?? defaultDate ?? "",
-      topic: preparation?.topic ?? "",
-      preparation_stage: preparation?.preparation_stage ?? "",
-      deepening_stage: preparation?.deepening_stage ?? "",
-      application_stage: preparation?.application_stage ?? "",
-      notes: preparation?.notes ?? "",
-    },
+    defaultValues: buildDefaultValues(
+      preparation,
+      defaultTermId,
+      defaultGroupId,
+      defaultSessionNumber,
+      defaultDate,
+    ),
   });
+
+  useEffect(() => {
+    if (open) {
+      reset(
+        buildDefaultValues(
+          preparation,
+          defaultTermId,
+          defaultGroupId,
+          defaultSessionNumber,
+          defaultDate,
+        ),
+      );
+    }
+  }, [
+    open,
+    preparation,
+    defaultTermId,
+    defaultGroupId,
+    defaultSessionNumber,
+    defaultDate,
+    reset,
+  ]);
 
   function onSubmit(values: FormValues) {
     startTransition(async () => {

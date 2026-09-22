@@ -2,14 +2,71 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { AlertCircle, ArrowLeft, BookOpen, Users } from "lucide-react";
+import { AlertCircle, ArrowLeft, BookOpen, ClipboardList, Users } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
+  getChildBehavior,
+  type ChildBehaviorIncident,
+} from "@/lib/api/resources/parents";
+import {
   loadChildrenWithProfiles,
   type ChildWithProfile,
 } from "@/components/students/children-with-profiles";
+
+const behaviorTypeLabels: Record<string, string> = { positive: "إيجابي", negative: "سلبي" };
+
+function formatDate(value: string | null | undefined): string {
+  return value ? new Date(value).toLocaleDateString("ar") : "—";
+}
+
+function ChildBehaviorList({ studentId }: { studentId: number }) {
+  const [incidents, setIncidents] = useState<ChildBehaviorIncident[] | null>(null);
+  const [error, setError] = useState(false);
+
+  useEffect(() => {
+    getChildBehavior(studentId)
+      .then(setIncidents)
+      .catch(() => setError(true));
+  }, [studentId]);
+
+  if (error) {
+    return null;
+  }
+
+  if (!incidents) {
+    return <Skeleton className="h-4 w-full max-w-40" />;
+  }
+
+  if (incidents.length === 0) {
+    return (
+      <p className="mt-1 flex items-center gap-1 text-xs text-muted-foreground">
+        <ClipboardList className="size-3.5" />
+        لا يوجد ملاحظات سلوكية.
+      </p>
+    );
+  }
+
+  return (
+    <div className="mt-2 space-y-1.5">
+      {incidents.slice(0, 3).map((incident) => (
+        <div key={incident.id} className="flex items-center gap-1.5 text-xs">
+          <Badge variant={incident.type === "positive" ? "default" : "outline"}>
+            {behaviorTypeLabels[incident.type] ?? incident.type}
+          </Badge>
+          <span className="text-foreground">{incident.title}</span>
+          <span className="text-muted-foreground">— {formatDate(incident.incident_date)}</span>
+        </div>
+      ))}
+      {incidents.length > 3 ? (
+        <p className="text-xs text-muted-foreground">
+          و{incidents.length - 3} ملاحظة أخرى...
+        </p>
+      ) : null}
+    </div>
+  );
+}
 
 export function ParentDashboard() {
   const [children, setChildren] = useState<ChildWithProfile[] | null>(null);
@@ -95,8 +152,13 @@ export function ParentDashboard() {
                 key={student.id}
                 className="flex items-center justify-between rounded-xl border border-border p-3"
               >
-                <div>
-                  <p className="text-sm font-semibold text-foreground">{student.full_name}</p>
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="text-sm font-semibold text-foreground">{student.full_name}</p>
+                    <Badge variant={student.is_active ? "default" : "outline"}>
+                      {student.is_active ? "نشط" : "موقوف"}
+                    </Badge>
+                  </div>
                   {profile ? (
                     <p className="mt-1 flex items-center gap-1 text-xs text-muted-foreground">
                       <BookOpen className="size-3.5" />
@@ -105,10 +167,11 @@ export function ParentDashboard() {
                   ) : (
                     <p className="mt-1 text-xs text-muted-foreground">لا يوجد ملف حفظ بعد.</p>
                   )}
+                  <div className="mt-2 border-t border-border pt-2">
+                    <p className="text-xs font-semibold text-muted-foreground">السجل السلوكي</p>
+                    <ChildBehaviorList studentId={student.id} />
+                  </div>
                 </div>
-                <Badge variant={student.is_active ? "default" : "outline"}>
-                  {student.is_active ? "نشط" : "موقوف"}
-                </Badge>
               </div>
             ))}
           </div>

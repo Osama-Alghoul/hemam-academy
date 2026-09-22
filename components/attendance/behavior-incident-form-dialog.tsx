@@ -1,6 +1,6 @@
 "use client";
 
-import { useTransition } from "react";
+import { useEffect, useTransition } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -56,11 +56,37 @@ const schema = z.object({
 
 type BehaviorFormValues = z.infer<typeof schema>;
 
+function buildDefaultValues(
+  incident: BehaviorIncidentResource | undefined,
+  presetStudentId?: number,
+): BehaviorFormValues {
+  return {
+    student_id: incident?.student_id
+      ? String(incident.student_id)
+      : presetStudentId
+        ? String(presetStudentId)
+        : "",
+    academic_term_id: incident?.academic_term_id ? String(incident.academic_term_id) : "",
+    title: incident?.title ?? "",
+    description: incident?.description ?? "",
+    type: incident?.type ?? "negative",
+    severity: incident?.severity ?? "minor",
+    status: incident?.status ?? "pending",
+    incident_date: incident?.incident_date?.slice(0, 10) ?? "",
+  };
+}
+
 export interface BehaviorIncidentFormDialogProps {
   mode: "create" | "edit";
   incident?: BehaviorIncidentResource;
-  students: StudentResource[];
+  students?: StudentResource[];
   terms: AcademicTermResource[];
+  // Set from a context that already knows the student (e.g. the student's
+  // own profile page) — skips the student picker and locks student_id to
+  // this value, matching the preset pattern established for
+  // RecordAttendanceDialog/quran/workshop preparation dialogs.
+  presetStudentId?: number;
+  presetStudentName?: string;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onSuccess: () => void;
@@ -69,8 +95,10 @@ export interface BehaviorIncidentFormDialogProps {
 export function BehaviorIncidentFormDialog({
   mode,
   incident,
-  students,
+  students = [],
   terms,
+  presetStudentId,
+  presetStudentName,
   open,
   onOpenChange,
   onSuccess,
@@ -82,20 +110,18 @@ export function BehaviorIncidentFormDialog({
     control,
     handleSubmit,
     setError,
+    reset,
     formState: { errors },
   } = useForm<BehaviorFormValues>({
     resolver: zodResolver(schema),
-    defaultValues: {
-      student_id: incident?.student_id ? String(incident.student_id) : "",
-      academic_term_id: incident?.academic_term_id ? String(incident.academic_term_id) : "",
-      title: incident?.title ?? "",
-      description: incident?.description ?? "",
-      type: incident?.type ?? "negative",
-      severity: incident?.severity ?? "minor",
-      status: incident?.status ?? "pending",
-      incident_date: incident?.incident_date?.slice(0, 10) ?? "",
-    },
+    defaultValues: buildDefaultValues(incident, presetStudentId),
   });
+
+  useEffect(() => {
+    if (open) {
+      reset(buildDefaultValues(incident, presetStudentId));
+    }
+  }, [open, incident, presetStudentId, reset]);
 
   function onSubmit(values: BehaviorFormValues) {
     startTransition(async () => {
@@ -161,32 +187,39 @@ export function BehaviorIncidentFormDialog({
           <FieldGroup className="gap-4">
             {mode === "create" ? (
               <div className="grid grid-cols-2 gap-3">
-                <Field data-invalid={!!errors.student_id}>
-                  <FieldLabel>الطالب</FieldLabel>
-                  <Controller
-                    control={control}
-                    name="student_id"
-                    render={({ field }) => (
-                      <Select
-                        items={Object.fromEntries(students.map((s) => [String(s.id), s.full_name]))}
-                        value={field.value}
-                        onValueChange={field.onChange}
-                      >
-                        <SelectTrigger className="w-full">
-                          <SelectValue placeholder="اختر الطالب" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {students.map((s) => (
-                            <SelectItem key={s.id} value={String(s.id)}>
-                              {s.full_name}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                    )}
-                  />
-                  <FieldError errors={errors.student_id ? [errors.student_id] : undefined} />
-                </Field>
+                {presetStudentId ? (
+                  <Field>
+                    <FieldLabel>الطالب</FieldLabel>
+                    <Input value={presetStudentName ?? ""} disabled readOnly />
+                  </Field>
+                ) : (
+                  <Field data-invalid={!!errors.student_id}>
+                    <FieldLabel>الطالب</FieldLabel>
+                    <Controller
+                      control={control}
+                      name="student_id"
+                      render={({ field }) => (
+                        <Select
+                          items={Object.fromEntries(students.map((s) => [String(s.id), s.full_name]))}
+                          value={field.value}
+                          onValueChange={field.onChange}
+                        >
+                          <SelectTrigger className="w-full">
+                            <SelectValue placeholder="اختر الطالب" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {students.map((s) => (
+                              <SelectItem key={s.id} value={String(s.id)}>
+                                {s.full_name}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      )}
+                    />
+                    <FieldError errors={errors.student_id ? [errors.student_id] : undefined} />
+                  </Field>
+                )}
                 <Field data-invalid={!!errors.academic_term_id}>
                   <FieldLabel>الفصل الدراسي</FieldLabel>
                   <Controller

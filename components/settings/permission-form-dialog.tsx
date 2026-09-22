@@ -1,6 +1,6 @@
 "use client";
 
-import { useTransition } from "react";
+import { useEffect, useTransition } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -50,11 +50,18 @@ export function PermissionFormDialog({
     register,
     handleSubmit,
     setError,
+    reset,
     formState: { errors },
   } = useForm<PermissionFormValues>({
     resolver: zodResolver(schema),
     defaultValues: { name: permission?.name ?? "" },
   });
+
+  useEffect(() => {
+    if (open) {
+      reset({ name: permission?.name ?? "" });
+    }
+  }, [open, permission, reset]);
 
   function onSubmit(values: PermissionFormValues) {
     startTransition(async () => {

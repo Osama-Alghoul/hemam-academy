@@ -15,6 +15,7 @@ import { getStudentMemorizationPlan } from "@/lib/api/resources/memorization-pla
 import { getStudentProgression } from "@/lib/api/resources/student-progression";
 import { listQuranPaths } from "@/lib/api/resources/quran-paths";
 import { listParents, type ParentResource } from "@/lib/api/resources/parents";
+import { listTerms } from "@/lib/api/resources/terms";
 import { roleLabels } from "@/lib/rbac-labels";
 import { formatQuranPosition } from "@/lib/quran-surahs";
 import { Badge } from "@/components/ui/badge";
@@ -24,6 +25,7 @@ import {
 } from "@/components/students/export-student-button";
 import { QuranPlanRangeBar } from "@/components/students/quran-plan-range-bar";
 import { StudentProgressionSection } from "@/components/students/student-progression-section";
+import { StudentBehaviorSection } from "@/components/students/student-behavior-section";
 import { EditStudentButton } from "@/components/students/edit-student-button";
 
 const memorizationPlanStatusLabels: Record<string, string> = {
@@ -74,7 +76,11 @@ export default async function StudentDetailPage({
   }
 
   const permissions = user.permissions ?? [];
+  // Shared by the progression "initiative" quick-log buttons and the
+  // behavior section's "إضافة ملاحظة سلوكية" button — same permission.
   const canLogInitiative = permissions.includes("behavior.create");
+  const canEditBehavior = permissions.includes("behavior.edit");
+  const canDeleteBehavior = permissions.includes("behavior.delete");
   const canViewFinancial = permissions.includes("financial.view");
   const canAdjustPoints = permissions.includes("student_points.adjust");
   const canEdit = permissions.includes("students.edit");
@@ -92,6 +98,7 @@ export default async function StudentDetailPage({
     progression,
     quranPaths,
     parents,
+    behaviorTerms,
   ] = await Promise.all([
       permissions.includes("quran_circles.view")
         ? getStudentQuranProfile(id).catch(() => null)
@@ -116,11 +123,19 @@ export default async function StudentDetailPage({
       // users.view (this page's own guard already requires it alongside
       // students.view), so this is always safe to fetch unconditionally.
       listQuranPaths().catch(() => []),
+      // 500, not 100 — see the same fix/comment in students-management.tsx.
       canPickParents
-        ? listParents({ per_page: 100 })
+        ? listParents({ per_page: 500 })
             .then((r) => r.items)
             .catch(() => [] as ParentResource[])
         : Promise.resolve([] as ParentResource[]),
+      // Needed for the "إضافة ملاحظة سلوكية" dialog's term picker — only
+      // fetched when the viewer can actually create a behavior record.
+      canLogInitiative && permissions.includes("terms.view")
+        ? listTerms({ per_page: 50 })
+            .then((r) => r.items)
+            .catch(() => [])
+        : Promise.resolve([]),
     ]);
 
   const quranPathLabels: Record<string, string> = Object.fromEntries(
@@ -194,7 +209,8 @@ export default async function StudentDetailPage({
     exportSections.push({
       title: "ولي الأمر",
       rows: [
-        { label: "الاسم", value: student.parent.user?.name ?? "—" },
+        { label: "الاسم", value: student.parent.name ?? "—" },
+        { label: "الهاتف", value: student.parent.phone ?? "—" },
         {
           label: "البريد الإلكتروني",
           value: student.parent.user?.email ?? "—",
@@ -491,7 +507,8 @@ export default async function StudentDetailPage({
         <div className="rounded-2xl border border-border bg-card p-6 shadow-sm">
           <h3 className="mb-4 text-lg font-bold text-foreground">ولي الأمر</h3>
           <dl className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            <Field label="الاسم" value={student.parent.user?.name ?? "—"} />
+            <Field label="الاسم" value={student.parent.name ?? "—"} />
+            <Field label="الهاتف" value={student.parent.phone ?? "—"} />
             <Field
               label="البريد الإلكتروني"
               value={student.parent.user?.email ?? "—"}
@@ -628,60 +645,15 @@ export default async function StudentDetailPage({
       ) : null}
 
       {behavior ? (
-        <div className="rounded-2xl border border-border bg-card p-6 shadow-sm">
-          <h3 className="mb-4 text-lg font-bold text-foreground">
-            السجل السلوكي
-          </h3>
-          <div className="mb-4 flex flex-wrap gap-2 text-sm">
-            <Badge variant="outline">
-              إجمالي: {behavior.summary.total_records}
-            </Badge>
-            <Badge variant="outline">
-              إيجابي: {behavior.summary.positive_count}
-            </Badge>
-            <Badge variant="outline">
-              سلبي: {behavior.summary.negative_count}
-            </Badge>
-            <Badge variant="outline">
-              تم الحل: {behavior.summary.resolved_count}
-            </Badge>
-          </div>
-          {behavior.incidents.length === 0 ? (
-            <p className="text-sm text-muted-foreground">
-              لا يوجد سجلات سلوكية.
-            </p>
-          ) : (
-            <ul className="space-y-3">
-              {behavior.incidents.map((incident) => (
-                <li
-                  key={incident.id}
-                  className="rounded-xl border border-border p-4"
-                >
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <p className="font-semibold text-foreground">
-                      {incident.title}
-                    </p>
-                    <Badge
-                      variant={
-                        incident.type === "positive" ? "default" : "outline"
-                      }
-                    >
-                      {incident.type === "positive" ? "إيجابي" : "سلبي"}
-                    </Badge>
-                  </div>
-                  {incident.description ? (
-                    <p className="mt-1 text-sm text-muted-foreground">
-                      {incident.description}
-                    </p>
-                  ) : null}
-                  <p className="mt-2 text-xs text-muted-foreground">
-                    {formatDate(incident.incident_date)}
-                  </p>
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
+        <StudentBehaviorSection
+          studentId={id}
+          studentName={student.full_name}
+          initialBehavior={behavior}
+          terms={behaviorTerms}
+          canCreate={canLogInitiative}
+          canEdit={canEditBehavior}
+          canDelete={canDeleteBehavior}
+        />
       ) : null}
 
       {sports ? (
