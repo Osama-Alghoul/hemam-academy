@@ -2,13 +2,22 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { AlertCircle, ArrowLeft, BookOpen, ClipboardList, Users } from "lucide-react";
+import {
+  AlertCircle,
+  ArrowLeft,
+  BookOpen,
+  ClipboardList,
+  MessageSquareText,
+  Users,
+} from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   getChildBehavior,
+  getChildSessionNotes,
   type ChildBehaviorIncident,
+  type ChildSessionNote,
 } from "@/lib/api/resources/parents";
 import {
   loadChildrenWithProfiles,
@@ -62,6 +71,58 @@ function ChildBehaviorList({ studentId }: { studentId: number }) {
       {incidents.length > 3 ? (
         <p className="text-xs text-muted-foreground">
           و{incidents.length - 3} ملاحظة أخرى...
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
+function ChildSessionNotesList({ studentId }: { studentId: number }) {
+  const [notes, setNotes] = useState<ChildSessionNote[] | null>(null);
+  const [error, setError] = useState(false);
+
+  useEffect(() => {
+    getChildSessionNotes(studentId)
+      .then(setNotes)
+      .catch(() => setError(true));
+  }, [studentId]);
+
+  if (error) {
+    return null;
+  }
+
+  if (!notes) {
+    return <Skeleton className="h-4 w-full max-w-40" />;
+  }
+
+  if (notes.length === 0) {
+    return (
+      <p className="mt-1 flex items-center gap-1 text-xs text-muted-foreground">
+        <MessageSquareText className="size-3.5" />
+        لم يكتب المعلم ملخصاً بعد.
+      </p>
+    );
+  }
+
+  return (
+    <div className="mt-2 space-y-2">
+      {notes.slice(0, 3).map((note) => (
+        <div key={`${note.type}-${note.id}`} className="rounded-lg bg-muted/50 p-2 text-xs">
+          <div className="flex items-center gap-1.5">
+            <Badge variant="outline">
+              {note.type === "quran" ? "قرآني" : "تربوي"}
+            </Badge>
+            <span className="text-muted-foreground">{formatDate(note.date)}</span>
+            {note.teacher_name ? (
+              <span className="text-muted-foreground">— {note.teacher_name}</span>
+            ) : null}
+          </div>
+          <p className="mt-1 whitespace-pre-wrap text-foreground">{note.parent_summary}</p>
+        </div>
+      ))}
+      {notes.length > 3 ? (
+        <p className="text-xs text-muted-foreground">
+          و{notes.length - 3} ملخص آخر...
         </p>
       ) : null}
     </div>
@@ -167,6 +228,10 @@ export function ParentDashboard() {
                   ) : (
                     <p className="mt-1 text-xs text-muted-foreground">لا يوجد ملف حفظ بعد.</p>
                   )}
+                  <div className="mt-2 border-t border-border pt-2">
+                    <p className="text-xs font-semibold text-muted-foreground">ملخصات الجلسات</p>
+                    <ChildSessionNotesList studentId={student.id} />
+                  </div>
                   <div className="mt-2 border-t border-border pt-2">
                     <p className="text-xs font-semibold text-muted-foreground">السجل السلوكي</p>
                     <ChildBehaviorList studentId={student.id} />

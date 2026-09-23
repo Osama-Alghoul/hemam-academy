@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { Eye } from "lucide-react";
 import {
   getDailyEducationalReport,
   getDailyQuranReport,
@@ -8,6 +9,8 @@ import {
   type DailyEducationalReport,
   type DailyQuranReport,
   type DailySportsReport,
+  type QuranPreparationReportEntry,
+  type WorkshopPreparationReportEntry,
 } from "@/lib/api/resources/reports";
 import { listGroups, type GroupResource } from "@/lib/api/resources/groups";
 import {
@@ -17,6 +20,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import {
   Select,
   SelectContent,
@@ -32,6 +36,13 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import type { XlsSheet } from "@/lib/export-xls";
 import {
   absentStudentsSheet,
@@ -72,6 +83,58 @@ function todayIso(): string {
   return new Date().toISOString().slice(0, 10);
 }
 
+interface DetailField {
+  label: string;
+  value: string | null;
+}
+
+function PreparationDetailDialog({
+  title,
+  subtitle,
+  fields,
+  parentSummary,
+  open,
+  onOpenChange,
+}: {
+  title: string;
+  subtitle: string;
+  fields: DetailField[];
+  parentSummary: string | null;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+}) {
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-lg">
+        <DialogHeader>
+          <DialogTitle>{title}</DialogTitle>
+          <DialogDescription>{subtitle}</DialogDescription>
+        </DialogHeader>
+        <div className="space-y-4">
+          {fields.map((field) => (
+            <div key={field.label}>
+              <p className="text-xs font-semibold text-muted-foreground">
+                {field.label}
+              </p>
+              <p className="mt-1 whitespace-pre-wrap text-sm text-foreground">
+                {field.value?.trim() ? field.value : "—"}
+              </p>
+            </div>
+          ))}
+          <div className="rounded-xl border border-primary/30 bg-primary/5 p-3">
+            <p className="text-xs font-semibold text-primary">
+              ملخص للأهالي
+            </p>
+            <p className="mt-1 whitespace-pre-wrap text-sm text-foreground">
+              {parentSummary?.trim() ? parentSummary : "لم يكتب المعلم ملخصاً للأهالي لهذه الجلسة."}
+            </p>
+          </div>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
 export interface DailyReportTabProps {
   canFilterByGroup: boolean;
   canFilterByCircle: boolean;
@@ -91,7 +154,19 @@ function buildEducationalSheets(report: DailyEducationalReport): XlsSheet[] {
   sheets.push({
     name: "تحضيرات الورش",
     rows: [
-      ["الورشة", "المجموعة", "الموضوع", "الحالة", "أعدها", "راجعها"],
+      [
+        "الورشة",
+        "المجموعة",
+        "الموضوع",
+        "الحالة",
+        "أعدها",
+        "راجعها",
+        "مرحلة التحضير",
+        "مرحلة التعميق",
+        "مرحلة التطبيق",
+        "ملاحظات",
+        "ملخص للأهالي",
+      ],
       ...report.workshop_preparations.map((p) => [
         p.workshop_name,
         p.group_name ?? "—",
@@ -99,6 +174,11 @@ function buildEducationalSheets(report: DailyEducationalReport): XlsSheet[] {
         workshopStatusLabels[p.status] ?? p.status,
         p.prepared_by?.name ?? "—",
         p.reviewed_by?.name ?? "—",
+        p.preparation_stage ?? "—",
+        p.deepening_stage ?? "—",
+        p.application_stage ?? "—",
+        p.notes ?? "—",
+        p.parent_summary ?? "—",
       ]),
     ],
   });
@@ -180,13 +260,29 @@ function buildQuranSheets(report: DailyQuranReport): XlsSheet[] {
   sheets.push({
     name: "تحضيرات الحلقات",
     rows: [
-      ["الحلقة", "الموضوع", "الحالة", "أعدها", "راجعها"],
+      [
+        "الحلقة",
+        "الموضوع",
+        "الحالة",
+        "أعدها",
+        "راجعها",
+        "آيات التلقين",
+        "الوقفات التدبرية",
+        "مجلس القرآن",
+        "ملاحظات",
+        "ملخص للأهالي",
+      ],
       ...report.preparations.map((p) => [
         p.circle_name ?? "—",
         p.topic ?? "—",
         workshopStatusLabels[p.status] ?? p.status,
         p.prepared_by ?? "—",
         p.reviewed_by ?? "—",
+        p.taqeen_verses ?? "—",
+        p.tadabbur_notes ?? "—",
+        p.majlis_quran ?? "—",
+        p.notes ?? "—",
+        p.parent_summary ?? "—",
       ]),
     ],
   });
@@ -362,6 +458,9 @@ export function DailyReportTab({
 }
 
 function EducationalDailyBody({ report }: { report: DailyEducationalReport }) {
+  const [detailPrep, setDetailPrep] =
+    useState<WorkshopPreparationReportEntry | null>(null);
+
   return (
     <div className="space-y-5">
       <AttendanceSummaryPanel summary={report.attendance_summary} />
@@ -383,6 +482,7 @@ function EducationalDailyBody({ report }: { report: DailyEducationalReport }) {
                 <TableHead>الموضوع</TableHead>
                 <TableHead>الحالة</TableHead>
                 <TableHead>أعدها</TableHead>
+                <TableHead className="text-right">التفاصيل</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -399,12 +499,38 @@ function EducationalDailyBody({ report }: { report: DailyEducationalReport }) {
                     </Badge>
                   </TableCell>
                   <TableCell>{p.prepared_by?.name ?? "—"}</TableCell>
+                  <TableCell className="text-left">
+                    <Button
+                      variant="ghost"
+                      size="icon-sm"
+                      onClick={() => setDetailPrep(p)}
+                      aria-label="عرض تفاصيل التحضير"
+                    >
+                      <Eye className="size-4" />
+                    </Button>
+                  </TableCell>
                 </TableRow>
               ))}
             </TableBody>
           </Table>
         )}
       </div>
+
+      {detailPrep ? (
+        <PreparationDetailDialog
+          title={detailPrep.workshop_name}
+          subtitle={`${detailPrep.group_name ?? "—"} — ${detailPrep.topic ?? "—"}`}
+          fields={[
+            { label: "مرحلة التحضير", value: detailPrep.preparation_stage },
+            { label: "مرحلة التعميق", value: detailPrep.deepening_stage },
+            { label: "مرحلة التطبيق", value: detailPrep.application_stage },
+            { label: "ملاحظات", value: detailPrep.notes },
+          ]}
+          parentSummary={detailPrep.parent_summary}
+          open={detailPrep !== null}
+          onOpenChange={(open) => !open && setDetailPrep(null)}
+        />
+      ) : null}
 
       <div className="rounded-2xl border border-border bg-card shadow-sm">
         <p className="border-b border-border px-4 py-3 text-sm font-semibold text-foreground">
@@ -497,6 +623,9 @@ function SportsDailyBody({ report }: { report: DailySportsReport }) {
 }
 
 function QuranDailyBody({ report }: { report: DailyQuranReport }) {
+  const [detailPrep, setDetailPrep] =
+    useState<QuranPreparationReportEntry | null>(null);
+
   return (
     <div className="space-y-5">
       <AttendanceSummaryPanel summary={report.attendance_summary} />
@@ -568,6 +697,7 @@ function QuranDailyBody({ report }: { report: DailyQuranReport }) {
                 <TableHead>الموضوع</TableHead>
                 <TableHead>الحالة</TableHead>
                 <TableHead>أعدها</TableHead>
+                <TableHead className="text-right">التفاصيل</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -583,12 +713,38 @@ function QuranDailyBody({ report }: { report: DailyQuranReport }) {
                     </Badge>
                   </TableCell>
                   <TableCell>{p.prepared_by ?? "—"}</TableCell>
+                  <TableCell className="text-left">
+                    <Button
+                      variant="ghost"
+                      size="icon-sm"
+                      onClick={() => setDetailPrep(p)}
+                      aria-label="عرض تفاصيل التحضير"
+                    >
+                      <Eye className="size-4" />
+                    </Button>
+                  </TableCell>
                 </TableRow>
               ))}
             </TableBody>
           </Table>
         )}
       </div>
+
+      {detailPrep ? (
+        <PreparationDetailDialog
+          title={detailPrep.circle_name ?? "الحلقة"}
+          subtitle={detailPrep.topic ?? "—"}
+          fields={[
+            { label: "آيات التلقين", value: detailPrep.taqeen_verses },
+            { label: "الوقفات التدبرية", value: detailPrep.tadabbur_notes },
+            { label: "مجلس القرآن", value: detailPrep.majlis_quran },
+            { label: "ملاحظات", value: detailPrep.notes },
+          ]}
+          parentSummary={detailPrep.parent_summary}
+          open={detailPrep !== null}
+          onOpenChange={(open) => !open && setDetailPrep(null)}
+        />
+      ) : null}
     </div>
   );
 }

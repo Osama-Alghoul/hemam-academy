@@ -175,3 +175,31 @@ export interface ChildBehaviorIncident {
 export async function getChildBehavior(studentId: number): Promise<ChildBehaviorIncident[]> {
   return apiFetch<ChildBehaviorIncident[]>(`/parent/children/${studentId}/behavior`);
 }
+
+// GET /parent/children/{student}/session-notes — the teacher's per-session
+// "ماذا أخذ الطلاب اليوم" write-up (WorkshopPreparation.parent_summary /
+// QuranPreparation.parent_summary), for every session of this child's
+// group/circle where the teacher actually wrote one. A hand-built response
+// (ParentController::childSessionNotes(), not a Resource collection), so
+// this is its own small shape rather than the full Workshop·/
+// QuranPreparationResource types.
+export interface ChildSessionNote {
+  id: number;
+  type: "educational" | "quran";
+  date: string | null;
+  group_name?: string | null;
+  workshop_name?: string | null;
+  circle_name?: string | null;
+  topic: string | null;
+  parent_summary: string;
+  teacher_name: string | null;
+}
+
+/** For a logged-in parent user (or super_admin/general_manager): the
+ * teacher-written session summaries for this child, needs
+ * parent.children.view, ownership-checked the same as getChildBehavior. */
+export async function getChildSessionNotes(
+  studentId: number,
+): Promise<ChildSessionNote[]> {
+  return apiFetch<ChildSessionNote[]>(`/parent/children/${studentId}/session-notes`);
+}

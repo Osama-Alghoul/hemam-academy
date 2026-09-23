@@ -37,6 +37,12 @@ export interface WorkshopPreparationResource {
   reviewed_by: number | null;
   reviewed_by_user?: UserResource | null;
   notes: string | null;
+  // A short write-up addressed to parents ("ماذا أخذ الطلاب اليوم") — distinct
+  // from the internal preparation_stage/deepening_stage/application_stage/
+  // notes fields above, which stay admin/supervisor-facing only. Surfaced to
+  // the student's parent via GET /parent/children/{id}/session-notes once
+  // non-null.
+  parent_summary: string | null;
   prepared_by: number | null;
   prepared_by_user?: UserResource | null;
   created_at: string | null;
@@ -65,6 +71,7 @@ export interface StoreWorkshopPreparationRequest {
   deepening_stage: string;
   application_stage: string;
   notes?: string | null;
+  parent_summary?: string | null;
 }
 
 export interface UpdateWorkshopPreparationRequest {
@@ -78,6 +85,7 @@ export interface UpdateWorkshopPreparationRequest {
   deepening_stage?: string;
   application_stage?: string;
   notes?: string | null;
+  parent_summary?: string | null;
 }
 
 export async function listWorkshopPreparations(

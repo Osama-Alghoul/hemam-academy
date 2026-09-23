@@ -63,6 +63,7 @@ const schema = z.object({
   tadabbur_notes: z.string().trim().min(1, "الوقفات التدبرية مطلوبة."),
   majlis_quran: z.string().trim().min(1, "مجلس القرآن مطلوب."),
   notes: z.string().trim().optional(),
+  parent_summary: z.string().trim().optional(),
 });
 
 type FormValues = z.infer<typeof schema>;
@@ -96,6 +97,7 @@ function buildDefaultValues(
     tadabbur_notes: preparation?.tadabbur_notes ?? "",
     majlis_quran: preparation?.majlis_quran ?? "",
     notes: preparation?.notes ?? "",
+    parent_summary: preparation?.parent_summary ?? "",
   };
 }
 
@@ -189,6 +191,7 @@ export function QuranPreparationFormDialog({
         tadabbur_notes: values.tadabbur_notes,
         majlis_quran: values.majlis_quran,
         notes: values.notes || null,
+        parent_summary: values.parent_summary || null,
       };
 
       const result =
@@ -414,8 +417,20 @@ export function QuranPreparationFormDialog({
             </Field>
 
             <Field>
-              <FieldLabel htmlFor="qprep-notes">ملاحظات</FieldLabel>
+              <FieldLabel htmlFor="qprep-notes">ملاحظات (اختياري)</FieldLabel>
               <Textarea id="qprep-notes" rows={2} {...register("notes")} />
+            </Field>
+
+            <Field>
+              <FieldLabel htmlFor="qprep-parent-summary">
+                ملخص للأهالي (اختياري)
+              </FieldLabel>
+              <Textarea
+                id="qprep-parent-summary"
+                rows={2}
+                placeholder="ما الذي أخذه الطلاب في هذا اللقاء؟ يظهر هذا النص لأولياء أمور طلاب الحلقة."
+                {...register("parent_summary")}
+              />
             </Field>
           </FieldGroup>
 

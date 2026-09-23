@@ -43,6 +43,7 @@ export interface WorkshopPreparationReportEntry {
   prepared_by: ReportPersonRef | null;
   reviewed_by: ReportPersonRef | null;
   notes: string | null;
+  parent_summary: string | null;
 }
 
 export interface BehaviorIncidentActionEntry {
@@ -142,6 +143,7 @@ export interface QuranPreparationReportEntry {
   prepared_by: string | null;
   reviewed_by: string | null;
   notes: string | null;
+  parent_summary: string | null;
 }
 
 export interface DailyQuranReport {

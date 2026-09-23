@@ -65,6 +65,7 @@ const schema = z.object({
   deepening_stage: z.string().trim().min(1, "مرحلة التعميق مطلوبة."),
   application_stage: z.string().trim().min(1, "مرحلة التطبيق مطلوبة."),
   notes: z.string().trim().optional(),
+  parent_summary: z.string().trim().optional(),
 });
 
 type FormValues = z.infer<typeof schema>;
@@ -101,6 +102,7 @@ function buildDefaultValues(
     deepening_stage: preparation?.deepening_stage ?? "",
     application_stage: preparation?.application_stage ?? "",
     notes: preparation?.notes ?? "",
+    parent_summary: preparation?.parent_summary ?? "",
   };
 }
 
@@ -197,6 +199,7 @@ export function WorkshopPreparationFormDialog({
         deepening_stage: values.deepening_stage,
         application_stage: values.application_stage,
         notes: values.notes || null,
+        parent_summary: values.parent_summary || null,
       };
 
       const result =
@@ -454,8 +457,20 @@ export function WorkshopPreparationFormDialog({
             </Field>
 
             <Field>
-              <FieldLabel htmlFor="prep-notes">ملاحظات</FieldLabel>
+              <FieldLabel htmlFor="prep-notes">ملاحظات (اختياري)</FieldLabel>
               <Textarea id="prep-notes" rows={2} {...register("notes")} />
+            </Field>
+
+            <Field>
+              <FieldLabel htmlFor="prep-parent-summary">
+                ملخص للأهالي (اختياري)
+              </FieldLabel>
+              <Textarea
+                id="prep-parent-summary"
+                rows={2}
+                placeholder="ما الذي أخذه الطلاب في هذه الجلسة؟ يظهر هذا النص لأولياء أمور طلاب المجموعة."
+                {...register("parent_summary")}
+              />
             </Field>
           </FieldGroup>
 
