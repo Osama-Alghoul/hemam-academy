@@ -41,7 +41,11 @@ export function ReportsView({
         />
       </TabsContent>
       <TabsContent value="weekly" className="mt-5">
-        <WeeklyReportTab canExport={canExport} />
+        <WeeklyReportTab
+          canExport={canExport}
+          canFilterByGroup={canFilterByGroup}
+          canFilterByCircle={canFilterByCircle}
+        />
       </TabsContent>
       <TabsContent value="term" className="mt-5">
         <TermSummaryTab canPickTerm={canPickTerm} canExport={canExport} />

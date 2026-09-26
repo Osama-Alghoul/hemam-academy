@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import { Eye } from "lucide-react";
 import {
   getDailyEducationalReport,
@@ -13,6 +14,7 @@ import {
   type WorkshopPreparationReportEntry,
 } from "@/lib/api/resources/reports";
 import { listGroups, type GroupResource } from "@/lib/api/resources/groups";
+import { n } from "@/lib/report-utils";
 import {
   listQuranCircles,
   type QuranCircleResource,
@@ -447,17 +449,24 @@ export function DailyReportTab({
           {error}
         </p>
       ) : domain === "educational" && educational ? (
-        <EducationalDailyBody report={educational} />
+        <EducationalDailyBody report={educational} canFilterByGroup={canFilterByGroup} />
       ) : domain === "sports" && sports ? (
         <SportsDailyBody report={sports} />
       ) : domain === "quran" && quran ? (
-        <QuranDailyBody report={quran} />
+        <QuranDailyBody report={quran} canFilterByCircle={canFilterByCircle} />
       ) : null}
     </div>
   );
 }
 
-function EducationalDailyBody({ report }: { report: DailyEducationalReport }) {
+function EducationalDailyBody({
+  report,
+  canFilterByGroup,
+}: {
+  report: DailyEducationalReport;
+  canFilterByGroup: boolean;
+}) {
+  const router = useRouter();
   const [detailPrep, setDetailPrep] =
     useState<WorkshopPreparationReportEntry | null>(null);
 
@@ -491,7 +500,19 @@ function EducationalDailyBody({ report }: { report: DailyEducationalReport }) {
                   <TableCell className="font-medium text-foreground">
                     {p.workshop_name}
                   </TableCell>
-                  <TableCell>{p.group_name ?? "—"}</TableCell>
+                  <TableCell>
+                    {canFilterByGroup && p.group_id && p.group_name ? (
+                      <button
+                        type="button"
+                        className="hover:text-primary hover:underline"
+                        onClick={() => router.push(`/groups/${p.group_id}`)}
+                      >
+                        {p.group_name}
+                      </button>
+                    ) : (
+                      (p.group_name ?? "—")
+                    )}
+                  </TableCell>
                   <TableCell>{p.topic ?? "—"}</TableCell>
                   <TableCell>
                     <Badge variant="outline">
@@ -598,19 +619,19 @@ function SportsDailyBody({ report }: { report: DailySportsReport }) {
                 <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
                   <ReportStatCard
                     label="عدد التقييمات"
-                    value={String(activity.evaluations_summary.evaluations_count)}
+                    value={String(n(activity.evaluations_summary?.evaluations_count))}
                   />
                   <ReportStatCard
                     label="متوسط اللياقة"
-                    value={String(activity.evaluations_summary.average_fitness_score)}
+                    value={String(n(activity.evaluations_summary?.average_fitness_score))}
                   />
                   <ReportStatCard
                     label="متوسط المهارة"
-                    value={String(activity.evaluations_summary.average_skill_score)}
+                    value={String(n(activity.evaluations_summary?.average_skill_score))}
                   />
                   <ReportStatCard
                     label="متوسط الروح الرياضية"
-                    value={String(activity.evaluations_summary.average_sportsmanship)}
+                    value={String(n(activity.evaluations_summary?.average_sportsmanship))}
                   />
                 </div>
               </div>
@@ -622,7 +643,14 @@ function SportsDailyBody({ report }: { report: DailySportsReport }) {
   );
 }
 
-function QuranDailyBody({ report }: { report: DailyQuranReport }) {
+function QuranDailyBody({
+  report,
+  canFilterByCircle,
+}: {
+  report: DailyQuranReport;
+  canFilterByCircle: boolean;
+}) {
+  const router = useRouter();
   const [detailPrep, setDetailPrep] =
     useState<QuranPreparationReportEntry | null>(null);
 
@@ -633,11 +661,11 @@ function QuranDailyBody({ report }: { report: DailyQuranReport }) {
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         <ReportStatCard
           label="إجمالي الصفحات المحفوظة"
-          value={String(report.total_pages_memorized)}
+          value={String(n(report.total_pages_memorized))}
         />
         <ReportStatCard
           label="عدد سجلات الحفظ"
-          value={String(report.memorization_records_count)}
+          value={String(n(report.memorization_records_count))}
         />
       </div>
 
@@ -704,7 +732,17 @@ function QuranDailyBody({ report }: { report: DailyQuranReport }) {
               {report.preparations.map((p) => (
                 <TableRow key={p.id}>
                   <TableCell className="font-medium text-foreground">
-                    {p.circle_name ?? "—"}
+                    {canFilterByCircle && p.quran_circle_id && p.circle_name ? (
+                      <button
+                        type="button"
+                        className="hover:text-primary hover:underline"
+                        onClick={() => router.push(`/quran/circles/${p.quran_circle_id}`)}
+                      >
+                        {p.circle_name}
+                      </button>
+                    ) : (
+                      (p.circle_name ?? "—")
+                    )}
                   </TableCell>
                   <TableCell>{p.topic ?? "—"}</TableCell>
                   <TableCell>

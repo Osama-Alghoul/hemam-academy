@@ -5,6 +5,12 @@
 export const roleLabels: Record<string, string> = {
   super_admin: "مدير عام النظام",
   general_manager: "المدير التنفيذي",
+  // New role (Anan, 2026-09-26): same permissions as general_manager, only
+  // difference is BE-side automatic gender scoping (GenderScoped trait on
+  // Student/Group/QuranCircle/SportsActivity) — male manager sees male data,
+  // female manager sees female data. Any FE role-string branch keyed on
+  // "general_manager" needs this alongside it, not instead of it.
+  female_general_manager: "المديرة التنفيذية",
   educational_supervisor: "مشرف تعليمي",
   quran_supervisor: "مشرف قرآني",
   group_guide: "موجه مجموعة",

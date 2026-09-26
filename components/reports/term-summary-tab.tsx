@@ -17,6 +17,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import type { XlsSheet } from "@/lib/export-xls";
+import { n } from "@/lib/report-utils";
 import { ExportReportButton } from "./export-report-button";
 import { ReportStatCard } from "./report-stat-card";
 
@@ -26,28 +27,28 @@ function buildTermSummarySheets(report: TermSummaryReport): XlsSheet[] {
       name: "ملخص الفصل",
       rows: [
         ["القسم", "المؤشر", "القيمة"],
-        [report.tabs.educational.title, "عدد المجموعات", report.tabs.educational.groups_count],
-        [report.tabs.educational.title, "ورش تم إعدادها", report.tabs.educational.workshops_prepared],
-        [report.tabs.educational.title, "ورش معتمدة", report.tabs.educational.workshops_approved],
-        [report.tabs.educational.title, "نسبة الحضور (%)", report.tabs.educational.overall_attendance_rate],
-        [report.tabs.quranic.title, "عدد الحلقات", report.tabs.quranic.circles_count],
-        [report.tabs.quranic.title, "الصفحات المحفوظة", report.tabs.quranic.total_pages_memorized],
-        [report.tabs.quranic.title, "نسبة الحضور (%)", report.tabs.quranic.overall_attendance_rate],
-        [report.tabs.sports.title, "عدد الأنشطة", report.tabs.sports.activities_count],
-        [report.tabs.sports.title, "عدد التقييمات", report.tabs.sports.evaluations_count],
-        [report.tabs.sports.title, "متوسط الأداء البدني", report.tabs.sports.average_physical_score],
-        [report.tabs.behavior.title, "إجمالي الملاحظات", report.tabs.behavior.total_incidents],
-        [report.tabs.behavior.title, "تم حلها", report.tabs.behavior.resolved_incidents],
-        [report.tabs.behavior.title, "إيجابية", report.tabs.behavior.positive_notes],
-        [report.tabs.behavior.title, "سلبية", report.tabs.behavior.negative_incidents],
-        [report.tabs.students.title, "إجمالي الطلاب", report.tabs.students.total_students],
-        [report.tabs.students.title, "طلاب نشطون", report.tabs.students.active_students],
-        [report.tabs.students.title, "المسار العام", report.tabs.students.general_track_count],
-        [report.tabs.students.title, "المسار الخاص", report.tabs.students.special_track_count],
-        [report.tabs.staff.title, "إجمالي الكادر", report.tabs.staff.total_staff],
-        [report.tabs.staff.title, "المشرفون", report.tabs.staff.supervisors_count],
-        [report.tabs.staff.title, "معلمو القرآن", report.tabs.staff.quran_teachers_count],
-        [report.tabs.staff.title, "موجهو المجموعات", report.tabs.staff.group_guides_count],
+        [report.tabs.educational.title, "عدد المجموعات", n(report.tabs.educational.groups_count)],
+        [report.tabs.educational.title, "ورش تم إعدادها", n(report.tabs.educational.workshops_prepared)],
+        [report.tabs.educational.title, "ورش معتمدة", n(report.tabs.educational.workshops_approved)],
+        [report.tabs.educational.title, "نسبة الحضور (%)", n(report.tabs.educational.overall_attendance_rate)],
+        [report.tabs.quranic.title, "عدد الحلقات", n(report.tabs.quranic.circles_count)],
+        [report.tabs.quranic.title, "الصفحات المحفوظة", n(report.tabs.quranic.total_pages_memorized)],
+        [report.tabs.quranic.title, "نسبة الحضور (%)", n(report.tabs.quranic.overall_attendance_rate)],
+        [report.tabs.sports.title, "عدد الأنشطة", n(report.tabs.sports.activities_count)],
+        [report.tabs.sports.title, "عدد التقييمات", n(report.tabs.sports.evaluations_count)],
+        [report.tabs.sports.title, "متوسط الأداء البدني", n(report.tabs.sports.average_physical_score)],
+        [report.tabs.behavior.title, "إجمالي الملاحظات", n(report.tabs.behavior.total_incidents)],
+        [report.tabs.behavior.title, "تم حلها", n(report.tabs.behavior.resolved_incidents)],
+        [report.tabs.behavior.title, "إيجابية", n(report.tabs.behavior.positive_notes)],
+        [report.tabs.behavior.title, "سلبية", n(report.tabs.behavior.negative_incidents)],
+        [report.tabs.students.title, "إجمالي الطلاب", n(report.tabs.students.total_students)],
+        [report.tabs.students.title, "طلاب نشطون", n(report.tabs.students.active_students)],
+        [report.tabs.students.title, "المسار العام", n(report.tabs.students.general_track_count)],
+        [report.tabs.students.title, "المسار الخاص", n(report.tabs.students.special_track_count)],
+        [report.tabs.staff.title, "إجمالي الكادر", n(report.tabs.staff.total_staff)],
+        [report.tabs.staff.title, "المشرفون", n(report.tabs.staff.supervisors_count)],
+        [report.tabs.staff.title, "معلمو القرآن", n(report.tabs.staff.quran_teachers_count)],
+        [report.tabs.staff.title, "موجهو المجموعات", n(report.tabs.staff.group_guides_count)],
       ],
     },
   ];
@@ -158,19 +159,19 @@ export function TermSummaryTab({ canPickTerm, canExport }: TermSummaryTabProps) 
               <div className="grid grid-cols-2 gap-3">
                 <ReportStatCard
                   label="عدد المجموعات"
-                  value={String(report.tabs.educational.groups_count)}
+                  value={String(n(report.tabs.educational.groups_count))}
                 />
                 <ReportStatCard
                   label="ورش تم إعدادها"
-                  value={String(report.tabs.educational.workshops_prepared)}
+                  value={String(n(report.tabs.educational.workshops_prepared))}
                 />
                 <ReportStatCard
                   label="ورش معتمدة"
-                  value={String(report.tabs.educational.workshops_approved)}
+                  value={String(n(report.tabs.educational.workshops_approved))}
                 />
                 <ReportStatCard
                   label="نسبة الحضور"
-                  value={`${report.tabs.educational.overall_attendance_rate}%`}
+                  value={`${n(report.tabs.educational.overall_attendance_rate)}%`}
                 />
               </div>
             </div>
@@ -182,15 +183,15 @@ export function TermSummaryTab({ canPickTerm, canExport }: TermSummaryTabProps) 
               <div className="grid grid-cols-2 gap-3">
                 <ReportStatCard
                   label="عدد الحلقات"
-                  value={String(report.tabs.quranic.circles_count)}
+                  value={String(n(report.tabs.quranic.circles_count))}
                 />
                 <ReportStatCard
                   label="الصفحات المحفوظة"
-                  value={String(report.tabs.quranic.total_pages_memorized)}
+                  value={String(n(report.tabs.quranic.total_pages_memorized))}
                 />
                 <ReportStatCard
                   label="نسبة الحضور"
-                  value={`${report.tabs.quranic.overall_attendance_rate}%`}
+                  value={`${n(report.tabs.quranic.overall_attendance_rate)}%`}
                 />
               </div>
             </div>
@@ -202,15 +203,15 @@ export function TermSummaryTab({ canPickTerm, canExport }: TermSummaryTabProps) 
               <div className="grid grid-cols-2 gap-3">
                 <ReportStatCard
                   label="عدد الأنشطة"
-                  value={String(report.tabs.sports.activities_count)}
+                  value={String(n(report.tabs.sports.activities_count))}
                 />
                 <ReportStatCard
                   label="عدد التقييمات"
-                  value={String(report.tabs.sports.evaluations_count)}
+                  value={String(n(report.tabs.sports.evaluations_count))}
                 />
                 <ReportStatCard
                   label="متوسط الأداء البدني"
-                  value={String(report.tabs.sports.average_physical_score)}
+                  value={String(n(report.tabs.sports.average_physical_score))}
                 />
               </div>
             </div>
@@ -222,19 +223,19 @@ export function TermSummaryTab({ canPickTerm, canExport }: TermSummaryTabProps) 
               <div className="grid grid-cols-2 gap-3">
                 <ReportStatCard
                   label="إجمالي الملاحظات"
-                  value={String(report.tabs.behavior.total_incidents)}
+                  value={String(n(report.tabs.behavior.total_incidents))}
                 />
                 <ReportStatCard
                   label="تم حلها"
-                  value={String(report.tabs.behavior.resolved_incidents)}
+                  value={String(n(report.tabs.behavior.resolved_incidents))}
                 />
                 <ReportStatCard
                   label="إيجابية"
-                  value={String(report.tabs.behavior.positive_notes)}
+                  value={String(n(report.tabs.behavior.positive_notes))}
                 />
                 <ReportStatCard
                   label="سلبية"
-                  value={String(report.tabs.behavior.negative_incidents)}
+                  value={String(n(report.tabs.behavior.negative_incidents))}
                 />
               </div>
             </div>
@@ -246,19 +247,19 @@ export function TermSummaryTab({ canPickTerm, canExport }: TermSummaryTabProps) 
               <div className="grid grid-cols-2 gap-3">
                 <ReportStatCard
                   label="إجمالي الطلاب"
-                  value={String(report.tabs.students.total_students)}
+                  value={String(n(report.tabs.students.total_students))}
                 />
                 <ReportStatCard
                   label="طلاب نشطون"
-                  value={String(report.tabs.students.active_students)}
+                  value={String(n(report.tabs.students.active_students))}
                 />
                 <ReportStatCard
                   label="المسار العام"
-                  value={String(report.tabs.students.general_track_count)}
+                  value={String(n(report.tabs.students.general_track_count))}
                 />
                 <ReportStatCard
                   label="المسار الخاص"
-                  value={String(report.tabs.students.special_track_count)}
+                  value={String(n(report.tabs.students.special_track_count))}
                 />
               </div>
             </div>
@@ -270,19 +271,19 @@ export function TermSummaryTab({ canPickTerm, canExport }: TermSummaryTabProps) 
               <div className="grid grid-cols-2 gap-3">
                 <ReportStatCard
                   label="إجمالي الكادر"
-                  value={String(report.tabs.staff.total_staff)}
+                  value={String(n(report.tabs.staff.total_staff))}
                 />
                 <ReportStatCard
                   label="المشرفون"
-                  value={String(report.tabs.staff.supervisors_count)}
+                  value={String(n(report.tabs.staff.supervisors_count))}
                 />
                 <ReportStatCard
                   label="معلمو القرآن"
-                  value={String(report.tabs.staff.quran_teachers_count)}
+                  value={String(n(report.tabs.staff.quran_teachers_count))}
                 />
                 <ReportStatCard
                   label="موجهو المجموعات"
-                  value={String(report.tabs.staff.group_guides_count)}
+                  value={String(n(report.tabs.staff.group_guides_count))}
                 />
               </div>
             </div>

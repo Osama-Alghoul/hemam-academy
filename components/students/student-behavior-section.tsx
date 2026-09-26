@@ -34,6 +34,10 @@ function formatDate(value: string | null | undefined): string {
   return value ? new Date(value).toLocaleDateString("ar") : "—";
 }
 
+function formatDateTime(value: string | null | undefined): string {
+  return value ? new Date(value).toLocaleString("ar") : "—";
+}
+
 type DialogState = { mode: "create" | "edit"; incident?: BehaviorIncidentResource } | null;
 
 export function StudentBehaviorSection({
@@ -144,7 +148,10 @@ export function StudentBehaviorSection({
                 <p className="mt-1 text-sm text-muted-foreground">{incident.description}</p>
               ) : null}
               <p className="mt-2 text-xs text-muted-foreground">
-                {formatDate(incident.incident_date)}
+                تاريخ الحادثة: {formatDate(incident.incident_date)}
+              </p>
+              <p className="mt-1 text-xs text-muted-foreground">
+                أضافها: {incident.reported_by_user?.name ?? "—"} — {formatDateTime(incident.created_at)}
               </p>
             </li>
           ))}

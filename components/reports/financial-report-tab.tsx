@@ -16,6 +16,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import type { XlsSheet } from "@/lib/export-xls";
+import { n } from "@/lib/report-utils";
 import { ExportReportButton } from "./export-report-button";
 import { ReportStatCard } from "./report-stat-card";
 
@@ -39,11 +40,11 @@ function buildFinancialSheets(report: FinancialReport): XlsSheet[] {
           s.student_name,
           s.quran_path,
           s.educational_stage,
-          s.subscription_fee,
-          s.amount_paid,
+          n(s.subscription_fee),
+          n(s.amount_paid),
           s.discount_name ?? "—",
-          s.discount_value,
-          s.outstanding,
+          n(s.discount_value),
+          n(s.outstanding),
           s.is_paid ? "مدفوع" : "غير مدفوع",
         ]),
       ],
@@ -107,38 +108,38 @@ export function FinancialReportTab({ canExport }: FinancialReportTabProps) {
               {report.term.name}
             </h3>
             <Badge variant="outline">
-              الاشتراك الافتراضي: {report.term.default_subscription_fee}
+              الاشتراك الافتراضي: {n(report.term.default_subscription_fee)}
             </Badge>
           </div>
 
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
             <ReportStatCard
               label="إجمالي الطلاب"
-              value={String(report.summary.total_students)}
+              value={String(n(report.summary.total_students))}
             />
             <ReportStatCard
               label="دافعون بالكامل"
-              value={String(report.summary.paid_count)}
+              value={String(n(report.summary.paid_count))}
             />
             <ReportStatCard
               label="غير مكتملي الدفع"
-              value={String(report.summary.unpaid_count)}
+              value={String(n(report.summary.unpaid_count))}
             />
             <ReportStatCard
               label="إجمالي المتبقي"
-              value={String(report.summary.total_outstanding)}
+              value={String(n(report.summary.total_outstanding))}
             />
             <ReportStatCard
               label="إجمالي المتوقَّع"
-              value={String(report.summary.total_expected)}
+              value={String(n(report.summary.total_expected))}
             />
             <ReportStatCard
               label="إجمالي المحصَّل"
-              value={String(report.summary.total_collected)}
+              value={String(n(report.summary.total_collected))}
             />
             <ReportStatCard
               label="إجمالي الخصومات"
-              value={String(report.summary.total_discounted)}
+              value={String(n(report.summary.total_discounted))}
             />
           </div>
 
@@ -167,14 +168,14 @@ export function FinancialReportTab({ canExport }: FinancialReportTabProps) {
                       <TableCell className="font-semibold text-foreground">
                         {s.student_name}
                       </TableCell>
-                      <TableCell>{s.subscription_fee}</TableCell>
-                      <TableCell>{s.amount_paid}</TableCell>
+                      <TableCell>{n(s.subscription_fee)}</TableCell>
+                      <TableCell>{n(s.amount_paid)}</TableCell>
                       <TableCell>
                         {s.discount_name
-                          ? `${s.discount_name} (${s.discount_value})`
+                          ? `${s.discount_name} (${n(s.discount_value)})`
                           : "—"}
                       </TableCell>
-                      <TableCell>{s.outstanding}</TableCell>
+                      <TableCell>{n(s.outstanding)}</TableCell>
                       <TableCell>
                         <Badge variant={s.is_paid ? "default" : "destructive"}>
                           {s.is_paid ? "مدفوع" : "غير مدفوع"}

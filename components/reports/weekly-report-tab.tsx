@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import {
   getWeeklyEducationalReport,
   getWeeklyQuranReport,
@@ -25,6 +26,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import type { XlsSheet } from "@/lib/export-xls";
+import { n } from "@/lib/report-utils";
 import { ExportReportButton } from "./export-report-button";
 import { ReportStatCard } from "./report-stat-card";
 
@@ -42,13 +44,13 @@ function buildEducationalSheets(report: WeeklyEducationalReport): XlsSheet[] {
       rows: [
         ["المؤشر", "القيمة"],
         ["الفترة", `${report.period.start_date} — ${report.period.end_date}`],
-        ["عدد المجموعات", report.total_groups],
-        ["ورش تم إعدادها", report.workshops_prepared],
-        ["ورش معتمدة", report.workshops_approved],
-        ["نسبة الحضور الأسبوعية (%)", report.weekly_attendance_rate],
-        ["إجمالي الملاحظات السلوكية", report.behavior_incidents_total],
-        ["ملاحظات إيجابية", report.positive_incidents_count],
-        ["ملاحظات سلبية", report.negative_incidents_count],
+        ["عدد المجموعات", n(report.total_groups)],
+        ["ورش تم إعدادها", n(report.workshops_prepared)],
+        ["ورش معتمدة", n(report.workshops_approved)],
+        ["نسبة الحضور الأسبوعية (%)", n(report.weekly_attendance_rate)],
+        ["إجمالي الملاحظات السلوكية", n(report.behavior_incidents_total)],
+        ["ملاحظات إيجابية", n(report.positive_incidents_count)],
+        ["ملاحظات سلبية", n(report.negative_incidents_count)],
       ],
     },
     {
@@ -58,9 +60,9 @@ function buildEducationalSheets(report: WeeklyEducationalReport): XlsSheet[] {
         ...report.groups_breakdown.map((g) => [
           g.group_name,
           g.guide_name ?? "—",
-          g.students_count,
-          g.attendance_rate,
-          g.workshops_count,
+          n(g.students_count),
+          n(g.attendance_rate),
+          n(g.workshops_count),
         ]),
       ],
     },
@@ -74,10 +76,10 @@ function buildQuranSheets(report: WeeklyQuranReport): XlsSheet[] {
       rows: [
         ["المؤشر", "القيمة"],
         ["الفترة", `${report.period.start_date} — ${report.period.end_date}`],
-        ["عدد الحلقات", report.total_circles],
-        ["إجمالي الصفحات المحفوظة", report.total_pages_memorized],
-        ["عدد الجلسات", report.sessions_count],
-        ["نسبة الحضور الأسبوعية (%)", report.weekly_attendance_rate],
+        ["عدد الحلقات", n(report.total_circles)],
+        ["إجمالي الصفحات المحفوظة", n(report.total_pages_memorized)],
+        ["عدد الجلسات", n(report.sessions_count)],
+        ["نسبة الحضور الأسبوعية (%)", n(report.weekly_attendance_rate)],
       ],
     },
     {
@@ -87,9 +89,9 @@ function buildQuranSheets(report: WeeklyQuranReport): XlsSheet[] {
         ...report.circles_breakdown.map((c) => [
           c.circle_name,
           c.teacher_name ?? "—",
-          c.students_count,
-          c.pages_memorized,
-          c.attendance_rate,
+          n(c.students_count),
+          n(c.pages_memorized),
+          n(c.attendance_rate),
         ]),
       ],
     },
@@ -98,14 +100,21 @@ function buildQuranSheets(report: WeeklyQuranReport): XlsSheet[] {
 
 export interface WeeklyReportTabProps {
   canExport: boolean;
+  canFilterByGroup: boolean;
+  canFilterByCircle: boolean;
 }
 
-export function WeeklyReportTab({ canExport }: WeeklyReportTabProps) {
+export function WeeklyReportTab({
+  canExport,
+  canFilterByGroup,
+  canFilterByCircle,
+}: WeeklyReportTabProps) {
   const [domain, setDomain] = useState<Domain>("educational");
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
 
-  const [educational, setEducational] = useState<WeeklyEducationalReport | null>(null);
+  const [educational, setEducational] =
+    useState<WeeklyEducationalReport | null>(null);
   const [quran, setQuran] = useState<WeeklyQuranReport | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -193,35 +202,54 @@ export function WeeklyReportTab({ canExport }: WeeklyReportTabProps) {
           {error}
         </p>
       ) : domain === "educational" && educational ? (
-        <EducationalWeeklyBody report={educational} />
+        <EducationalWeeklyBody
+          report={educational}
+          canFilterByGroup={canFilterByGroup}
+        />
       ) : domain === "quran" && quran ? (
-        <QuranWeeklyBody report={quran} />
+        <QuranWeeklyBody report={quran} canFilterByCircle={canFilterByCircle} />
       ) : null}
     </div>
   );
 }
 
-function EducationalWeeklyBody({ report }: { report: WeeklyEducationalReport }) {
+function EducationalWeeklyBody({
+  report,
+  canFilterByGroup,
+}: {
+  report: WeeklyEducationalReport;
+  canFilterByGroup: boolean;
+}) {
+  const router = useRouter();
   return (
     <div className="space-y-5">
       <p className="text-sm text-muted-foreground">
         الفترة: {report.period.start_date} — {report.period.end_date}
       </p>
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
-        <ReportStatCard label="عدد المجموعات" value={String(report.total_groups)} />
-        <ReportStatCard label="ورش تم إعدادها" value={String(report.workshops_prepared)} />
-        <ReportStatCard label="ورش معتمدة" value={String(report.workshops_approved)} />
+        <ReportStatCard
+          label="عدد المجموعات"
+          value={String(n(report.total_groups))}
+        />
+        <ReportStatCard
+          label="ورش تم إعدادها"
+          value={String(n(report.workshops_prepared))}
+        />
+        <ReportStatCard
+          label="ورش معتمدة"
+          value={String(n(report.workshops_approved))}
+        />
         <ReportStatCard
           label="نسبة الحضور الأسبوعية"
-          value={`${report.weekly_attendance_rate}%`}
+          value={`${n(report.weekly_attendance_rate)}%`}
         />
         <ReportStatCard
           label="إجمالي الملاحظات السلوكية"
-          value={String(report.behavior_incidents_total)}
+          value={String(n(report.behavior_incidents_total))}
         />
         <ReportStatCard
           label="إيجابية / سلبية"
-          value={`${report.positive_incidents_count} / ${report.negative_incidents_count}`}
+          value={`${n(report.positive_incidents_count)} / ${n(report.negative_incidents_count)}`}
         />
       </div>
 
@@ -242,11 +270,23 @@ function EducationalWeeklyBody({ report }: { report: WeeklyEducationalReport }) 
           <TableBody>
             {report.groups_breakdown.map((g) => (
               <TableRow key={g.group_id}>
-                <TableCell className="font-medium text-foreground">{g.group_name}</TableCell>
+                <TableCell className="font-medium text-foreground">
+                  {canFilterByGroup ? (
+                    <button
+                      type="button"
+                      className="hover:text-primary hover:underline cursor-pointer"
+                      onClick={() => router.push(`/groups/${g.group_id}`)}
+                    >
+                      {g.group_name}
+                    </button>
+                  ) : (
+                    g.group_name
+                  )}
+                </TableCell>
                 <TableCell>{g.guide_name ?? "—"}</TableCell>
-                <TableCell>{g.students_count}</TableCell>
-                <TableCell>{g.attendance_rate}%</TableCell>
-                <TableCell>{g.workshops_count}</TableCell>
+                <TableCell>{n(g.students_count)}</TableCell>
+                <TableCell>{n(g.attendance_rate)}%</TableCell>
+                <TableCell>{n(g.workshops_count)}</TableCell>
               </TableRow>
             ))}
           </TableBody>
@@ -256,22 +296,35 @@ function EducationalWeeklyBody({ report }: { report: WeeklyEducationalReport }) 
   );
 }
 
-function QuranWeeklyBody({ report }: { report: WeeklyQuranReport }) {
+function QuranWeeklyBody({
+  report,
+  canFilterByCircle,
+}: {
+  report: WeeklyQuranReport;
+  canFilterByCircle: boolean;
+}) {
+  const router = useRouter();
   return (
     <div className="space-y-5">
       <p className="text-sm text-muted-foreground">
         الفترة: {report.period.start_date} — {report.period.end_date}
       </p>
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
-        <ReportStatCard label="عدد الحلقات" value={String(report.total_circles)} />
+        <ReportStatCard
+          label="عدد الحلقات"
+          value={String(n(report.total_circles))}
+        />
         <ReportStatCard
           label="إجمالي الصفحات المحفوظة"
-          value={String(report.total_pages_memorized)}
+          value={String(n(report.total_pages_memorized))}
         />
-        <ReportStatCard label="عدد الجلسات" value={String(report.sessions_count)} />
+        <ReportStatCard
+          label="عدد الجلسات"
+          value={String(n(report.sessions_count))}
+        />
         <ReportStatCard
           label="نسبة الحضور الأسبوعية"
-          value={`${report.weekly_attendance_rate}%`}
+          value={`${n(report.weekly_attendance_rate)}%`}
         />
       </div>
 
@@ -292,11 +345,25 @@ function QuranWeeklyBody({ report }: { report: WeeklyQuranReport }) {
           <TableBody>
             {report.circles_breakdown.map((c) => (
               <TableRow key={c.circle_id}>
-                <TableCell className="font-medium text-foreground">{c.circle_name}</TableCell>
+                <TableCell className="font-medium text-foreground">
+                  {canFilterByCircle ? (
+                    <button
+                      type="button"
+                      className="hover:text-primary hover:underline cursor-pointer"
+                      onClick={() =>
+                        router.push(`/quran/circles/${c.circle_id}`)
+                      }
+                    >
+                      {c.circle_name}
+                    </button>
+                  ) : (
+                    c.circle_name
+                  )}
+                </TableCell>
                 <TableCell>{c.teacher_name ?? "—"}</TableCell>
-                <TableCell>{c.students_count}</TableCell>
-                <TableCell>{c.pages_memorized}</TableCell>
-                <TableCell>{c.attendance_rate}%</TableCell>
+                <TableCell>{n(c.students_count)}</TableCell>
+                <TableCell>{n(c.pages_memorized)}</TableCell>
+                <TableCell>{n(c.attendance_rate)}%</TableCell>
               </TableRow>
             ))}
           </TableBody>

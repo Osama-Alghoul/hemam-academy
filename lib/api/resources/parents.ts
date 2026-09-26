@@ -169,9 +169,10 @@ export interface ChildBehaviorIncident {
   updated_at: string | null;
 }
 
-/** For a logged-in parent user (or super_admin/general_manager): a specific
- * child's behavior incidents — needs parent.children.view, and the BE
- * enforces the child actually belongs to this parent (403 otherwise). */
+/** For a logged-in parent user (or super_admin/general_manager/
+ * female_general_manager): a specific child's behavior incidents — needs
+ * parent.children.view, and the BE enforces the child actually belongs to
+ * this parent (403 otherwise). */
 export async function getChildBehavior(studentId: number): Promise<ChildBehaviorIncident[]> {
   return apiFetch<ChildBehaviorIncident[]>(`/parent/children/${studentId}/behavior`);
 }
@@ -195,9 +196,10 @@ export interface ChildSessionNote {
   teacher_name: string | null;
 }
 
-/** For a logged-in parent user (or super_admin/general_manager): the
- * teacher-written session summaries for this child, needs
- * parent.children.view, ownership-checked the same as getChildBehavior. */
+/** For a logged-in parent user (or super_admin/general_manager/
+ * female_general_manager): the teacher-written session summaries for this
+ * child, needs parent.children.view, ownership-checked the same as
+ * getChildBehavior. */
 export async function getChildSessionNotes(
   studentId: number,
 ): Promise<ChildSessionNote[]> {

@@ -405,7 +405,7 @@ export function StudentsManagement({
                   />
                 </TableHead>
               ) : null}
-              <TableHead>الاسم</TableHead>
+              <TableHead className="min-w-48">الاسم</TableHead>
               <TableHead>ولي الأمر</TableHead>
               <TableHead>الفئة</TableHead>
               <TableHead>المسار القرآني</TableHead>
@@ -486,7 +486,7 @@ export function StudentsManagement({
                       />
                     </TableCell>
                   ) : null}
-                  <TableCell className="whitespace-normal">
+                  <TableCell className="min-w-48 whitespace-normal">
                     <p className="font-semibold text-foreground">
                       {student.full_name}
                     </p>

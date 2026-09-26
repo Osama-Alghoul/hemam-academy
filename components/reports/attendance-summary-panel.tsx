@@ -1,5 +1,6 @@
 import type { ReportAttendanceSummary } from "@/lib/api/resources/reports";
 import type { XlsSheet } from "@/lib/export-xls";
+import { n } from "@/lib/report-utils";
 import {
   Table,
   TableBody,
@@ -18,12 +19,12 @@ export function attendanceSummarySheet(
     name,
     rows: [
       ["المؤشر", "القيمة"],
-      ["إجمالي السجلات", summary.total_records],
-      ["حاضر", summary.present_count],
-      ["غائب", summary.absent_count],
-      ["متأخر", summary.late_count],
-      ["معذور", summary.excused_count],
-      ["نسبة الحضور (%)", summary.attendance_rate],
+      ["إجمالي السجلات", n(summary.total_records)],
+      ["حاضر", n(summary.present_count)],
+      ["غائب", n(summary.absent_count)],
+      ["متأخر", n(summary.late_count)],
+      ["معذور", n(summary.excused_count)],
+      ["نسبة الحضور (%)", n(summary.attendance_rate)],
     ],
   };
 }
@@ -32,7 +33,7 @@ export function absentStudentsSheet(
   summary: ReportAttendanceSummary,
   name = "الطلاب الغائبون",
 ): XlsSheet | null {
-  if (summary.absent_students.length === 0) {
+  if (!summary.absent_students || summary.absent_students.length === 0) {
     return null;
   }
   return {
@@ -76,15 +77,15 @@ export function AttendanceSummaryPanel({
   return (
     <div className="space-y-4">
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
-        <ReportStatCard label="إجمالي السجلات" value={String(summary.total_records)} />
-        <ReportStatCard label="حاضر" value={String(summary.present_count)} />
-        <ReportStatCard label="غائب" value={String(summary.absent_count)} />
-        <ReportStatCard label="متأخر" value={String(summary.late_count)} />
-        <ReportStatCard label="معذور" value={String(summary.excused_count)} />
-        <ReportStatCard label="نسبة الحضور" value={`${summary.attendance_rate}%`} />
+        <ReportStatCard label="إجمالي السجلات" value={String(n(summary.total_records))} />
+        <ReportStatCard label="حاضر" value={String(n(summary.present_count))} />
+        <ReportStatCard label="غائب" value={String(n(summary.absent_count))} />
+        <ReportStatCard label="متأخر" value={String(n(summary.late_count))} />
+        <ReportStatCard label="معذور" value={String(n(summary.excused_count))} />
+        <ReportStatCard label="نسبة الحضور" value={`${n(summary.attendance_rate)}%`} />
       </div>
 
-      {summary.absent_students.length > 0 ? (
+      {summary.absent_students && summary.absent_students.length > 0 ? (
         <div className="overflow-hidden rounded-2xl border border-border bg-card shadow-sm">
           <p className="border-b border-border px-4 py-3 text-sm font-semibold text-foreground">
             الطلاب الغائبون
