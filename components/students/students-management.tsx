@@ -181,7 +181,7 @@ export function StudentsManagement({
     setLoading(true);
     setError(null);
     listStudents({
-      name: search || undefined,
+      search: search || undefined,
       educational_stage: stageFilter !== "all" ? stageFilter : undefined,
       page,
       per_page: PER_PAGE,

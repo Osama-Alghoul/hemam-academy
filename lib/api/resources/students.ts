@@ -87,7 +87,11 @@ export interface QuranStudentProfileResource {
 }
 
 export interface StudentFilters {
-  name?: string;
+  // StudentController::index() reads this as `search` (matches first_name/
+  // last_name/national_id via LIKE) — it was mis-typed as `name` here, which
+  // the BE has never read, so this filter silently did nothing wherever it
+  // was passed (same bug class as the earlier ParentFilters.search fix).
+  search?: string;
   national_id?: string;
   quran_path?: string;
   educational_stage?: EducationalStage;
