@@ -1,6 +1,9 @@
 import { redirect } from "next/navigation";
+import Link from "next/link";
+import { FileClock } from "lucide-react";
 import { getCurrentUser } from "@/app/actions/auth";
 import { getRouteGuard } from "@/lib/route-permissions";
+import { Button } from "@/components/ui/button";
 import { StudentsManagement } from "@/components/students/students-management";
 import { MyChildren } from "@/components/students/my-children";
 import { MyCircleStudents } from "@/components/students/my-circle-students";
@@ -21,6 +24,7 @@ export default async function StudentsPage() {
   const isParent = roles.includes("parent");
   const isQuranTeacher = roles.includes("quran_teacher");
   const canView = permissions.includes("students.view");
+  const canViewLogs = permissions.includes("student_logs.view");
 
   const subtitle = isParent
     ? "تابع بيانات ونتائج أبنائك."
@@ -31,10 +35,27 @@ export default async function StudentsPage() {
   return (
     <main className="mx-auto max-w-375 space-y-7 p-5 md:p-9">
       <section>
-        <p className="mb-2 text-sm font-semibold text-accent">إدارة الأكاديمية</p>
-        <h2 className="text-3xl font-bold tracking-tight text-primary md:text-4xl">
-          الطلاب
-        </h2>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <p className="mb-2 text-sm font-semibold text-accent">
+              إدارة الأكاديمية
+            </p>
+            <h2 className="text-3xl font-bold tracking-tight text-primary md:text-4xl">
+              الطلاب
+            </h2>
+          </div>
+          {canViewLogs ? (
+            <Button
+              variant="outline"
+              size="sm"
+              nativeButton={false}
+              render={<Link href="/students/logs" />}
+            >
+              <FileClock className="size-4" />
+              سجل التعديلات
+            </Button>
+          ) : null}
+        </div>
         <p className="mt-2 text-sm text-muted-foreground">{subtitle}</p>
       </section>
       {isParent ? (

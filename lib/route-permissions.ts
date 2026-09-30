@@ -99,6 +99,16 @@ const dynamicGuards: Array<{
     guard: (user) => has(user, "students.view") && has(user, "users.view"),
   },
   {
+    test: (pathname) => pathname === "/students/logs",
+    // A literal route, not the /students/{id} pattern above — must be
+    // checked before the generic "students" list guard's students.view (far
+    // broader — quran_teacher/group_guide hold it too) would otherwise let
+    // anyone with list access in. GET /students/activity-logs itself needs
+    // student_logs.view specifically (super_admin/general_manager/
+    // female_general_manager only).
+    guard: (user) => has(user, "student_logs.view"),
+  },
+  {
     test: (pathname) => /^\/attendance\/\d+$/.test(pathname),
     // GET /attendance/{id} is gated on attendance.view (not .record) —
     // broader than the list page's guard (also grants parent), but every

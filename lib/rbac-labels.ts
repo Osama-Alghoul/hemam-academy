@@ -113,4 +113,5 @@ export const permissionLabels: Record<string, string> = {
   "financial.view": "عرض التقرير المالي ومبالغ الاشتراكات والخصومات",
   "staff_evaluations.view": "عرض تقييمات الكادر الميدانية",
   "staff_evaluations.create": "إدخال تقييم ميداني لعضو كادر",
+  "student_logs.view": "عرض سجل تعديلات الطلاب (آخر 30 يوماً)",
 };
