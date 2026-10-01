@@ -8,14 +8,18 @@ import { Loader2 } from "lucide-react";
 import {
   createQuranPreparation,
   updateQuranPreparation,
+  uploadQuranPreparationAttachments,
   type QuranPreparationResource,
   type StoreQuranPreparationRequest,
   type UpdateQuranPreparationRequest,
 } from "@/lib/api/resources/quran-preparations";
+import type { PreparationAttachmentResource } from "@/lib/api/resources/preparation-attachments";
 import {
   listQuranCircles,
   type QuranCircleResource,
 } from "@/lib/api/resources/quran-circles";
+import { useUser } from "@/components/user-context";
+import { PreparationAttachments } from "@/components/shared/preparation-attachments";
 import {
   listTerms,
   type AcademicTermResource,
@@ -127,9 +131,23 @@ export function QuranPreparationFormDialog({
   onOpenChange,
   onSuccess,
 }: QuranPreparationFormDialogProps) {
+  const { user } = useUser();
+  const canUploadAttachments = (user?.permissions ?? []).includes(
+    "quran_preparations.edit",
+  );
+  const canDeleteAttachments = (user?.permissions ?? []).includes(
+    "quran_preparations.delete",
+  );
+
   const [isPending, startTransition] = useTransition();
   const [terms, setTerms] = useState<AcademicTermResource[]>([]);
   const [circles, setCircles] = useState<QuranCircleResource[]>([]);
+
+  const [attachments, setAttachments] = useState<
+    PreparationAttachmentResource[]
+  >(preparation?.attachments ?? []);
+  const [uploadingAttachments, setUploadingAttachments] = useState(false);
+  const [createdId, setCreatedId] = useState<number | null>(null);
 
   useEffect(() => {
     if (!open) {
@@ -168,6 +186,8 @@ export function QuranPreparationFormDialog({
           defaultDate,
         ),
       );
+      setAttachments(preparation?.attachments ?? []);
+      setCreatedId(null);
     }
   }, [
     open,
@@ -178,6 +198,32 @@ export function QuranPreparationFormDialog({
     defaultDate,
     reset,
   ]);
+
+  async function handleUploadAttachments(files: File[]) {
+    const id = preparation?.id ?? createdId;
+    if (!id) {
+      return;
+    }
+    setUploadingAttachments(true);
+    const result = await uploadQuranPreparationAttachments(id, files);
+    setUploadingAttachments(false);
+    if (!result.success) {
+      toast.add({
+        title: "تعذر رفع المرفقات",
+        description: result.message,
+        type: "error",
+      });
+      return;
+    }
+    setAttachments(result.data?.attachments ?? []);
+    toast.add({ title: "تم رفع المرفقات بنجاح", type: "success" });
+    onSuccess();
+  }
+
+  function handleAttachmentDeleted(attachmentId: number) {
+    setAttachments((prev) => prev.filter((a) => a.id !== attachmentId));
+    onSuccess();
+  }
 
   function onSubmit(values: FormValues) {
     startTransition(async () => {
@@ -233,8 +279,15 @@ export function QuranPreparationFormDialog({
         description: result.message,
         type: "success",
       });
-      onOpenChange(false);
       onSuccess();
+
+      if (mode === "create" && result.data) {
+        setCreatedId(result.data.id);
+        setAttachments(result.data.attachments ?? []);
+        return;
+      }
+
+      onOpenChange(false);
     });
   }
 
@@ -252,6 +305,27 @@ export function QuranPreparationFormDialog({
           </DialogDescription>
         </DialogHeader>
 
+        {mode === "create" && createdId ? (
+          <div className="space-y-4">
+            <p className="text-sm text-muted-foreground">
+              تم حفظ التحضير بنجاح. يمكنك الآن إضافة المرفقات، أو الإغلاق
+              لإضافتها لاحقًا من التعديل.
+            </p>
+            <PreparationAttachments
+              attachments={attachments}
+              canUpload={canUploadAttachments}
+              canDelete={canDeleteAttachments}
+              uploading={uploadingAttachments}
+              onUpload={handleUploadAttachments}
+              onDeleted={handleAttachmentDeleted}
+            />
+            <DialogFooter className="mt-2">
+              <Button type="button" onClick={() => onOpenChange(false)}>
+                تم
+              </Button>
+            </DialogFooter>
+          </div>
+        ) : (
         <form onSubmit={handleSubmit(onSubmit)}>
           <FieldGroup className="gap-4">
             <div className="grid grid-cols-2 gap-3">
@@ -432,6 +506,17 @@ export function QuranPreparationFormDialog({
                 {...register("parent_summary")}
               />
             </Field>
+
+            {mode === "edit" && preparation ? (
+              <PreparationAttachments
+                attachments={attachments}
+                canUpload={canUploadAttachments}
+                canDelete={canDeleteAttachments}
+                uploading={uploadingAttachments}
+                onUpload={handleUploadAttachments}
+                onDeleted={handleAttachmentDeleted}
+              />
+            ) : null}
           </FieldGroup>
 
           <DialogFooter className="mt-2">
@@ -456,6 +541,7 @@ export function QuranPreparationFormDialog({
             </Button>
           </DialogFooter>
         </form>
+        )}
       </DialogContent>
     </Dialog>
   );

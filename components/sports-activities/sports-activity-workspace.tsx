@@ -6,6 +6,7 @@ import {
   addSportsEvaluation,
   addSportsPreparation,
   getSportsActivity,
+  uploadSportsPreparationAttachments,
   type SportsActivityResource,
 } from "@/lib/api/resources/sports-activities";
 import {
@@ -24,6 +25,8 @@ import {
 } from "@/components/ui/select";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { toast } from "@/components/ui/toast";
+import { useUser } from "@/components/user-context";
+import { PreparationAttachments } from "@/components/shared/preparation-attachments";
 
 export interface SportsActivityWorkspaceProps {
   activityId: number;
@@ -38,6 +41,11 @@ export function SportsActivityWorkspace({
   canPrepare,
   canEvaluate,
 }: SportsActivityWorkspaceProps) {
+  const { user } = useUser();
+  const canDeleteAttachments = (user?.permissions ?? []).includes(
+    "sports.delete",
+  );
+
   const [activity, setActivity] =
     useState<SportsActivityResource>(initialActivity);
   const [students, setStudents] = useState<StudentResource[]>([]);
@@ -47,6 +55,7 @@ export function SportsActivityWorkspace({
   const [requiredEquipment, setRequiredEquipment] = useState("");
   const [isSavingPrep, startSavingPrep] = useTransition();
   const [isEditingPrep, setIsEditingPrep] = useState(false);
+  const [uploadingAttachments, setUploadingAttachments] = useState(false);
 
   const [evalStudentId, setEvalStudentId] = useState("");
   const [fitnessScore, setFitnessScore] = useState("");
@@ -98,6 +107,29 @@ export function SportsActivityWorkspace({
       setIsEditingPrep(false);
       reload();
     });
+  }
+
+  async function handleUploadAttachments(files: File[]) {
+    setUploadingAttachments(true);
+    const result = await uploadSportsPreparationAttachments(
+      activityId,
+      files,
+    );
+    setUploadingAttachments(false);
+    if (!result.success) {
+      toast.add({
+        title: "تعذر رفع المرفقات",
+        description: result.message,
+        type: "error",
+      });
+      return;
+    }
+    toast.add({ title: "تم رفع المرفقات بنجاح", type: "success" });
+    reload();
+  }
+
+  function handleAttachmentDeleted() {
+    reload();
   }
 
   function handleAddEvaluation() {
@@ -227,6 +259,19 @@ export function SportsActivityWorkspace({
             لم يتم تحضير هذا النشاط بعد.
           </p>
         )}
+
+        {activity.preparation ? (
+          <div className="mt-4">
+            <PreparationAttachments
+              attachments={activity.preparation.attachments ?? []}
+              canUpload={canPrepare}
+              canDelete={canDeleteAttachments}
+              uploading={uploadingAttachments}
+              onUpload={handleUploadAttachments}
+              onDeleted={handleAttachmentDeleted}
+            />
+          </div>
+        ) : null}
       </div>
 
       <div className="rounded-2xl border border-border bg-card p-6 shadow-sm">

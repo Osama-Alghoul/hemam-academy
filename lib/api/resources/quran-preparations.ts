@@ -3,6 +3,7 @@
 import type { UserResource } from "@/lib/auth";
 import { apiFetch, apiFetchPaginated, buildQuery, performAction } from "../http";
 import type { ActionResponse, PaginatedResult } from "../types";
+import type { PreparationAttachmentResource } from "./preparation-attachments";
 import type { QuranCircleResource } from "./quran-circles";
 import type { AcademicTermResource } from "./terms";
 
@@ -41,6 +42,7 @@ export interface QuranPreparationResource {
   parent_summary: string | null;
   prepared_by: number | null;
   prepared_by_user?: UserResource | null;
+  attachments?: PreparationAttachmentResource[];
   created_at: string | null;
   updated_at: string | null;
 }
@@ -114,6 +116,26 @@ export async function updateQuranPreparation(
 
 export async function deleteQuranPreparation(id: number): Promise<ActionResponse> {
   return performAction(`/quran-preparations/${id}`, { method: "DELETE" });
+}
+
+/**
+ * POST /quran-preparations/{id}/attachments — always multipart, additive
+ * (doesn't replace existing attachments). Max 16MB per file, pdf/doc/docx or
+ * an image, enforced BE-side.
+ */
+export async function uploadQuranPreparationAttachments(
+  id: number,
+  files: File[],
+): Promise<ActionResponse<QuranPreparationResource>> {
+  const formData = new FormData();
+  for (const file of files) {
+    formData.append("attachments[]", file);
+  }
+
+  return performAction<QuranPreparationResource>(
+    `/quran-preparations/${id}/attachments`,
+    { method: "POST", body: formData },
+  );
 }
 
 export async function submitQuranPreparation(

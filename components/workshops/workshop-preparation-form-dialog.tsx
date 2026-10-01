@@ -8,11 +8,15 @@ import { Loader2 } from "lucide-react";
 import {
   createWorkshopPreparation,
   updateWorkshopPreparation,
+  uploadWorkshopPreparationAttachments,
   type StoreWorkshopPreparationRequest,
   type UpdateWorkshopPreparationRequest,
   type WorkshopPreparationResource,
 } from "@/lib/api/resources/workshop-preparations";
+import type { PreparationAttachmentResource } from "@/lib/api/resources/preparation-attachments";
 import { listGroups, type GroupResource } from "@/lib/api/resources/groups";
+import { useUser } from "@/components/user-context";
+import { PreparationAttachments } from "@/components/shared/preparation-attachments";
 import {
   listTerms,
   type AcademicTermResource,
@@ -132,10 +136,27 @@ export function WorkshopPreparationFormDialog({
   onOpenChange,
   onSuccess,
 }: WorkshopPreparationFormDialogProps) {
+  const { user } = useUser();
+  const canUploadAttachments = (user?.permissions ?? []).includes(
+    "workshop_preparations.edit",
+  );
+  const canDeleteAttachments = (user?.permissions ?? []).includes(
+    "workshop_preparations.delete",
+  );
+
   const [isPending, startTransition] = useTransition();
   const [terms, setTerms] = useState<AcademicTermResource[]>([]);
   const [groups, setGroups] = useState<GroupResource[]>([]);
   const [workshops, setWorkshops] = useState<WorkshopResource[]>([]);
+
+  const [attachments, setAttachments] = useState<
+    PreparationAttachmentResource[]
+  >(preparation?.attachments ?? []);
+  const [uploadingAttachments, setUploadingAttachments] = useState(false);
+  // Set once a create-mode submit succeeds, so the dialog can switch to
+  // letting the user attach files to the record it just created (a fresh
+  // id is required before the attachments endpoint can be called).
+  const [createdId, setCreatedId] = useState<number | null>(null);
 
   useEffect(() => {
     if (!open) {
@@ -175,6 +196,8 @@ export function WorkshopPreparationFormDialog({
           defaultDate,
         ),
       );
+      setAttachments(preparation?.attachments ?? []);
+      setCreatedId(null);
     }
   }, [
     open,
@@ -185,6 +208,32 @@ export function WorkshopPreparationFormDialog({
     defaultDate,
     reset,
   ]);
+
+  async function handleUploadAttachments(files: File[]) {
+    const id = preparation?.id ?? createdId;
+    if (!id) {
+      return;
+    }
+    setUploadingAttachments(true);
+    const result = await uploadWorkshopPreparationAttachments(id, files);
+    setUploadingAttachments(false);
+    if (!result.success) {
+      toast.add({
+        title: "تعذر رفع المرفقات",
+        description: result.message,
+        type: "error",
+      });
+      return;
+    }
+    setAttachments(result.data?.attachments ?? []);
+    toast.add({ title: "تم رفع المرفقات بنجاح", type: "success" });
+    onSuccess();
+  }
+
+  function handleAttachmentDeleted(attachmentId: number) {
+    setAttachments((prev) => prev.filter((a) => a.id !== attachmentId));
+    onSuccess();
+  }
 
   function onSubmit(values: FormValues) {
     startTransition(async () => {
@@ -242,8 +291,18 @@ export function WorkshopPreparationFormDialog({
         description: result.message,
         type: "success",
       });
-      onOpenChange(false);
       onSuccess();
+
+      if (mode === "create" && result.data) {
+        // Keep the dialog open so the user can immediately attach files to
+        // the record they just created, instead of closing and forcing a
+        // separate "edit" round-trip just to reach the attachments manager.
+        setCreatedId(result.data.id);
+        setAttachments(result.data.attachments ?? []);
+        return;
+      }
+
+      onOpenChange(false);
     });
   }
 
@@ -261,6 +320,27 @@ export function WorkshopPreparationFormDialog({
           </DialogDescription>
         </DialogHeader>
 
+        {mode === "create" && createdId ? (
+          <div className="space-y-4">
+            <p className="text-sm text-muted-foreground">
+              تم حفظ التحضير بنجاح. يمكنك الآن إضافة المرفقات، أو الإغلاق
+              لإضافتها لاحقًا من التعديل.
+            </p>
+            <PreparationAttachments
+              attachments={attachments}
+              canUpload={canUploadAttachments}
+              canDelete={canDeleteAttachments}
+              uploading={uploadingAttachments}
+              onUpload={handleUploadAttachments}
+              onDeleted={handleAttachmentDeleted}
+            />
+            <DialogFooter className="mt-2">
+              <Button type="button" onClick={() => onOpenChange(false)}>
+                تم
+              </Button>
+            </DialogFooter>
+          </div>
+        ) : (
         <form onSubmit={handleSubmit(onSubmit)}>
           <FieldGroup className="gap-4">
             <div className="grid grid-cols-2 gap-3">
@@ -472,6 +552,17 @@ export function WorkshopPreparationFormDialog({
                 {...register("parent_summary")}
               />
             </Field>
+
+            {mode === "edit" && preparation ? (
+              <PreparationAttachments
+                attachments={attachments}
+                canUpload={canUploadAttachments}
+                canDelete={canDeleteAttachments}
+                uploading={uploadingAttachments}
+                onUpload={handleUploadAttachments}
+                onDeleted={handleAttachmentDeleted}
+              />
+            ) : null}
           </FieldGroup>
 
           <DialogFooter className="mt-2">
@@ -496,6 +587,7 @@ export function WorkshopPreparationFormDialog({
             </Button>
           </DialogFooter>
         </form>
+        )}
       </DialogContent>
     </Dialog>
   );

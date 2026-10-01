@@ -1,13 +1,22 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { AlertCircle, CheckCircle2, Loader2, UploadCloud } from "lucide-react";
 import {
+  AlertCircle,
+  CheckCircle2,
+  Loader2,
+  Plus,
+  UploadCloud,
+  Users,
+} from "lucide-react";
+import {
+  bulkCreateStudents,
   importStudents,
   type BulkImportResult,
 } from "@/lib/api/resources/students";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Checkbox } from "@/components/ui/checkbox";
 import {
   Dialog,
   DialogContent,
@@ -18,6 +27,8 @@ import {
 } from "@/components/ui/dialog";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { toast } from "@/components/ui/toast";
+
+const genderLabels: Record<string, string> = { male: "ذكر", female: "أنثى" };
 
 export interface BulkImportStudentsDialogProps {
   open: boolean;
@@ -35,10 +46,21 @@ export function BulkImportStudentsDialog({
   const [fileError, setFileError] = useState<string | null>(null);
   const [result, setResult] = useState<BulkImportResult | null>(null);
 
+  // Indices into result.duplicates — the array itself never gets spliced
+  // (only filtered for display via `addedIndexes`), so an index stays a
+  // stable identity for the lifetime of a given result.
+  const [selectedIndexes, setSelectedIndexes] = useState<Set<number>>(
+    new Set(),
+  );
+  const [addedIndexes, setAddedIndexes] = useState<Set<number>>(new Set());
+  const [isAddingDuplicates, startAddingDuplicates] = useTransition();
+
   function reset() {
     setFile(null);
     setFileError(null);
     setResult(null);
+    setSelectedIndexes(new Set());
+    setAddedIndexes(new Set());
   }
 
   function handleClose(nextOpen: boolean) {
@@ -74,9 +96,69 @@ export function BulkImportStudentsDialog({
     });
   }
 
+  const pendingDuplicates = (result?.duplicates ?? [])
+    .map((duplicate, index) => ({ duplicate, index }))
+    .filter(({ index }) => !addedIndexes.has(index));
+  const allPendingSelected =
+    pendingDuplicates.length > 0 &&
+    pendingDuplicates.every(({ index }) => selectedIndexes.has(index));
+
+  function toggleSelected(index: number, checked: boolean) {
+    setSelectedIndexes((prev) => {
+      const next = new Set(prev);
+      if (checked) {
+        next.add(index);
+      } else {
+        next.delete(index);
+      }
+      return next;
+    });
+  }
+
+  function toggleSelectAll(checked: boolean) {
+    setSelectedIndexes(
+      checked ? new Set(pendingDuplicates.map(({ index }) => index)) : new Set(),
+    );
+  }
+
+  function handleAddDuplicates(indexes: number[]) {
+    if (!result || indexes.length === 0) {
+      return;
+    }
+    startAddingDuplicates(async () => {
+      const students = indexes.map((i) => result.duplicates[i].row);
+      const response = await bulkCreateStudents(students);
+      if (!response.success) {
+        toast.add({
+          title: "تعذر إضافة الطلاب المكررين",
+          description: response.message,
+          type: "error",
+        });
+        return;
+      }
+      const addedCount = response.data?.success_count ?? indexes.length;
+      toast.add({
+        title: "تمت الإضافة",
+        description: `تمت إضافة ${addedCount} طالب.`,
+        type: "success",
+      });
+      setAddedIndexes((prev) => {
+        const next = new Set(prev);
+        indexes.forEach((i) => next.add(i));
+        return next;
+      });
+      setSelectedIndexes((prev) => {
+        const next = new Set(prev);
+        indexes.forEach((i) => next.delete(i));
+        return next;
+      });
+      onSuccess();
+    });
+  }
+
   return (
     <Dialog open={open} onOpenChange={handleClose}>
-      <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-lg">
+      <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle>استيراد طلاب من Excel</DialogTitle>
           <DialogDescription>
@@ -103,11 +185,21 @@ export function BulkImportStudentsDialog({
                 ) : (
                   "."
                 )}
+                {result.duplicates_count > 0 ? (
+                  <>
+                    {" "}
+                    — تم تجاهل{" "}
+                    <span className="font-semibold text-amber-600 dark:text-amber-500">
+                      {result.duplicates_count}
+                    </span>{" "}
+                    اسم مكرر (راجعهم أدناه).
+                  </>
+                ) : null}
               </p>
             </div>
 
             {result.errors.length > 0 ? (
-              <div className="max-h-56 space-y-2 overflow-y-auto">
+              <div className="max-h-40 space-y-2 overflow-y-auto">
                 {result.errors.map((err, i) => (
                   <div
                     key={i}
@@ -120,6 +212,97 @@ export function BulkImportStudentsDialog({
                     </p>
                   </div>
                 ))}
+              </div>
+            ) : null}
+
+            {pendingDuplicates.length > 0 ? (
+              <div className="space-y-2 rounded-lg border border-border p-3">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2 text-sm font-medium">
+                    <Users className="size-4" />
+                    أسماء مكررة ({pendingDuplicates.length})
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <label className="flex cursor-pointer items-center gap-1.5 text-xs text-muted-foreground">
+                      <Checkbox
+                        checked={allPendingSelected}
+                        onCheckedChange={(checked) =>
+                          toggleSelectAll(checked === true)
+                        }
+                      />
+                      تحديد الكل
+                    </label>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      disabled={
+                        isAddingDuplicates || selectedIndexes.size === 0
+                      }
+                      onClick={() =>
+                        handleAddDuplicates(Array.from(selectedIndexes))
+                      }
+                    >
+                      {isAddingDuplicates ? (
+                        <Loader2 className="size-4 animate-spin" />
+                      ) : (
+                        <Plus className="size-4" />
+                      )}
+                      إضافة المحدد ({selectedIndexes.size})
+                    </Button>
+                  </div>
+                </div>
+
+                <div className="max-h-72 space-y-2 overflow-y-auto">
+                  {pendingDuplicates.map(({ duplicate, index }) => (
+                    <div
+                      key={index}
+                      className="flex items-start gap-2 rounded-lg border border-amber-500/30 bg-amber-500/5 p-2.5 text-xs"
+                    >
+                      <Checkbox
+                        className="mt-0.5"
+                        checked={selectedIndexes.has(index)}
+                        onCheckedChange={(checked) =>
+                          toggleSelected(index, checked === true)
+                        }
+                      />
+                      <div className="min-w-0 flex-1 space-y-1">
+                        <div className="flex items-center justify-between gap-2">
+                          <p className="font-semibold text-foreground">
+                            {duplicate.full_name}
+                          </p>
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            className="h-6 px-2 text-xs"
+                            disabled={isAddingDuplicates}
+                            onClick={() => handleAddDuplicates([index])}
+                          >
+                            إضافة
+                          </Button>
+                        </div>
+                        <p className="text-muted-foreground">
+                          {duplicate.source === "database"
+                            ? "موجود مسبقًا في قاعدة البيانات"
+                            : "مكرر داخل نفس الملف"}
+                          {" — "}
+                          {genderLabels[duplicate.existing.gender] ??
+                            duplicate.existing.gender}
+                          {duplicate.existing.birth_date
+                            ? ` — تاريخ الميلاد: ${duplicate.existing.birth_date}`
+                            : ""}
+                          {duplicate.existing.school
+                            ? ` — المدرسة: ${duplicate.existing.school}`
+                            : ""}
+                          {duplicate.existing.father_phone
+                            ? ` — هاتف الأب: ${duplicate.existing.father_phone}`
+                            : ""}
+                        </p>
+                      </div>
+                    </div>
+                  ))}
+                </div>
               </div>
             ) : null}
           </div>

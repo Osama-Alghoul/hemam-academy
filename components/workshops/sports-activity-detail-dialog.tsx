@@ -6,6 +6,7 @@ import {
   addSportsEvaluation,
   addSportsPreparation,
   getSportsActivity,
+  uploadSportsPreparationAttachments,
   type SportsActivityResource,
 } from "@/lib/api/resources/sports-activities";
 import {
@@ -16,6 +17,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useUser } from "@/components/user-context";
+import { PreparationAttachments } from "@/components/shared/preparation-attachments";
 import {
   Select,
   SelectContent,
@@ -43,6 +46,12 @@ export function SportsActivityDetailDialog({
   activityId,
   onOpenChange,
 }: SportsActivityDetailDialogProps) {
+  const { user } = useUser();
+  const canPrepare = (user?.permissions ?? []).includes("sports.prepare");
+  const canDeleteAttachments = (user?.permissions ?? []).includes(
+    "sports.delete",
+  );
+
   const [activity, setActivity] = useState<SportsActivityResource | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [students, setStudents] = useState<StudentResource[]>([]);
@@ -51,6 +60,7 @@ export function SportsActivityDetailDialog({
   const [mainDrills, setMainDrills] = useState("");
   const [requiredEquipment, setRequiredEquipment] = useState("");
   const [isSavingPrep, startSavingPrep] = useTransition();
+  const [uploadingAttachments, setUploadingAttachments] = useState(false);
 
   const [evalStudentId, setEvalStudentId] = useState("");
   const [fitnessScore, setFitnessScore] = useState("");
@@ -105,6 +115,32 @@ export function SportsActivityDetailDialog({
       toast.add({ title: "تم حفظ تحضير النشاط", type: "success" });
       load();
     });
+  }
+
+  async function handleUploadAttachments(files: File[]) {
+    if (activityId === null) {
+      return;
+    }
+    setUploadingAttachments(true);
+    const result = await uploadSportsPreparationAttachments(
+      activityId,
+      files,
+    );
+    setUploadingAttachments(false);
+    if (!result.success) {
+      toast.add({
+        title: "تعذر رفع المرفقات",
+        description: result.message,
+        type: "error",
+      });
+      return;
+    }
+    toast.add({ title: "تم رفع المرفقات بنجاح", type: "success" });
+    load();
+  }
+
+  function handleAttachmentDeleted() {
+    load();
   }
 
   function handleAddEvaluation() {
@@ -189,6 +225,16 @@ export function SportsActivityDetailDialog({
                     {activity.preparation.required_equipment ?? "—"}
                   </p>
                 </div>
+              ) : null}
+              {activity.preparation ? (
+                <PreparationAttachments
+                  attachments={activity.preparation.attachments ?? []}
+                  canUpload={canPrepare}
+                  canDelete={canDeleteAttachments}
+                  uploading={uploadingAttachments}
+                  onUpload={handleUploadAttachments}
+                  onDeleted={handleAttachmentDeleted}
+                />
               ) : (
                 <div className="space-y-3">
                   <Field>

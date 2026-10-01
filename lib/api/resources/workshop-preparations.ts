@@ -4,6 +4,7 @@ import type { UserResource } from "@/lib/auth";
 import { apiFetch, apiFetchPaginated, buildQuery, performAction } from "../http";
 import type { ActionResponse, PaginatedResult } from "../types";
 import type { GroupResource } from "./groups";
+import type { PreparationAttachmentResource } from "./preparation-attachments";
 import type { AcademicTermResource } from "./terms";
 import type { WorkshopResource } from "./workshops";
 
@@ -45,6 +46,7 @@ export interface WorkshopPreparationResource {
   parent_summary: string | null;
   prepared_by: number | null;
   prepared_by_user?: UserResource | null;
+  attachments?: PreparationAttachmentResource[];
   created_at: string | null;
   updated_at: string | null;
 }
@@ -123,6 +125,26 @@ export async function updateWorkshopPreparation(
 
 export async function deleteWorkshopPreparation(id: number): Promise<ActionResponse> {
   return performAction(`/workshop-preparations/${id}`, { method: "DELETE" });
+}
+
+/**
+ * POST /workshop-preparations/{id}/attachments — always multipart, additive
+ * (doesn't replace existing attachments). Max 16MB per file, pdf/doc/docx or
+ * an image, enforced BE-side.
+ */
+export async function uploadWorkshopPreparationAttachments(
+  id: number,
+  files: File[],
+): Promise<ActionResponse<WorkshopPreparationResource>> {
+  const formData = new FormData();
+  for (const file of files) {
+    formData.append("attachments[]", file);
+  }
+
+  return performAction<WorkshopPreparationResource>(
+    `/workshop-preparations/${id}/attachments`,
+    { method: "POST", body: formData },
+  );
 }
 
 export async function submitWorkshopPreparation(

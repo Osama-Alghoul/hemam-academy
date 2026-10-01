@@ -183,10 +183,54 @@ export interface BulkImportError {
   message: string;
 }
 
+// The parsed-from-Excel row for a name that was skipped as a duplicate —
+// same shape BulkCreateStudentInput/`POST /students/bulk` expects, so it can
+// be force-added later with no re-parsing.
+export interface BulkImportDuplicateRow {
+  first_name: string;
+  last_name: string;
+  national_id: string | null;
+  birth_date: string | null;
+  gender: Gender;
+  quran_path: QuranPathKey;
+  educational_stage: EducationalStage;
+  medical_notes: string | null;
+  address: string | null;
+  school: string | null;
+  mother_phone: string | null;
+  father_phone: string | null;
+  health_insurance: string | null;
+}
+
+export interface BulkImportDuplicateExisting {
+  // null when the conflict is with another row earlier in the same file
+  // (source: "file") rather than a real, already-saved student.
+  id: number | null;
+  full_name: string;
+  gender: Gender;
+  birth_date: string | null;
+  school: string | null;
+  address: string | null;
+  mother_phone: string | null;
+  father_phone: string | null;
+  created_at: string | null;
+}
+
+export interface BulkImportDuplicate {
+  full_name: string;
+  // "database" — matches a student already saved. "file" — matches another
+  // row earlier in this same upload.
+  source: "database" | "file";
+  row: BulkImportDuplicateRow;
+  existing: BulkImportDuplicateExisting;
+}
+
 export interface BulkImportResult {
   success_count: number;
   errors_count: number;
   errors: BulkImportError[];
+  duplicates_count: number;
+  duplicates: BulkImportDuplicate[];
 }
 
 /** POST /students/import — Excel/CSV upload (xlsx/csv/xls, max 10MB), needs students.create. */
@@ -199,6 +243,26 @@ export async function importStudents(
   return performAction<BulkImportResult>("/students/import", {
     method: "POST",
     body: formData,
+  });
+}
+
+export interface BulkCreateStudentsResult {
+  success_count: number;
+  errors_count: number;
+  errors: BulkImportError[];
+}
+
+/**
+ * POST /students/bulk — needs students.create. Used to force-add rows the
+ * import flagged as name duplicates once the admin reviews and confirms them
+ * (one, several, or all at once).
+ */
+export async function bulkCreateStudents(
+  students: BulkImportDuplicateRow[],
+): Promise<ActionResponse<BulkCreateStudentsResult>> {
+  return performAction<BulkCreateStudentsResult>("/students/bulk", {
+    method: "POST",
+    body: JSON.stringify({ students }),
   });
 }
 
