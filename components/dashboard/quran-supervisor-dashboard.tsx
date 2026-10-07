@@ -22,6 +22,7 @@ import { StaffEvaluationFormDialog } from "@/components/staff-evaluations/staff-
 import { StaffEvaluationsList } from "@/components/staff-evaluations/staff-evaluations-list";
 import { NextAssignmentsList } from "@/components/quran/next-assignments-list";
 import { SupervisorNotesList } from "@/components/quran/supervisor-notes-list";
+import { AnnouncementsCarousel } from "@/components/shared/announcements-carousel";
 
 const trackLabels: Record<string, string> = {
   general: "المسار العام",
@@ -74,6 +75,8 @@ export function QuranSupervisorDashboard() {
 
   return (
     <div className="space-y-6">
+      <AnnouncementsCarousel />
+
       <section className="space-y-3">
         <h3 className="text-lg font-bold text-foreground">
           متابعة سير المسارين ولوحة التسميع والمراجعة العامة

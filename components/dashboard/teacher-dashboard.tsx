@@ -10,6 +10,7 @@ import {
   CalendarX2,
   ClipboardCheck,
   FileEdit,
+  Megaphone,
   NotebookPen,
 } from "lucide-react";
 import {
@@ -34,6 +35,8 @@ import { MemorizationRecordFormDialog } from "@/components/quran/memorization-re
 import { MemorizationRecordsList } from "@/components/quran/memorization-records-list";
 import { NextAssignmentsList } from "@/components/quran/next-assignments-list";
 import { QuranPreparationFormDialog } from "@/components/quran/quran-preparation-form-dialog";
+import { QuranPreparationsTab } from "@/components/quran/quran-preparations-tab";
+import { AnnouncementFormDialog } from "@/components/shared/announcement-form-dialog";
 
 export function TeacherDashboard() {
   const [circle, setCircle] = useState<QuranCircleResource | null>(null);
@@ -58,6 +61,7 @@ export function TeacherDashboard() {
     termId: number;
   } | null>(null);
   const [prepDialogOpen, setPrepDialogOpen] = useState(false);
+  const [announcementOpen, setAnnouncementOpen] = useState(false);
 
   function openRecitationDialog(studentId?: number) {
     setRecitationPresetStudentId(studentId);
@@ -193,6 +197,14 @@ export function TeacherDashboard() {
               التحضير القرآني
             </Button>
           ) : null}
+          <Button
+            variant="outline"
+            className="border-primary-foreground/30 bg-transparent text-primary-foreground hover:bg-primary-foreground/10 hover:text-primary-foreground"
+            onClick={() => setAnnouncementOpen(true)}
+          >
+            <Megaphone className="size-4" />
+            نشر إعلان
+          </Button>
         </div>
       </div>
 
@@ -245,6 +257,12 @@ export function TeacherDashboard() {
         quranCircleId={circle.id}
         presetStudentId={recitationPresetStudentId}
         circleDefaultDayOfWeek={circle.default_day_of_week}
+      />
+
+      <AnnouncementFormDialog
+        open={announcementOpen}
+        onOpenChange={setAnnouncementOpen}
+        onSuccess={() => setAnnouncementOpen(false)}
       />
 
       <div className="grid gap-4 sm:grid-cols-2">
@@ -339,6 +357,11 @@ export function TeacherDashboard() {
           refreshKey={recordsRefreshKey}
           filters={{ quran_circle_id: circle.id }}
         />
+      </div>
+
+      <div>
+        <h3 className="mb-3 font-bold text-primary">تحضيرات الحلقة</h3>
+        <QuranPreparationsTab circleId={circle.id} hideCreateButton />
       </div>
     </div>
   );

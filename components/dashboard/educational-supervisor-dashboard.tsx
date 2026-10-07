@@ -21,6 +21,7 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { StaffEvaluationFormDialog } from "@/components/staff-evaluations/staff-evaluation-form-dialog";
 import { StaffEvaluationsList } from "@/components/staff-evaluations/staff-evaluations-list";
+import { AnnouncementsCarousel } from "@/components/shared/announcements-carousel";
 
 const workshopStatusLabels: Record<string, string> = {
   draft: "مسودة",
@@ -79,6 +80,8 @@ export function EducationalSupervisorDashboard() {
 
   return (
     <div className="space-y-6">
+      <AnnouncementsCarousel />
+
       <section className="space-y-3">
         <h3 className="text-lg font-bold text-foreground">
           متابعة سير اليوم التربوي

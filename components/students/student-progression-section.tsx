@@ -200,14 +200,11 @@ export function StudentProgressionSection({
           level={learner.level}
           nextThresholdPoints={learner.next_threshold_points}
           progressPercentage={learner.progress_percentage}
-          breakdown={[
-            { label: "التسميع", value: learner.breakdown.recitation_points },
-            { label: "التجويد", value: learner.breakdown.tajweed_points },
-            { label: "الالتزام", value: learner.breakdown.commitment_points },
-            ...(learner.manual_adjustment_points !== 0
+          breakdown={
+            learner.manual_adjustment_points !== 0
               ? [{ label: "تعديل يدوي", value: learner.manual_adjustment_points }]
-              : []),
-          ]}
+              : []
+          }
           isOverridden={learner.is_overridden}
           onEditOverride={
             canAdjustPoints
@@ -230,15 +227,11 @@ export function StudentProgressionSection({
           level={maher.level}
           nextThresholdPoints={maher.next_threshold_points}
           progressPercentage={maher.progress_percentage}
-          breakdown={[
-            { label: "الحضور المنضبط", value: maher.breakdown.punctual_attendance_points },
-            { label: "الالتزام الأسبوعي", value: maher.breakdown.weekly_commitment_points },
-            { label: "إتقان المهارات", value: maher.breakdown.skill_mastery_points },
-            { label: "الأداء الرياضي", value: maher.breakdown.physical_performance_points },
-            ...(maher.manual_adjustment_points !== 0
+          breakdown={
+            maher.manual_adjustment_points !== 0
               ? [{ label: "تعديل يدوي", value: maher.manual_adjustment_points }]
-              : []),
-          ]}
+              : []
+          }
           isOverridden={maher.is_overridden}
           onEditOverride={
             canAdjustPoints

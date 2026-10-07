@@ -8,6 +8,7 @@ import {
   ClipboardCheck,
   ClipboardList,
   MapPin,
+  Megaphone,
 } from "lucide-react";
 import {
   listMySportsActivities,
@@ -18,6 +19,7 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { RecordAttendanceDialog } from "@/components/attendance/record-attendance-dialog";
 import { SportsActivityDetailDialog } from "@/components/workshops/sports-activity-detail-dialog";
+import { AnnouncementFormDialog } from "@/components/shared/announcement-form-dialog";
 
 const statusLabels: Record<string, string> = {
   scheduled: "مجدول",
@@ -44,6 +46,22 @@ export function SportsOfficerDashboard() {
   const [attendanceTarget, setAttendanceTarget] =
     useState<SportsActivityResource | null>(null);
   const [detailTargetId, setDetailTargetId] = useState<number | null>(null);
+  const [announcementOpen, setAnnouncementOpen] = useState(false);
+
+  const announcementButton = (
+    <Button variant="outline" onClick={() => setAnnouncementOpen(true)}>
+      <Megaphone className="size-4" />
+      نشر إعلان
+    </Button>
+  );
+
+  const announcementDialog = (
+    <AnnouncementFormDialog
+      open={announcementOpen}
+      onOpenChange={setAnnouncementOpen}
+      onSuccess={() => setAnnouncementOpen(false)}
+    />
+  );
 
   function load() {
     setLoading(true);
@@ -78,15 +96,20 @@ export function SportsOfficerDashboard() {
 
   if (activities.length === 0) {
     return (
-      <div className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-border bg-card p-10 text-center text-sm text-muted-foreground">
-        <CalendarX2 className="size-6" />
-        لا يوجد اي نشاط اليوم
+      <div className="space-y-3">
+        <div className="flex justify-end">{announcementButton}</div>
+        <div className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-border bg-card p-10 text-center text-sm text-muted-foreground">
+          <CalendarX2 className="size-6" />
+          لا يوجد اي نشاط اليوم
+        </div>
+        {announcementDialog}
       </div>
     );
   }
 
   return (
     <div className="space-y-3">
+      <div className="flex justify-end">{announcementButton}</div>
       {activities.map((activity) => (
         <div
           key={activity.id}
@@ -153,6 +176,8 @@ export function SportsOfficerDashboard() {
           }
         }}
       />
+
+      {announcementDialog}
     </div>
   );
 }

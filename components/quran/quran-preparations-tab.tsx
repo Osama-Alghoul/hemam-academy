@@ -86,10 +86,31 @@ type DialogState = {
   preparation?: QuranPreparationResource;
 } | null;
 
-export function QuranPreparationsTab() {
+export interface QuranPreparationsTabProps {
+  // When given, locks the list to this circle (hides the circle picker and
+  // forces the filter) — used to embed an own-circle-only view on a
+  // quran_teacher's dashboard instead of the general cross-circle browse
+  // page, which they no longer have access to (see lib/route-permissions.ts).
+  circleId?: number;
+  // The dashboard's own hero section already has a dedicated "التحضير
+  // القرآني" create action — don't duplicate it here when embedded there.
+  hideCreateButton?: boolean;
+}
+
+export function QuranPreparationsTab({
+  circleId,
+  hideCreateButton,
+}: QuranPreparationsTabProps = {}) {
   const { user } = useUser();
-  const canFilterByTerm = (user?.permissions ?? []).includes("terms.view");
+  const permissions = user?.permissions ?? [];
+  const canFilterByTerm = permissions.includes("terms.view");
   const canManagePreparationForm = canFilterByTerm;
+  const canSubmit = permissions.includes("quran_preparations.submit");
+  const canApprove = permissions.includes("quran_preparations.approve");
+  const canReject = permissions.includes("quran_preparations.reject");
+  const canDeletePreparation = permissions.includes(
+    "quran_preparations.delete",
+  );
 
   const [preparations, setPreparations] = useState<QuranPreparationResource[]>(
     [],
@@ -116,8 +137,10 @@ export function QuranPreparationsTab() {
     if (canFilterByTerm) {
       listTerms({ per_page: 50 }).then((r) => setTerms(r.items));
     }
-    listQuranCircles({ per_page: 100 }).then((r) => setCircles(r.items));
-  }, [canFilterByTerm]);
+    if (!circleId) {
+      listQuranCircles({ per_page: 100 }).then((r) => setCircles(r.items));
+    }
+  }, [canFilterByTerm, circleId]);
 
   const fetchPreparations = useCallback(() => {
     setLoading(true);
@@ -125,7 +148,7 @@ export function QuranPreparationsTab() {
     listQuranPreparations({
       academic_term_id: termFilter !== "all" ? Number(termFilter) : undefined,
       quran_circle_id:
-        circleFilter !== "all" ? Number(circleFilter) : undefined,
+        circleId ?? (circleFilter !== "all" ? Number(circleFilter) : undefined),
       status:
         statusFilter !== "all"
           ? (statusFilter as QuranPreparationStatus)
@@ -148,7 +171,7 @@ export function QuranPreparationsTab() {
         );
       })
       .finally(() => setLoading(false));
-  }, [termFilter, circleFilter, statusFilter, page]);
+  }, [termFilter, circleFilter, statusFilter, page, circleId]);
 
   useEffect(() => {
     fetchPreparations();
@@ -235,29 +258,33 @@ export function QuranPreparationsTab() {
               </SelectContent>
             </Select>
           ) : null}
-          <Select
-            items={{
-              all: "كل الحلقات",
-              ...Object.fromEntries(circles.map((c) => [String(c.id), c.name])),
-            }}
-            value={circleFilter}
-            onValueChange={(value) => {
-              setCircleFilter(value as string);
-              setPage(1);
-            }}
-          >
-            <SelectTrigger className="w-36">
-              <SelectValue placeholder="كل الحلقات" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">كل الحلقات</SelectItem>
-              {circles.map((c) => (
-                <SelectItem key={c.id} value={String(c.id)}>
-                  {c.name}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          {circleId ? null : (
+            <Select
+              items={{
+                all: "كل الحلقات",
+                ...Object.fromEntries(
+                  circles.map((c) => [String(c.id), c.name]),
+                ),
+              }}
+              value={circleFilter}
+              onValueChange={(value) => {
+                setCircleFilter(value as string);
+                setPage(1);
+              }}
+            >
+              <SelectTrigger className="w-36">
+                <SelectValue placeholder="كل الحلقات" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">كل الحلقات</SelectItem>
+                {circles.map((c) => (
+                  <SelectItem key={c.id} value={String(c.id)}>
+                    {c.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          )}
           <Select
             items={{ all: "كل الحالات", ...statusLabels }}
             value={statusFilter}
@@ -279,7 +306,7 @@ export function QuranPreparationsTab() {
             </SelectContent>
           </Select>
         </div>
-        {canManagePreparationForm ? (
+        {canManagePreparationForm && !hideCreateButton ? (
           <Button onClick={() => setDialogState({ mode: "create" })}>
             إضافة تحضير
           </Button>
@@ -358,68 +385,100 @@ export function QuranPreparationsTab() {
                     </Badge>
                   </TableCell>
                   <TableCell className="text-left">
-                    <DropdownMenu>
-                      <DropdownMenuTrigger
-                        render={<Button variant="ghost" size="icon-sm" />}
-                      >
-                        <MoreVertical className="size-4" />
-                      </DropdownMenuTrigger>
-                      <DropdownMenuContent align="end">
-                        {preparation.status === "draft" &&
-                        canManagePreparationForm ? (
-                          <DropdownMenuItem
-                            onClick={() =>
-                              setDialogState({ mode: "edit", preparation })
-                            }
+                    {(() => {
+                      const showEdit =
+                        preparation.status === "draft" &&
+                        canManagePreparationForm;
+                      const showSubmit =
+                        preparation.status === "draft" && canSubmit;
+                      const showReview =
+                        preparation.status === "submitted" &&
+                        (canApprove || canReject);
+                      const hasRowActions =
+                        showEdit ||
+                        showSubmit ||
+                        showReview ||
+                        canDeletePreparation;
+
+                      if (!hasRowActions) {
+                        return null;
+                      }
+
+                      return (
+                        <DropdownMenu>
+                          <DropdownMenuTrigger
+                            render={<Button variant="ghost" size="icon-sm" />}
                           >
-                            <Pencil className="size-4" />
-                            تعديل
-                          </DropdownMenuItem>
-                        ) : null}
-                        {preparation.status === "draft" ? (
-                          <DropdownMenuItem
-                            disabled={pendingActionId === preparation.id}
-                            onClick={() => handleSubmit(preparation)}
-                          >
-                            {pendingActionId === preparation.id ? (
-                              <Loader2 className="size-4 animate-spin" />
-                            ) : (
-                              <Send className="size-4" />
-                            )}
-                            إرسال للمراجعة
-                          </DropdownMenuItem>
-                        ) : null}
-                        {preparation.status === "submitted" ? (
-                          <>
-                            <DropdownMenuItem
-                              disabled={pendingActionId === preparation.id}
-                              onClick={() => handleApprove(preparation)}
-                            >
-                              {pendingActionId === preparation.id ? (
-                                <Loader2 className="size-4 animate-spin" />
-                              ) : (
-                                <Check className="size-4" />
-                              )}
-                              اعتماد
-                            </DropdownMenuItem>
-                            <DropdownMenuItem
-                              onClick={() => setRejectTarget(preparation.id)}
-                            >
-                              <X className="size-4" />
-                              رفض
-                            </DropdownMenuItem>
-                          </>
-                        ) : null}
-                        <DropdownMenuSeparator />
-                        <DropdownMenuItem
-                          variant="destructive"
-                          onClick={() => setDeleteTarget(preparation)}
-                        >
-                          <Trash2 className="size-4" />
-                          حذف
-                        </DropdownMenuItem>
-                      </DropdownMenuContent>
-                    </DropdownMenu>
+                            <MoreVertical className="size-4" />
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="end">
+                            {showEdit ? (
+                              <DropdownMenuItem
+                                onClick={() =>
+                                  setDialogState({
+                                    mode: "edit",
+                                    preparation,
+                                  })
+                                }
+                              >
+                                <Pencil className="size-4" />
+                                تعديل
+                              </DropdownMenuItem>
+                            ) : null}
+                            {showSubmit ? (
+                              <DropdownMenuItem
+                                disabled={pendingActionId === preparation.id}
+                                onClick={() => handleSubmit(preparation)}
+                              >
+                                {pendingActionId === preparation.id ? (
+                                  <Loader2 className="size-4 animate-spin" />
+                                ) : (
+                                  <Send className="size-4" />
+                                )}
+                                إرسال للمراجعة
+                              </DropdownMenuItem>
+                            ) : null}
+                            {preparation.status === "submitted" &&
+                            canApprove ? (
+                              <DropdownMenuItem
+                                disabled={pendingActionId === preparation.id}
+                                onClick={() => handleApprove(preparation)}
+                              >
+                                {pendingActionId === preparation.id ? (
+                                  <Loader2 className="size-4 animate-spin" />
+                                ) : (
+                                  <Check className="size-4" />
+                                )}
+                                اعتماد
+                              </DropdownMenuItem>
+                            ) : null}
+                            {preparation.status === "submitted" &&
+                            canReject ? (
+                              <DropdownMenuItem
+                                onClick={() =>
+                                  setRejectTarget(preparation.id)
+                                }
+                              >
+                                <X className="size-4" />
+                                رفض
+                              </DropdownMenuItem>
+                            ) : null}
+                            {canDeletePreparation ? (
+                              <>
+                                <DropdownMenuSeparator />
+                                <DropdownMenuItem
+                                  variant="destructive"
+                                  onClick={() => setDeleteTarget(preparation)}
+                                >
+                                  <Trash2 className="size-4" />
+                                  حذف
+                                </DropdownMenuItem>
+                              </>
+                            ) : null}
+                          </DropdownMenuContent>
+                        </DropdownMenu>
+                      );
+                    })()}
                   </TableCell>
                 </TableRow>
               ))

@@ -147,7 +147,10 @@ export function QuranPreparationFormDialog({
     PreparationAttachmentResource[]
   >(preparation?.attachments ?? []);
   const [uploadingAttachments, setUploadingAttachments] = useState(false);
-  const [createdId, setCreatedId] = useState<number | null>(null);
+  // Create-mode-only: files picked before the record exists, sent in the
+  // same request that creates it (see createQuranPreparation's optional
+  // `attachments` param) — no separate follow-up call needed.
+  const [pendingFiles, setPendingFiles] = useState<File[]>([]);
 
   useEffect(() => {
     if (!open) {
@@ -187,7 +190,7 @@ export function QuranPreparationFormDialog({
         ),
       );
       setAttachments(preparation?.attachments ?? []);
-      setCreatedId(null);
+      setPendingFiles([]);
     }
   }, [
     open,
@@ -200,12 +203,14 @@ export function QuranPreparationFormDialog({
   ]);
 
   async function handleUploadAttachments(files: File[]) {
-    const id = preparation?.id ?? createdId;
-    if (!id) {
+    if (!preparation) {
       return;
     }
     setUploadingAttachments(true);
-    const result = await uploadQuranPreparationAttachments(id, files);
+    const result = await uploadQuranPreparationAttachments(
+      preparation.id,
+      files,
+    );
     setUploadingAttachments(false);
     if (!result.success) {
       toast.add({
@@ -244,6 +249,7 @@ export function QuranPreparationFormDialog({
         mode === "create"
           ? await createQuranPreparation(
               payload satisfies StoreQuranPreparationRequest,
+              pendingFiles,
             )
           : await updateQuranPreparation(
               preparation!.id,
@@ -280,13 +286,6 @@ export function QuranPreparationFormDialog({
         type: "success",
       });
       onSuccess();
-
-      if (mode === "create" && result.data) {
-        setCreatedId(result.data.id);
-        setAttachments(result.data.attachments ?? []);
-        return;
-      }
-
       onOpenChange(false);
     });
   }
@@ -305,27 +304,6 @@ export function QuranPreparationFormDialog({
           </DialogDescription>
         </DialogHeader>
 
-        {mode === "create" && createdId ? (
-          <div className="space-y-4">
-            <p className="text-sm text-muted-foreground">
-              تم حفظ التحضير بنجاح. يمكنك الآن إضافة المرفقات، أو الإغلاق
-              لإضافتها لاحقًا من التعديل.
-            </p>
-            <PreparationAttachments
-              attachments={attachments}
-              canUpload={canUploadAttachments}
-              canDelete={canDeleteAttachments}
-              uploading={uploadingAttachments}
-              onUpload={handleUploadAttachments}
-              onDeleted={handleAttachmentDeleted}
-            />
-            <DialogFooter className="mt-2">
-              <Button type="button" onClick={() => onOpenChange(false)}>
-                تم
-              </Button>
-            </DialogFooter>
-          </div>
-        ) : (
         <form onSubmit={handleSubmit(onSubmit)}>
           <FieldGroup className="gap-4">
             <div className="grid grid-cols-2 gap-3">
@@ -517,6 +495,29 @@ export function QuranPreparationFormDialog({
                 onDeleted={handleAttachmentDeleted}
               />
             ) : null}
+
+            {mode === "create" && canUploadAttachments ? (
+              <Field>
+                <FieldLabel htmlFor="qprep-attachments">
+                  المرفقات (اختياري)
+                </FieldLabel>
+                <Input
+                  id="qprep-attachments"
+                  type="file"
+                  multiple
+                  accept=".pdf,.doc,.docx,.jpg,.jpeg,.png,.webp"
+                  onChange={(e) =>
+                    setPendingFiles(Array.from(e.target.files ?? []))
+                  }
+                />
+                <p className="mt-1 text-xs text-muted-foreground">
+                  PDF أو Word أو صورة — حتى 16 ميجابايت لكل ملف.
+                  {pendingFiles.length > 0
+                    ? ` (${pendingFiles.length} ملف محدد)`
+                    : ""}
+                </p>
+              </Field>
+            ) : null}
           </FieldGroup>
 
           <DialogFooter className="mt-2">
@@ -541,7 +542,6 @@ export function QuranPreparationFormDialog({
             </Button>
           </DialogFooter>
         </form>
-        )}
       </DialogContent>
     </Dialog>
   );

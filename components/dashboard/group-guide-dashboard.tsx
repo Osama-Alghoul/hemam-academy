@@ -7,6 +7,7 @@ import {
   CalendarX2,
   ClipboardCheck,
   FileEdit,
+  Megaphone,
   MessageSquareWarning,
   Users,
 } from "lucide-react";
@@ -20,6 +21,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { RecordAttendanceDialog } from "@/components/attendance/record-attendance-dialog";
 import { BehaviorIncidentFormDialog } from "@/components/attendance/behavior-incident-form-dialog";
 import { WorkshopPreparationFormDialog } from "@/components/workshops/workshop-preparation-form-dialog";
+import { AnnouncementFormDialog } from "@/components/shared/announcement-form-dialog";
 
 /**
  * Quick-actions widget for group_guide: "today's" target is simply their
@@ -39,6 +41,7 @@ export function GroupGuideDashboard() {
 
   const [attendanceOpen, setAttendanceOpen] = useState(false);
   const [behaviorOpen, setBehaviorOpen] = useState(false);
+  const [announcementOpen, setAnnouncementOpen] = useState(false);
 
   const [prepStatus, setPrepStatus] = useState<{
     needed: boolean;
@@ -150,13 +153,21 @@ export function GroupGuideDashboard() {
         {prepStatus ? (
           <Button
             variant="outline"
-            className="h-auto py-3 sm:col-span-2"
+            className="h-auto py-3"
             onClick={() => setPrepDialogOpen(true)}
           >
             <FileEdit className="size-4" />
             التحضير التربوي
           </Button>
         ) : null}
+        <Button
+          variant="outline"
+          className="h-auto py-3"
+          onClick={() => setAnnouncementOpen(true)}
+        >
+          <Megaphone className="size-4" />
+          نشر إعلان
+        </Button>
       </div>
 
       {prepStatus?.needed ? (
@@ -202,6 +213,12 @@ export function GroupGuideDashboard() {
         open={behaviorOpen}
         onOpenChange={setBehaviorOpen}
         onSuccess={() => setBehaviorOpen(false)}
+      />
+
+      <AnnouncementFormDialog
+        open={announcementOpen}
+        onOpenChange={setAnnouncementOpen}
+        onSuccess={() => setAnnouncementOpen(false)}
       />
     </div>
   );

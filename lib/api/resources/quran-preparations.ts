@@ -95,12 +95,36 @@ export async function getQuranPreparation(
   return apiFetch<QuranPreparationResource>(`/quran-preparations/${id}`);
 }
 
+/**
+ * Plain JSON when no files are attached at creation time; switches to
+ * multipart (same single request) when `attachments` is given, so files can
+ * be picked right in the create dialog instead of a separate follow-up call.
+ */
 export async function createQuranPreparation(
   input: StoreQuranPreparationRequest,
+  attachments?: File[],
 ): Promise<ActionResponse<QuranPreparationResource>> {
+  if (!attachments || attachments.length === 0) {
+    return performAction<QuranPreparationResource>("/quran-preparations", {
+      method: "POST",
+      body: JSON.stringify(input),
+    });
+  }
+
+  const formData = new FormData();
+  for (const [key, value] of Object.entries(input)) {
+    if (value === undefined || value === null) {
+      continue;
+    }
+    formData.append(key, String(value));
+  }
+  for (const file of attachments) {
+    formData.append("attachments[]", file);
+  }
+
   return performAction<QuranPreparationResource>("/quran-preparations", {
     method: "POST",
-    body: JSON.stringify(input),
+    body: formData,
   });
 }
 

@@ -9,6 +9,7 @@ import {
   HeartHandshake,
   LayoutDashboard,
   Library,
+  Megaphone,
   Settings,
   Trophy,
   UserRound,
@@ -37,4 +38,5 @@ export const navLinks: {
   { key: "settings", label: "الإعدادات", icon: Settings },
   { key: "bug-reports", label: "الشكاوى وبلاغات الأخطاء", icon: Bug },
   { key: "curriculum", label: "مستودع المنهجية الرقمية", icon: Library },
+  { key: "announcements", label: "الإعلانات", icon: Megaphone },
 ];

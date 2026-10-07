@@ -23,6 +23,7 @@ import {
   loadChildrenWithProfiles,
   type ChildWithProfile,
 } from "@/components/students/children-with-profiles";
+import { AnnouncementsCarousel } from "@/components/shared/announcements-carousel";
 
 const behaviorTypeLabels: Record<string, string> = { positive: "إيجابي", negative: "سلبي" };
 
@@ -175,6 +176,8 @@ export function ParentDashboard() {
 
   return (
     <div className="space-y-5">
+      <AnnouncementsCarousel />
+
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="rounded-2xl border border-border bg-card p-5 shadow-sm">
           <p className="text-sm text-muted-foreground">عدد الأبناء</p>

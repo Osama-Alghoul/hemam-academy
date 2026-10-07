@@ -48,7 +48,16 @@ export const routeGuards: Record<string, (user: PermissionUser) => boolean> = {
   // groups.view-only holder (e.g. group_guide) no longer lands on an empty
   // /quran with nothing left to show them. Same pattern as removing
   // sports.create from /workshops's guard once its sports tab moved out.
-  quran: (user) => hasAny(user, ["quran_circles.view", "quran_paths.view"]),
+  // quran_teacher explicitly excluded even though they hold quran_circles.view
+  // — this page browses *every* circle/preparation, which only makes sense
+  // for supervisors/admins overseeing the whole program. A quran_teacher
+  // manages exactly one circle, reachable from their own dashboard (the
+  // "تسجيل تسميع"/"التحضير القرآني" quick actions + التحضير list there),
+  // not this general browse view. Role check (not permission check) on
+  // purpose — see CLAUDE.md's note on role-vs-permission branching bugs.
+  quran: (user) =>
+    !user.roles?.includes("quran_teacher") &&
+    hasAny(user, ["quran_circles.view", "quran_paths.view"]),
   // Standalone top-level section — the Groups tab that used to live inside
   // /quran was moved here.
   groups: (user) => has(user, "groups.view"),
@@ -85,6 +94,10 @@ export const routeGuards: Record<string, (user: PermissionUser) => boolean> = {
   // (educational_supervisor, quran_supervisor).
   curriculum: (user) =>
     hasAny(user, ["curriculum_documents.view", "curriculum_documents.manage"]),
+  // Admin-only "see every announcement, including expired" page — the
+  // carousel itself (announcements.view, near-universal) is a dashboard
+  // widget, not a route, so it needs no guard entry here.
+  announcements: (user) => has(user, "announcements.manage"),
 };
 
 // Dynamic routes that don't fit the first-segment lookup above.

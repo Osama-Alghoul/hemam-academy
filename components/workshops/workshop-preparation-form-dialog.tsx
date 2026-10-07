@@ -153,10 +153,10 @@ export function WorkshopPreparationFormDialog({
     PreparationAttachmentResource[]
   >(preparation?.attachments ?? []);
   const [uploadingAttachments, setUploadingAttachments] = useState(false);
-  // Set once a create-mode submit succeeds, so the dialog can switch to
-  // letting the user attach files to the record it just created (a fresh
-  // id is required before the attachments endpoint can be called).
-  const [createdId, setCreatedId] = useState<number | null>(null);
+  // Create-mode-only: files picked before the record exists, sent in the
+  // same request that creates it (see createWorkshopPreparation's optional
+  // `attachments` param) — no separate follow-up call needed.
+  const [pendingFiles, setPendingFiles] = useState<File[]>([]);
 
   useEffect(() => {
     if (!open) {
@@ -197,7 +197,7 @@ export function WorkshopPreparationFormDialog({
         ),
       );
       setAttachments(preparation?.attachments ?? []);
-      setCreatedId(null);
+      setPendingFiles([]);
     }
   }, [
     open,
@@ -210,12 +210,14 @@ export function WorkshopPreparationFormDialog({
   ]);
 
   async function handleUploadAttachments(files: File[]) {
-    const id = preparation?.id ?? createdId;
-    if (!id) {
+    if (!preparation) {
       return;
     }
     setUploadingAttachments(true);
-    const result = await uploadWorkshopPreparationAttachments(id, files);
+    const result = await uploadWorkshopPreparationAttachments(
+      preparation.id,
+      files,
+    );
     setUploadingAttachments(false);
     if (!result.success) {
       toast.add({
@@ -255,6 +257,7 @@ export function WorkshopPreparationFormDialog({
         mode === "create"
           ? await createWorkshopPreparation(
               payload satisfies StoreWorkshopPreparationRequest,
+              pendingFiles,
             )
           : await updateWorkshopPreparation(
               preparation!.id,
@@ -292,16 +295,6 @@ export function WorkshopPreparationFormDialog({
         type: "success",
       });
       onSuccess();
-
-      if (mode === "create" && result.data) {
-        // Keep the dialog open so the user can immediately attach files to
-        // the record they just created, instead of closing and forcing a
-        // separate "edit" round-trip just to reach the attachments manager.
-        setCreatedId(result.data.id);
-        setAttachments(result.data.attachments ?? []);
-        return;
-      }
-
       onOpenChange(false);
     });
   }
@@ -320,27 +313,6 @@ export function WorkshopPreparationFormDialog({
           </DialogDescription>
         </DialogHeader>
 
-        {mode === "create" && createdId ? (
-          <div className="space-y-4">
-            <p className="text-sm text-muted-foreground">
-              تم حفظ التحضير بنجاح. يمكنك الآن إضافة المرفقات، أو الإغلاق
-              لإضافتها لاحقًا من التعديل.
-            </p>
-            <PreparationAttachments
-              attachments={attachments}
-              canUpload={canUploadAttachments}
-              canDelete={canDeleteAttachments}
-              uploading={uploadingAttachments}
-              onUpload={handleUploadAttachments}
-              onDeleted={handleAttachmentDeleted}
-            />
-            <DialogFooter className="mt-2">
-              <Button type="button" onClick={() => onOpenChange(false)}>
-                تم
-              </Button>
-            </DialogFooter>
-          </div>
-        ) : (
         <form onSubmit={handleSubmit(onSubmit)}>
           <FieldGroup className="gap-4">
             <div className="grid grid-cols-2 gap-3">
@@ -563,6 +535,29 @@ export function WorkshopPreparationFormDialog({
                 onDeleted={handleAttachmentDeleted}
               />
             ) : null}
+
+            {mode === "create" && canUploadAttachments ? (
+              <Field>
+                <FieldLabel htmlFor="prep-attachments">
+                  المرفقات (اختياري)
+                </FieldLabel>
+                <Input
+                  id="prep-attachments"
+                  type="file"
+                  multiple
+                  accept=".pdf,.doc,.docx,.jpg,.jpeg,.png,.webp"
+                  onChange={(e) =>
+                    setPendingFiles(Array.from(e.target.files ?? []))
+                  }
+                />
+                <p className="mt-1 text-xs text-muted-foreground">
+                  PDF أو Word أو صورة — حتى 16 ميجابايت لكل ملف.
+                  {pendingFiles.length > 0
+                    ? ` (${pendingFiles.length} ملف محدد)`
+                    : ""}
+                </p>
+              </Field>
+            ) : null}
           </FieldGroup>
 
           <DialogFooter className="mt-2">
@@ -587,7 +582,6 @@ export function WorkshopPreparationFormDialog({
             </Button>
           </DialogFooter>
         </form>
-        )}
       </DialogContent>
     </Dialog>
   );
