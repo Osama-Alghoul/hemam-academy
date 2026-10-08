@@ -32,11 +32,23 @@ import {
   DialogTitle,
   DialogDescription,
 } from "@/components/ui/dialog";
-import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
+import {
+  Field,
+  FieldError,
+  FieldGroup,
+  FieldLabel,
+} from "@/components/ui/field";
 import { toast } from "@/components/ui/toast";
 
-const typeLabels: Record<string, string> = { positive: "إيجابي", negative: "سلبي" };
-const severityLabels: Record<string, string> = { minor: "بسيط", moderate: "متوسط", severe: "شديد" };
+const typeLabels: Record<string, string> = {
+  positive: "إيجابي",
+  negative: "سلبي",
+};
+const severityLabels: Record<string, string> = {
+  minor: "بسيط",
+  moderate: "متوسط",
+  severe: "شديد",
+};
 const statusLabels: Record<string, string> = {
   pending: "قيد الانتظار",
   in_progress: "قيد المعالجة",
@@ -66,7 +78,9 @@ function buildDefaultValues(
       : presetStudentId
         ? String(presetStudentId)
         : "",
-    academic_term_id: incident?.academic_term_id ? String(incident.academic_term_id) : "",
+    academic_term_id: incident?.academic_term_id
+      ? String(incident.academic_term_id)
+      : "",
     title: incident?.title ?? "",
     description: incident?.description ?? "",
     type: incident?.type ?? "negative",
@@ -82,7 +96,7 @@ export interface BehaviorIncidentFormDialogProps {
   students?: StudentResource[];
   terms: AcademicTermResource[];
   // Set from a context that already knows the student (e.g. the student's
-  // own profile page) — skips the student picker and locks student_id to
+  // own profile page) - skips the student picker and locks student_id to
   // this value, matching the preset pattern established for
   // RecordAttendanceDialog/quran/workshop preparation dialogs.
   presetStudentId?: number;
@@ -147,16 +161,25 @@ export function BehaviorIncidentFormDialog({
             } satisfies UpdateBehaviorIncidentRequest);
 
       if (!result.success) {
-        const knownFields: (keyof BehaviorFormValues)[] = ["title", "description", "incident_date"];
+        const knownFields: (keyof BehaviorFormValues)[] = [
+          "title",
+          "description",
+          "incident_date",
+        ];
         if (result.errors) {
           for (const [field, messages] of Object.entries(result.errors)) {
             if ((knownFields as string[]).includes(field)) {
-              setError(field as keyof BehaviorFormValues, { message: messages[0] });
+              setError(field as keyof BehaviorFormValues, {
+                message: messages[0],
+              });
             }
           }
         }
         toast.add({
-          title: mode === "create" ? "تعذر إضافة الملاحظة السلوكية" : "تعذر تحديث الملاحظة",
+          title:
+            mode === "create"
+              ? "تعذر إضافة الملاحظة السلوكية"
+              : "تعذر تحديث الملاحظة",
           description: result.message,
           type: "error",
         });
@@ -164,7 +187,10 @@ export function BehaviorIncidentFormDialog({
       }
 
       toast.add({
-        title: mode === "create" ? "تمت إضافة الملاحظة السلوكية" : "تم تحديث الملاحظة",
+        title:
+          mode === "create"
+            ? "تمت إضافة الملاحظة السلوكية"
+            : "تم تحديث الملاحظة",
         description: result.message,
         type: "success",
       });
@@ -177,9 +203,15 @@ export function BehaviorIncidentFormDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle>{mode === "create" ? "إضافة ملاحظة سلوكية" : "تعديل الملاحظة السلوكية"}</DialogTitle>
+          <DialogTitle>
+            {mode === "create"
+              ? "إضافة ملاحظة سلوكية"
+              : "تعديل الملاحظة السلوكية"}
+          </DialogTitle>
           <DialogDescription>
-            {mode === "create" ? "سجّل ملاحظة سلوكية جديدة لطالب." : "حدّث بيانات الملاحظة السلوكية."}
+            {mode === "create"
+              ? "سجّل ملاحظة سلوكية جديدة لطالب."
+              : "حدّث بيانات الملاحظة السلوكية."}
           </DialogDescription>
         </DialogHeader>
 
@@ -200,7 +232,9 @@ export function BehaviorIncidentFormDialog({
                       name="student_id"
                       render={({ field }) => (
                         <Select
-                          items={Object.fromEntries(students.map((s) => [String(s.id), s.full_name]))}
+                          items={Object.fromEntries(
+                            students.map((s) => [String(s.id), s.full_name]),
+                          )}
                           value={field.value}
                           onValueChange={field.onChange}
                         >
@@ -217,7 +251,11 @@ export function BehaviorIncidentFormDialog({
                         </Select>
                       )}
                     />
-                    <FieldError errors={errors.student_id ? [errors.student_id] : undefined} />
+                    <FieldError
+                      errors={
+                        errors.student_id ? [errors.student_id] : undefined
+                      }
+                    />
                   </Field>
                 )}
                 <Field data-invalid={!!errors.academic_term_id}>
@@ -227,7 +265,9 @@ export function BehaviorIncidentFormDialog({
                     name="academic_term_id"
                     render={({ field }) => (
                       <Select
-                        items={Object.fromEntries(terms.map((t) => [String(t.id), t.name]))}
+                        items={Object.fromEntries(
+                          terms.map((t) => [String(t.id), t.name]),
+                        )}
                         value={field.value}
                         onValueChange={field.onChange}
                       >
@@ -245,7 +285,11 @@ export function BehaviorIncidentFormDialog({
                     )}
                   />
                   <FieldError
-                    errors={errors.academic_term_id ? [errors.academic_term_id] : undefined}
+                    errors={
+                      errors.academic_term_id
+                        ? [errors.academic_term_id]
+                        : undefined
+                    }
                   />
                 </Field>
               </div>
@@ -253,14 +297,24 @@ export function BehaviorIncidentFormDialog({
 
             <Field data-invalid={!!errors.title}>
               <FieldLabel htmlFor="incident-title">العنوان</FieldLabel>
-              <Input id="incident-title" aria-invalid={!!errors.title} {...register("title")} />
+              <Input
+                id="incident-title"
+                aria-invalid={!!errors.title}
+                {...register("title")}
+              />
               <FieldError errors={errors.title ? [errors.title] : undefined} />
             </Field>
 
             <Field data-invalid={!!errors.description}>
               <FieldLabel htmlFor="incident-description">الوصف</FieldLabel>
-              <Textarea id="incident-description" rows={2} {...register("description")} />
-              <FieldError errors={errors.description ? [errors.description] : undefined} />
+              <Textarea
+                id="incident-description"
+                rows={2}
+                {...register("description")}
+              />
+              <FieldError
+                errors={errors.description ? [errors.description] : undefined}
+              />
             </Field>
 
             <div className="grid grid-cols-3 gap-3">
@@ -270,7 +324,11 @@ export function BehaviorIncidentFormDialog({
                   control={control}
                   name="type"
                   render={({ field }) => (
-                    <Select items={typeLabels} value={field.value} onValueChange={field.onChange}>
+                    <Select
+                      items={typeLabels}
+                      value={field.value}
+                      onValueChange={field.onChange}
+                    >
                       <SelectTrigger className="w-full">
                         <SelectValue />
                       </SelectTrigger>
@@ -291,16 +349,22 @@ export function BehaviorIncidentFormDialog({
                   control={control}
                   name="severity"
                   render={({ field }) => (
-                    <Select items={severityLabels} value={field.value} onValueChange={field.onChange}>
+                    <Select
+                      items={severityLabels}
+                      value={field.value}
+                      onValueChange={field.onChange}
+                    >
                       <SelectTrigger className="w-full">
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
-                        {Object.entries(severityLabels).map(([value, label]) => (
-                          <SelectItem key={value} value={value}>
-                            {label}
-                          </SelectItem>
-                        ))}
+                        {Object.entries(severityLabels).map(
+                          ([value, label]) => (
+                            <SelectItem key={value} value={value}>
+                              {label}
+                            </SelectItem>
+                          ),
+                        )}
                       </SelectContent>
                     </Select>
                   )}
@@ -312,7 +376,11 @@ export function BehaviorIncidentFormDialog({
                   control={control}
                   name="status"
                   render={({ field }) => (
-                    <Select items={statusLabels} value={field.value} onValueChange={field.onChange}>
+                    <Select
+                      items={statusLabels}
+                      value={field.value}
+                      onValueChange={field.onChange}
+                    >
                       <SelectTrigger className="w-full">
                         <SelectValue />
                       </SelectTrigger>
@@ -337,12 +405,20 @@ export function BehaviorIncidentFormDialog({
                 aria-invalid={!!errors.incident_date}
                 {...register("incident_date")}
               />
-              <FieldError errors={errors.incident_date ? [errors.incident_date] : undefined} />
+              <FieldError
+                errors={
+                  errors.incident_date ? [errors.incident_date] : undefined
+                }
+              />
             </Field>
           </FieldGroup>
 
           <DialogFooter className="mt-2">
-            <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => onOpenChange(false)}
+            >
               إلغاء
             </Button>
             <Button type="submit" disabled={isPending}>

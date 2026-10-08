@@ -178,7 +178,7 @@ export function AttendanceMatrixView({
                         {day.notes ? (
                           <button
                             type="button"
-                            title={`${day.date} — ${dayStatusLabels[day.status] ?? day.status} (اضغط لعرض الملاحظة)`}
+                            title={`${day.date} - ${dayStatusLabels[day.status] ?? day.status} (اضغط لعرض الملاحظة)`}
                             onClick={() =>
                               setNoteDialog({
                                 studentName: student.student_name,
@@ -199,7 +199,7 @@ export function AttendanceMatrixView({
                           </button>
                         ) : (
                           <span
-                            title={`${day.date} — ${dayStatusLabels[day.status] ?? day.status}`}
+                            title={`${day.date} - ${dayStatusLabels[day.status] ?? day.status}`}
                             className="mx-auto block size-4 rounded-sm"
                             style={{ backgroundColor: day.color_code }}
                           />

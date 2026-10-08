@@ -246,12 +246,14 @@ export function SportsActivitiesManagement({
                 <TableRow
                   key={activity.id}
                   className="cursor-pointer hover:bg-muted/50"
-                  onClick={() => router.push(`/sports-activities/${activity.id}`)}
+                  onClick={() =>
+                    router.push(`/sports-activities/${activity.id}`)
+                  }
                 >
                   <TableCell className="whitespace-normal font-semibold text-foreground">
                     {activity.title}
                   </TableCell>
-                  <TableCell>{activity.activity_type || "—"}</TableCell>
+                  <TableCell>{activity.activity_type || "-"}</TableCell>
                   <TableCell>
                     {genderLabels[activity.gender] ?? activity.gender}
                   </TableCell>
@@ -264,8 +266,8 @@ export function SportsActivitiesManagement({
                       </span>
                     ) : null}
                   </TableCell>
-                  <TableCell>{activity.group_name ?? "—"}</TableCell>
-                  <TableCell>{activity.location ?? "—"}</TableCell>
+                  <TableCell>{activity.group_name ?? "-"}</TableCell>
+                  <TableCell>{activity.location ?? "-"}</TableCell>
                   <TableCell>
                     <Badge
                       variant={
@@ -323,7 +325,7 @@ export function SportsActivitiesManagement({
       {meta && meta.lastPage > 1 ? (
         <div className="flex items-center justify-between text-sm text-muted-foreground">
           <p>
-            {meta.total} نشاط — صفحة {meta.currentPage} من {meta.lastPage}
+            {meta.total} نشاط - صفحة {meta.currentPage} من {meta.lastPage}
           </p>
           <div className="flex items-center gap-2">
             <Button

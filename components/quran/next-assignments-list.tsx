@@ -30,7 +30,9 @@ export function NextAssignmentsList({
     listNextAssignments({ status: "pending", per_page: 10, ...filters })
       .then((r) => setAssignments(r.items))
       .catch((err: unknown) => {
-        setError(err instanceof Error ? err.message : "تعذر تحميل الورد القادم.");
+        setError(
+          err instanceof Error ? err.message : "تعذر تحميل الورد القادم.",
+        );
       })
       .finally(() => setLoading(false));
   }, [refreshKey, JSON.stringify(filters)]);
@@ -76,11 +78,11 @@ export function NextAssignmentsList({
             </p>
             <p className="mt-0.5 text-xs text-muted-foreground">
               {assignment.assignment_type_label}
-              {assignment.surah_name ? ` — ${assignment.surah_name}` : ""}
-              {assignment.pages_count ? ` — ${assignment.pages_count} وجه` : ""}
+              {assignment.surah_name ? ` - ${assignment.surah_name}` : ""}
+              {assignment.pages_count ? ` - ${assignment.pages_count} وجه` : ""}
             </p>
           </div>
-          <Badge variant="outline">{assignment.due_date ?? "—"}</Badge>
+          <Badge variant="outline">{assignment.due_date ?? "-"}</Badge>
         </div>
       ))}
     </div>

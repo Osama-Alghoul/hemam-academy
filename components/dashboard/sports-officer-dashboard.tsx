@@ -38,7 +38,11 @@ function todayIso(): string {
  * rather than a static assignment. Shows "لا يوجد اي نشاط اليوم" when none
  * are scheduled for today.
  */
-export function SportsOfficerDashboard() {
+export function SportsOfficerDashboard({
+  hideWhenEmpty = false,
+}: {
+  hideWhenEmpty?: boolean;
+} = {}) {
   const [activities, setActivities] = useState<SportsActivityResource[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -79,6 +83,9 @@ export function SportsOfficerDashboard() {
   useEffect(load, []);
 
   if (loading) {
+    if (hideWhenEmpty) {
+      return null;
+    }
     return <Skeleton className="h-40 rounded-2xl" />;
   }
 
@@ -95,6 +102,9 @@ export function SportsOfficerDashboard() {
   }
 
   if (activities.length === 0) {
+    if (hideWhenEmpty) {
+      return null;
+    }
     return (
       <div className="space-y-3">
         <div className="flex justify-end">{announcementButton}</div>
@@ -127,7 +137,9 @@ export function SportsOfficerDashboard() {
                 </p>
               ) : null}
             </div>
-            <Badge variant={activity.status === "completed" ? "default" : "outline"}>
+            <Badge
+              variant={activity.status === "completed" ? "default" : "outline"}
+            >
               {statusLabels[activity.status] ?? activity.status}
             </Badge>
           </div>
@@ -170,7 +182,7 @@ export function SportsOfficerDashboard() {
         onOpenChange={(open) => {
           if (!open) {
             setDetailTargetId(null);
-            // The dialog has no onSuccess callback of its own — refetch on
+            // The dialog has no onSuccess callback of its own - refetch on
             // close so a just-uploaded preparation clears the warning below.
             load();
           }

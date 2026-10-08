@@ -1,12 +1,18 @@
 "use server";
 
 import type { UserResource } from "@/lib/auth";
-import { apiFetch, apiFetchPaginated, buildQuery, performAction } from "../http";
+import {
+  apiFetch,
+  apiFetchPaginated,
+  buildQuery,
+  performAction,
+} from "../http";
 import type { ActionResponse, PaginatedResult } from "../types";
 
 export interface UserFilters {
   search?: string;
   role?: string;
+  gender?: "male" | "female";
   is_active?: boolean;
   per_page?: number;
   page?: number;
@@ -16,6 +22,8 @@ export interface StoreUserRequest {
   name: string;
   email: string;
   phone?: string | null;
+  // Required by the BE for any staff role (male/female separation).
+  gender?: "male" | "female" | null;
   password: string;
   is_active?: boolean;
   roles?: string[];
@@ -25,6 +33,7 @@ export interface UpdateUserRequest {
   name?: string;
   email?: string;
   phone?: string | null;
+  gender?: "male" | "female" | null;
   password?: string | null;
   is_active?: boolean;
   roles?: string[];
@@ -67,7 +76,7 @@ export interface BulkDeleteResult {
   deleted_count: number;
 }
 
-/** POST /users/bulk-delete — needs users.delete. The BE silently drops the
+/** POST /users/bulk-delete - needs users.delete. The BE silently drops the
  * caller's own id and, if the batch would empty out the last super_admin,
  * drops every super_admin id from the batch too (422 if nothing's left). */
 export async function bulkDeleteUsers(
@@ -79,7 +88,9 @@ export async function bulkDeleteUsers(
   });
 }
 
-export async function toggleUserStatus(id: number): Promise<ActionResponse<UserResource>> {
+export async function toggleUserStatus(
+  id: number,
+): Promise<ActionResponse<UserResource>> {
   return performAction<UserResource>(`/users/${id}/toggle-status`, {
     method: "PATCH",
   });

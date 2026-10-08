@@ -16,7 +16,11 @@ import { navLinks } from "./layout/navLinks";
 import type { AdminDashboardResource } from "@/lib/api/resources/dashboard";
 import { getBugReportsPendingCount } from "@/lib/api/resources/bug-reports";
 
-const TEACHER_ROLES = new Set(["quran_teacher", "group_guide", "sports_officer"]);
+const TEACHER_ROLES = new Set([
+  "quran_teacher",
+  "group_guide",
+  "sports_officer",
+]);
 
 export interface AcademyDashboardProps {
   dashboard: AdminDashboardResource;
@@ -32,7 +36,7 @@ export default function AcademyDashboard({
   const [active, setActive] = useState<PermissionKey>("dashboard");
   // Every viewer of this dashboard holds dashboard.admin (super_admin or
   // general_manager), and both already hold bug_reports.view per
-  // RolePermissionSeeder — no extra permission check needed for this stat.
+  // RolePermissionSeeder - no extra permission check needed for this stat.
   const [pendingBugReports, setPendingBugReports] = useState<number | null>(
     null,
   );
@@ -60,7 +64,8 @@ export default function AcademyDashboard({
     },
     {
       label: "نسبة الحضور اليوم",
-      value: attendanceRatePct !== null ? `${attendanceRatePct.toFixed(0)}%` : "—",
+      value:
+        attendanceRatePct !== null ? `${attendanceRatePct.toFixed(0)}%` : "-",
       note: `${dashboard.educational_groups_summary.total_students_in_groups} طالب مسجل بالمجموعات`,
       icon: ClipboardCheck,
       tone: "green",
@@ -135,7 +140,7 @@ export default function AcademyDashboard({
                     الشكاوى وبلاغات الأخطاء
                   </p>
                   <p className="mt-3 text-3xl font-bold text-primary">
-                    {pendingBugReports ?? "—"}
+                    {pendingBugReports ?? "-"}
                   </p>
                 </div>
                 <div className="rounded-xl bg-destructive/10 p-3 text-destructive">
@@ -143,7 +148,7 @@ export default function AcademyDashboard({
                 </div>
               </div>
               <p className="mt-4 text-xs font-medium text-muted-foreground">
-                بلاغ قيد الانتظار — اضغط لعرض الكل
+                بلاغ قيد الانتظار - اضغط لعرض الكل
               </p>
             </Link>
           </section>
@@ -170,10 +175,14 @@ export default function AcademyDashboard({
                     >
                       <div
                         className="h-full w-full rounded-t-lg bg-primary"
-                        style={{ opacity: i === weeklyAttendance.length - 1 ? 1 : 0.72 }}
+                        style={{
+                          opacity: i === weeklyAttendance.length - 1 ? 1 : 0.72,
+                        }}
                       />
                     </div>
-                    <span className="text-[10px] text-muted-foreground">{day}</span>
+                    <span className="text-[10px] text-muted-foreground">
+                      {day}
+                    </span>
                   </div>
                 ))}
               </div>
@@ -181,7 +190,9 @@ export default function AcademyDashboard({
             <div className="rounded-2xl border border-border bg-card p-5 shadow-sm md:p-6">
               <div className="mb-5 flex items-center justify-between">
                 <div>
-                  <h3 className="font-bold text-primary">أحدث الطلاب المسجلين</h3>
+                  <h3 className="font-bold text-primary">
+                    أحدث الطلاب المسجلين
+                  </h3>
                   <p className="mt-1 text-xs text-muted-foreground">
                     آخر الطلاب المضافين للأكاديمية
                   </p>
@@ -202,7 +213,9 @@ export default function AcademyDashboard({
                       <div>
                         <p className="font-semibold">{student.full_name}</p>
                         <p className="mt-1 text-[11px] text-muted-foreground">
-                          {new Date(student.created_at).toLocaleDateString("ar")}
+                          {new Date(student.created_at).toLocaleDateString(
+                            "ar",
+                          )}
                         </p>
                       </div>
                       <span className="rounded-full bg-primary/10 px-2.5 py-1 text-[11px] font-bold text-primary">
@@ -225,7 +238,7 @@ export default function AcademyDashboard({
               </h3>
               {dashboard.academic_terms_summary.current_term ? (
                 <p className="mt-2 text-sm text-primary-foreground/75">
-                  {dashboard.academic_terms_summary.current_term.start_date} —{" "}
+                  {dashboard.academic_terms_summary.current_term.start_date} -{" "}
                   {dashboard.academic_terms_summary.current_term.end_date}
                 </p>
               ) : null}

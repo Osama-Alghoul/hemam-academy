@@ -1,7 +1,12 @@
 "use server";
 
 import type { UserResource } from "@/lib/auth";
-import { apiFetch, apiFetchPaginated, buildQuery, performAction } from "../http";
+import {
+  apiFetch,
+  apiFetchPaginated,
+  buildQuery,
+  performAction,
+} from "../http";
 import type { ActionResponse, PaginatedResult } from "../types";
 import type { CreatedAccount, ParentResource } from "./parents";
 import type { QuranCircleResource } from "./quran-circles";
@@ -10,13 +15,13 @@ import type { SportsEvaluationResource } from "./sports-activities";
 
 export type Gender = "male" | "female";
 // Was a fixed 2-value enum (general/special); the BE now manages quran
-// paths dynamically via GET /quran-paths (see ./quran-paths) — current keys
+// paths dynamically via GET /quran-paths (see ./quran-paths) - current keys
 // are general/special/full_quran/15_juz, and an admin can add more. A plain
 // string so any admin-added path key round-trips without a type change here.
 export type QuranPathKey = string;
 // Was a fixed 3-value enum (primary/middle/secondary); the BE now manages
 // stages dynamically via GET /educational-stages (see ./educational-stages)
-// — current codes are young_leader/al_rowad/tawaq/safir_al_safwa, with the
+// - current codes are young_leader/al_rowad/tawaq/safir_al_safwa, with the
 // legacy three still accepted for old records. A plain string so any
 // admin-added stage code round-trips without a type change here.
 export type EducationalStage = string;
@@ -32,7 +37,7 @@ export interface StudentResource {
   quran_path: string;
   educational_stage: EducationalStage;
   // BE-computed Arabic label for educational_stage (dynamic-stage-aware,
-  // falls back to the legacy static map for primary/middle/secondary) —
+  // falls back to the legacy static map for primary/middle/secondary) -
   // prefer this over a local label map wherever a full StudentResource is
   // already in hand.
   educational_stage_label?: string;
@@ -45,7 +50,7 @@ export interface StudentResource {
   is_active: boolean;
   // is_paid is always present (derived, same audience as students.view).
   // The rest only arrive when the viewer holds financial.view (super_admin
-  // only) — absent for everyone else, not null.
+  // only) - absent for everyone else, not null.
   is_paid: boolean;
   amount_paid?: number;
   discount_name?: string | null;
@@ -54,7 +59,7 @@ export interface StudentResource {
   net_due?: number;
   // Bundled directly onto the base student resource (not permission-gated
   // like the richer QuranStudentProfileResource-based "الملف القرآني"
-  // section is) — safe to show unconditionally wherever a StudentResource
+  // section is) - safe to show unconditionally wherever a StudentResource
   // is already in hand.
   quran_circle_id?: number | null;
   quran_circle_name?: string | null;
@@ -62,7 +67,7 @@ export interface StudentResource {
   group_id?: number | null;
   group_name?: string | null;
   group?: { id: number; name: string; gender: string } | null;
-  // Optional — not every student has a guardian on file (some are old/
+  // Optional - not every student has a guardian on file (some are old/
   // independent enough to manage their own record).
   parent_profile_id: number | null;
   parent?: ParentResource;
@@ -88,7 +93,7 @@ export interface QuranStudentProfileResource {
 
 export interface StudentFilters {
   // StudentController::index() reads this as `search` (matches first_name/
-  // last_name/national_id via LIKE) — it was mis-typed as `name` here, which
+  // last_name/national_id via LIKE) - it was mis-typed as `name` here, which
   // the BE has never read, so this filter silently did nothing wherever it
   // was passed (same bug class as the earlier ParentFilters.search fix).
   search?: string;
@@ -112,7 +117,7 @@ export interface StoreStudentRequest {
   medical_notes?: string | null;
   // Optional extra contact/enrollment details. Leaving father_phone set with
   // no parent_profile_id makes the BE auto-create (or reuse, by phone) a
-  // parent account and link it — see StudentFormDialog's hint text.
+  // parent account and link it - see StudentFormDialog's hint text.
   address?: string | null;
   school?: string | null;
   mother_phone?: string | null;
@@ -121,7 +126,7 @@ export interface StoreStudentRequest {
   email?: string | null;
   password?: string | null;
   create_user?: boolean;
-  // financial.view only — silently ignored by the BE for anyone else.
+  // financial.view only - silently ignored by the BE for anyone else.
   amount_paid?: number;
   discount_name?: string | null;
   discount_value?: number;
@@ -183,7 +188,7 @@ export interface BulkImportError {
   message: string;
 }
 
-// The parsed-from-Excel row for a name that was skipped as a duplicate —
+// The parsed-from-Excel row for a name that was skipped as a duplicate -
 // same shape BulkCreateStudentInput/`POST /students/bulk` expects, so it can
 // be force-added later with no re-parsing.
 export interface BulkImportDuplicateRow {
@@ -218,7 +223,7 @@ export interface BulkImportDuplicateExisting {
 
 export interface BulkImportDuplicate {
   full_name: string;
-  // "database" — matches a student already saved. "file" — matches another
+  // "database" - matches a student already saved. "file" - matches another
   // row earlier in this same upload.
   source: "database" | "file";
   row: BulkImportDuplicateRow;
@@ -233,7 +238,7 @@ export interface BulkImportResult {
   duplicates: BulkImportDuplicate[];
 }
 
-/** POST /students/import — Excel/CSV upload (xlsx/csv/xls, max 10MB), needs students.create. */
+/** POST /students/import - Excel/CSV upload (xlsx/csv/xls, max 10MB), needs students.create. */
 export async function importStudents(
   file: File,
 ): Promise<ActionResponse<BulkImportResult>> {
@@ -253,7 +258,7 @@ export interface BulkCreateStudentsResult {
 }
 
 /**
- * POST /students/bulk — needs students.create. Used to force-add rows the
+ * POST /students/bulk - needs students.create. Used to force-add rows the
  * import flagged as name duplicates once the admin reviews and confirms them
  * (one, several, or all at once).
  */
@@ -284,7 +289,7 @@ export interface BulkDeleteResult {
   deleted_count: number;
 }
 
-/** POST /students/bulk-delete — needs students.delete. */
+/** POST /students/bulk-delete - needs students.delete. */
 export async function bulkDeleteStudents(
   ids: number[],
 ): Promise<ActionResponse<BulkDeleteResult>> {
@@ -298,14 +303,16 @@ export interface RelinkParentsResult {
   students_linked: number;
 }
 
-/** POST /students/relink-parents — needs students.edit. Re-runs the
+/** POST /students/relink-parents - needs students.edit. Re-runs the
  * father_phone → ParentProfile auto-linking for any student that's missing
  * it. Exists because that linking used to only run via a queued job that
- * silently never executed (no queue worker on this host) — bulk-imported/
+ * silently never executed (no queue worker on this host) - bulk-imported/
  * bulk-created students before the fix are stuck without a linked parent
  * until this is triggered once. Safe to call repeatedly; a no-op once
  * every student with a father_phone already has a parent_profile_id. */
-export async function relinkStudentParents(): Promise<ActionResponse<RelinkParentsResult>> {
+export async function relinkStudentParents(): Promise<
+  ActionResponse<RelinkParentsResult>
+> {
   return performAction<RelinkParentsResult>("/students/relink-parents", {
     method: "POST",
   });
@@ -320,8 +327,8 @@ export interface StudentBulkCreateAccountsResult {
   accounts: CreateStudentAccountResult[];
 }
 
-/** POST /students/{id}/create-account — needs users.create. 422s if the
- * student already has an account. Returns the plaintext password once —
+/** POST /students/{id}/create-account - needs users.create. 422s if the
+ * student already has an account. Returns the plaintext password once -
  * it can never be retrieved again after this response. */
 export async function createStudentAccount(
   id: number,
@@ -332,7 +339,7 @@ export async function createStudentAccount(
   );
 }
 
-/** POST /students/bulk-create-accounts — needs users.create. Omit `ids` to
+/** POST /students/bulk-create-accounts - needs users.create. Omit `ids` to
  * create accounts for every student that doesn't have one yet. */
 export async function bulkCreateStudentAccounts(
   ids?: number[],
@@ -346,7 +353,9 @@ export async function bulkCreateStudentAccounts(
 export async function getStudentQuranProfile(
   studentId: number,
 ): Promise<QuranStudentProfileResource> {
-  return apiFetch<QuranStudentProfileResource>(`/students/${studentId}/quran-profile`);
+  return apiFetch<QuranStudentProfileResource>(
+    `/students/${studentId}/quran-profile`,
+  );
 }
 
 export async function updateStudentQuranProfile(
@@ -372,7 +381,9 @@ export interface StudentBehaviorReport {
   incidents: BehaviorIncidentResource[];
 }
 
-export async function getStudentBehavior(studentId: number): Promise<StudentBehaviorReport> {
+export async function getStudentBehavior(
+  studentId: number,
+): Promise<StudentBehaviorReport> {
   return apiFetch<StudentBehaviorReport>(`/students/${studentId}/behavior`);
 }
 
@@ -390,5 +401,7 @@ export interface StudentSportsReport {
 export async function getStudentSportsEvaluations(
   studentId: number,
 ): Promise<StudentSportsReport> {
-  return apiFetch<StudentSportsReport>(`/students/${studentId}/sports-evaluations`);
+  return apiFetch<StudentSportsReport>(
+    `/students/${studentId}/sports-evaluations`,
+  );
 }

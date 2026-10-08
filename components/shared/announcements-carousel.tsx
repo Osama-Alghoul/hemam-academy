@@ -13,7 +13,7 @@ const AUTO_ADVANCE_MS = 7000;
 
 /**
  * Shown on the parent/supervisor dashboards ("main page" per the feature
- * ask) — fetches the non-expired announcements the viewer can see
+ * ask) - fetches the non-expired announcements the viewer can see
  * (GET /announcements already scopes this server-side by permission) and
  * cycles through them. Renders nothing when there are none, so it never
  * leaves an empty placeholder on a dashboard that happens to have no live
@@ -73,16 +73,14 @@ export function AnnouncementsCarousel() {
         ) : null}
 
         <div className="space-y-2 p-5">
-          <h4 className="text-lg font-bold text-foreground">
-            {current.title}
-          </h4>
+          <h4 className="text-lg font-bold text-foreground">{current.title}</h4>
           <SafeHtml
             html={current.description}
             className="max-h-48 overflow-y-auto text-sm leading-relaxed text-muted-foreground [&_ul]:list-disc [&_ul]:pr-5 [&_ol]:list-decimal [&_ol]:pr-5"
           />
           {current.created_by_user?.name ? (
             <p className="pt-2 text-xs font-medium text-muted-foreground">
-              — {current.created_by_user.name}
+              - {current.created_by_user.name}
             </p>
           ) : null}
         </div>

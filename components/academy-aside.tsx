@@ -49,9 +49,9 @@ export const AcademyAside = ({
     ? (roleLabels[user.roles[0]] ?? user.roles[0])
     : null;
 
-  // Badge on "الشكاوى وبلاغات الأخطاء" — only fetched for viewers who can
+  // Badge on "الشكاوى وبلاغات الأخطاء" - only fetched for viewers who can
   // actually see that section (bug_reports.view). One-shot on mount, not
-  // polled — matches this app's existing convention of no background
+  // polled - matches this app's existing convention of no background
   // polling anywhere.
   const canSeeBugReports = can("bug-reports");
   const [pendingBugReports, setPendingBugReports] = useState<number | null>(

@@ -116,7 +116,7 @@ export function PointAdjustmentDialog({
         <DialogHeader>
           <DialogTitle>إضافة نقاط يدوية</DialogTitle>
           <DialogDescription>
-            تُضاف فوق النقاط المحسوبة آليًا لهذا المحور، ولا تستبدلها — أدخل
+            تُضاف فوق النقاط المحسوبة آليًا لهذا المحور، ولا تستبدلها - أدخل
             سببًا واضحًا لتوثيق التعديل.
           </DialogDescription>
         </DialogHeader>
@@ -160,7 +160,9 @@ export function PointAdjustmentDialog({
                 aria-invalid={!!errors.points}
                 {...register("points")}
               />
-              <FieldError errors={errors.points ? [errors.points] : undefined} />
+              <FieldError
+                errors={errors.points ? [errors.points] : undefined}
+              />
             </Field>
 
             <Field data-invalid={!!errors.reason}>
@@ -171,7 +173,9 @@ export function PointAdjustmentDialog({
                 aria-invalid={!!errors.reason}
                 {...register("reason")}
               />
-              <FieldError errors={errors.reason ? [errors.reason] : undefined} />
+              <FieldError
+                errors={errors.reason ? [errors.reason] : undefined}
+              />
             </Field>
           </FieldGroup>
 

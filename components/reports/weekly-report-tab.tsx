@@ -43,7 +43,7 @@ function buildEducationalSheets(report: WeeklyEducationalReport): XlsSheet[] {
       name: "الملخص الأسبوعي",
       rows: [
         ["المؤشر", "القيمة"],
-        ["الفترة", `${report.period.start_date} — ${report.period.end_date}`],
+        ["الفترة", `${report.period.start_date} - ${report.period.end_date}`],
         ["عدد المجموعات", n(report.total_groups)],
         ["ورش تم إعدادها", n(report.workshops_prepared)],
         ["ورش معتمدة", n(report.workshops_approved)],
@@ -59,7 +59,7 @@ function buildEducationalSheets(report: WeeklyEducationalReport): XlsSheet[] {
         ["المجموعة", "الموجه", "عدد الطلاب", "نسبة الحضور", "عدد الورش"],
         ...report.groups_breakdown.map((g) => [
           g.group_name,
-          g.guide_name ?? "—",
+          g.guide_name ?? "-",
           n(g.students_count),
           n(g.attendance_rate),
           n(g.workshops_count),
@@ -75,7 +75,7 @@ function buildQuranSheets(report: WeeklyQuranReport): XlsSheet[] {
       name: "الملخص الأسبوعي",
       rows: [
         ["المؤشر", "القيمة"],
-        ["الفترة", `${report.period.start_date} — ${report.period.end_date}`],
+        ["الفترة", `${report.period.start_date} - ${report.period.end_date}`],
         ["عدد الحلقات", n(report.total_circles)],
         ["إجمالي الصفحات المحفوظة", n(report.total_pages_memorized)],
         ["عدد الجلسات", n(report.sessions_count)],
@@ -88,7 +88,7 @@ function buildQuranSheets(report: WeeklyQuranReport): XlsSheet[] {
         ["الحلقة", "المعلم", "عدد الطلاب", "الصفحات المحفوظة", "نسبة الحضور"],
         ...report.circles_breakdown.map((c) => [
           c.circle_name,
-          c.teacher_name ?? "—",
+          c.teacher_name ?? "-",
           n(c.students_count),
           n(c.pages_memorized),
           n(c.attendance_rate),
@@ -224,7 +224,7 @@ function EducationalWeeklyBody({
   return (
     <div className="space-y-5">
       <p className="text-sm text-muted-foreground">
-        الفترة: {report.period.start_date} — {report.period.end_date}
+        الفترة: {report.period.start_date} - {report.period.end_date}
       </p>
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
         <ReportStatCard
@@ -283,7 +283,7 @@ function EducationalWeeklyBody({
                     g.group_name
                   )}
                 </TableCell>
-                <TableCell>{g.guide_name ?? "—"}</TableCell>
+                <TableCell>{g.guide_name ?? "-"}</TableCell>
                 <TableCell>{n(g.students_count)}</TableCell>
                 <TableCell>{n(g.attendance_rate)}%</TableCell>
                 <TableCell>{n(g.workshops_count)}</TableCell>
@@ -307,7 +307,7 @@ function QuranWeeklyBody({
   return (
     <div className="space-y-5">
       <p className="text-sm text-muted-foreground">
-        الفترة: {report.period.start_date} — {report.period.end_date}
+        الفترة: {report.period.start_date} - {report.period.end_date}
       </p>
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
         <ReportStatCard
@@ -360,7 +360,7 @@ function QuranWeeklyBody({
                     c.circle_name
                   )}
                 </TableCell>
-                <TableCell>{c.teacher_name ?? "—"}</TableCell>
+                <TableCell>{c.teacher_name ?? "-"}</TableCell>
                 <TableCell>{n(c.students_count)}</TableCell>
                 <TableCell>{n(c.pages_memorized)}</TableCell>
                 <TableCell>{n(c.attendance_rate)}%</TableCell>

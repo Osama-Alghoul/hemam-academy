@@ -11,7 +11,7 @@ export interface ReportsViewProps {
   canFilterByCircle: boolean;
   canPickTerm: boolean;
   canExport: boolean;
-  // financial.view — a stricter, separate permission from reports.view
+  // financial.view - a stricter, separate permission from reports.view
   // itself. Only super_admin sees this tab.
   canViewFinancial: boolean;
 }

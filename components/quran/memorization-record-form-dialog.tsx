@@ -1,7 +1,15 @@
 "use client";
 
 import { useEffect, useRef, useState, useTransition } from "react";
-import { Loader2, Mic, Minus, Plus, Square, Trash2 } from "lucide-react";
+import {
+  Loader2,
+  Mic,
+  Minus,
+  Plus,
+  Sparkles,
+  Square,
+  Trash2,
+} from "lucide-react";
 import {
   createMemorizationRecord,
   type MasteryLevel,
@@ -17,6 +25,7 @@ import {
   type NextAssignmentType,
 } from "@/lib/api/resources/next-assignments";
 import type { QuranCircleDayOfWeek } from "@/lib/api/resources/quran-circles";
+import { suggestNextAssignment } from "@/lib/next-assignment-suggestion";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -125,7 +134,7 @@ export interface MemorizationRecordFormDialogProps {
   quranCircleId?: number;
   /** Preselects the student and hides the picker, e.g. when opened from a student's own profile. */
   presetStudentId?: number;
-  /** The circle's recurring meeting day — used to default the next assignment's due date. Omit to skip that default (falls back to the BE's own "+1 day"). */
+  /** The circle's recurring meeting day - used to default the next assignment's due date. Omit to skip that default (falls back to the BE's own "+1 day"). */
   circleDefaultDayOfWeek?: QuranCircleDayOfWeek;
 }
 
@@ -140,13 +149,20 @@ export function MemorizationRecordFormDialog({
 }: MemorizationRecordFormDialogProps) {
   const [isPending, startTransition] = useTransition();
   // After a successful تسميع, the dialog switches to a second step asking
-  // for the student's next-session goal (الورد القادم) instead of closing —
-  // defaulted from their MemorizationPlan, editable, skippable.
+  // for the student's next-session goal (الورد القادم) instead of closing -
+  // pre-filled by suggestNextAssignment() (continues right after what was
+  // just recited, sized by the student's MemorizationPlan or else by this
+  // تسميع), editable, skippable.
   const [step, setStep] = useState<"record" | "next-assignment">("record");
   const [savedStudentId, setSavedStudentId] = useState<number | null>(null);
   const [naType, setNaType] = useState<NextAssignmentType>("new_memorization");
   const [naSurahNumber, setNaSurahNumber] = useState("");
+  const [naFromVerse, setNaFromVerse] = useState("");
+  const [naToVerse, setNaToVerse] = useState("");
   const [naPagesCount, setNaPagesCount] = useState("");
+  const [naSuggestionReason, setNaSuggestionReason] = useState<string | null>(
+    null,
+  );
   const [naDueDate, setNaDueDate] = useState("");
   const [naNotes, setNaNotes] = useState("");
   const [isSavingNa, startSavingNa] = useTransition();
@@ -170,7 +186,7 @@ export function MemorizationRecordFormDialog({
   const [supervisorNote, setSupervisorNote] = useState("");
   const [date, setDate] = useState(todayIso());
 
-  // Audio recording — optional, uploaded alongside the record on submit.
+  // Audio recording - optional, uploaded alongside the record on submit.
   const [recordingState, setRecordingState] = useState<
     "idle" | "recording" | "recorded"
   >("idle");
@@ -205,7 +221,7 @@ export function MemorizationRecordFormDialog({
   }
 
   // Always release the mic if the component unmounts mid-recording (e.g.
-  // the whole page navigates away) — a closed dialog alone doesn't stop it.
+  // the whole page navigates away) - a closed dialog alone doesn't stop it.
   useEffect(() => releaseMicrophone, []);
 
   async function startRecording() {
@@ -286,12 +302,18 @@ export function MemorizationRecordFormDialog({
     setSavedStudentId(null);
     setNaType("new_memorization");
     setNaSurahNumber("");
+    setNaFromVerse("");
+    setNaToVerse("");
     setNaPagesCount("");
+    setNaSuggestionReason(null);
     setNaDueDate("");
     setNaNotes("");
   }, [open, presetStudentId]);
 
   const selectedSurah = surahs.find((s) => String(s.number) === surahNumber);
+  const naSelectedSurah = surahs.find(
+    (s) => String(s.number) === naSurahNumber,
+  );
 
   function toggleTajweedNote(note: string) {
     setTajweedNotes((prev) =>
@@ -363,25 +385,37 @@ export function MemorizationRecordFormDialog({
       resetRecording();
       onSuccess();
 
-      // Move to step 2 instead of closing — default the next goal from the
-      // student's MemorizationPlan when one exists (best-effort; a 404 just
-      // means no plan is set up yet, leave the fields blank).
+      // Move to step 2 instead of closing, pre-filled with a suggested next
+      // portion. The plan is best-effort: a 404 just means no plan is set up
+      // yet, and the suggestion then sizes itself from this تسميع instead.
       const savedId = Number(studentId);
+      const recited = {
+        recitationType,
+        surah: Number(surahNumber),
+        fromVerse: Number(fromVerse),
+        toVerse: Number(toVerse),
+        pagesCount: pagesCount ? Number(pagesCount) : null,
+        masteryLevel,
+      };
       setSavedStudentId(savedId);
       setNaDueDate(
-        circleDefaultDayOfWeek ? nextOccurrenceOfWeekday(circleDefaultDayOfWeek) : "",
+        circleDefaultDayOfWeek
+          ? nextOccurrenceOfWeekday(circleDefaultDayOfWeek)
+          : "",
       );
       getStudentMemorizationPlan(savedId)
+        .catch(() => null)
         .then((plan) => {
-          if (plan.end_surah) {
-            setNaSurahNumber(String(plan.end_surah));
+          const suggestion = suggestNextAssignment(recited, plan);
+          if (!suggestion) {
+            return;
           }
-          if (plan.weekly_target_pages) {
-            setNaPagesCount(String(plan.weekly_target_pages));
-          }
-        })
-        .catch(() => {
-          // No plan set up for this student yet — leave defaults blank.
+          setNaType(suggestion.type);
+          setNaSurahNumber(String(suggestion.surah));
+          setNaFromVerse(String(suggestion.fromVerse));
+          setNaToVerse(String(suggestion.toVerse));
+          setNaPagesCount(String(suggestion.pages));
+          setNaSuggestionReason(suggestion.reason);
         });
       setStep("next-assignment");
     });
@@ -395,12 +429,18 @@ export function MemorizationRecordFormDialog({
     if (savedStudentId === null) {
       return;
     }
+    if (naFromVerse && naToVerse && Number(naFromVerse) > Number(naToVerse)) {
+      toast.add({ title: "آية البداية بعد آية النهاية", type: "error" });
+      return;
+    }
     startSavingNa(async () => {
       const result = await createNextAssignment({
         student_id: savedStudentId,
         quran_circle_id: quranCircleId,
         assignment_type: naType,
         surah_number: naSurahNumber ? Number(naSurahNumber) : null,
+        from_verse: naFromVerse ? Number(naFromVerse) : null,
+        to_verse: naToVerse ? Number(naToVerse) : null,
         pages_count: naPagesCount ? Number(naPagesCount) : null,
         due_date: naDueDate || null,
         notes: naNotes || null,
@@ -429,12 +469,19 @@ export function MemorizationRecordFormDialog({
               <DialogHeader>
                 <DialogTitle>الورد القادم للطالب</DialogTitle>
                 <DialogDescription>
-                  حدّد هدف الجلسة القادمة — مُعبَّأ افتراضيًا من خطة الحفظ إن
-                  وُجدت، يمكنك تعديله أو تخطيه.
+                  حدّد هدف الجلسة القادمة - مُعبَّأ تلقائيًا بما يلي التسميع
+                  الحالي، يمكنك تعديله أو تخطيه.
                 </DialogDescription>
               </DialogHeader>
 
               <FieldGroup className="gap-4">
+                {naSuggestionReason ? (
+                  <div className="flex items-start gap-2 rounded-xl border border-primary/20 bg-primary/5 p-3 text-sm text-foreground">
+                    <Sparkles className="mt-0.5 size-4 shrink-0 text-primary" />
+                    <p>اقتراح تلقائي: {naSuggestionReason}</p>
+                  </div>
+                ) : null}
+
                 <Field>
                   <FieldLabel>نوع الورد</FieldLabel>
                   <Select
@@ -465,7 +512,16 @@ export function MemorizationRecordFormDialog({
                         surahs.map((s) => [String(s.number), s.name_ar]),
                       )}
                       value={naSurahNumber}
-                      onValueChange={(v) => setNaSurahNumber(v ?? "")}
+                      onValueChange={(v) => {
+                        // Picking a different surah by hand: default to the
+                        // whole surah, the teacher narrows it from there.
+                        const picked = surahs.find(
+                          (s) => String(s.number) === v,
+                        );
+                        setNaSurahNumber(v ?? "");
+                        setNaFromVerse(picked ? "1" : "");
+                        setNaToVerse(picked ? String(picked.total_verses) : "");
+                      }}
                     >
                       <SelectTrigger className="w-full">
                         <SelectValue placeholder="اختر السورة" />
@@ -487,6 +543,29 @@ export function MemorizationRecordFormDialog({
                       step={0.5}
                       value={naPagesCount}
                       onChange={(e) => setNaPagesCount(e.target.value)}
+                    />
+                  </Field>
+                </div>
+
+                <div className="grid grid-cols-2 gap-3">
+                  <Field>
+                    <FieldLabel>من آية</FieldLabel>
+                    <Input
+                      type="number"
+                      min={1}
+                      max={naSelectedSurah?.total_verses}
+                      value={naFromVerse}
+                      onChange={(e) => setNaFromVerse(e.target.value)}
+                    />
+                  </Field>
+                  <Field>
+                    <FieldLabel>إلى آية</FieldLabel>
+                    <Input
+                      type="number"
+                      min={1}
+                      max={naSelectedSurah?.total_verses}
+                      value={naToVerse}
+                      onChange={(e) => setNaToVerse(e.target.value)}
                     />
                   </Field>
                 </div>
@@ -533,357 +612,372 @@ export function MemorizationRecordFormDialog({
             </>
           ) : (
             <>
-          <DialogHeader>
-            <DialogTitle>تسجيل تسميع</DialogTitle>
-            <DialogDescription>
-              رصد تسميع جديد للطالب مع تقييم الإتقان وملاحظات التجويد.
-            </DialogDescription>
-          </DialogHeader>
+              <DialogHeader>
+                <DialogTitle>تسجيل تسميع</DialogTitle>
+                <DialogDescription>
+                  رصد تسميع جديد للطالب مع تقييم الإتقان وملاحظات التجويد.
+                </DialogDescription>
+              </DialogHeader>
 
-          <FieldGroup>
-            <div className="grid grid-cols-2 gap-3">
-              {presetStudentId ? null : (
+              <FieldGroup>
+                <div className="grid grid-cols-2 gap-3">
+                  {presetStudentId ? null : (
+                    <Field>
+                      <FieldLabel>الطالب</FieldLabel>
+                      <Select
+                        items={Object.fromEntries(
+                          students.map((s) => [String(s.id), s.full_name]),
+                        )}
+                        value={studentId}
+                        onValueChange={(v) => setStudentId(v ?? "")}
+                      >
+                        <SelectTrigger className="w-full">
+                          <SelectValue placeholder="اختر الطالب" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {students.map((s) => (
+                            <SelectItem key={s.id} value={String(s.id)}>
+                              {s.full_name}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </Field>
+                  )}
+                  <Field>
+                    <FieldLabel>نوع التسميع</FieldLabel>
+                    <Select
+                      items={recitationTypeLabels}
+                      value={recitationType}
+                      onValueChange={(v) =>
+                        setRecitationType(v as RecitationType)
+                      }
+                    >
+                      <SelectTrigger className="w-full">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {Object.entries(recitationTypeLabels).map(
+                          ([value, label]) => (
+                            <SelectItem key={value} value={value}>
+                              {label}
+                            </SelectItem>
+                          ),
+                        )}
+                      </SelectContent>
+                    </Select>
+                  </Field>
+                </div>
+
                 <Field>
-                  <FieldLabel>الطالب</FieldLabel>
+                  <FieldLabel>السورة</FieldLabel>
                   <Select
                     items={Object.fromEntries(
-                      students.map((s) => [String(s.id), s.full_name]),
+                      surahs.map((s) => [
+                        String(s.number),
+                        `${s.name_ar} (${s.total_verses} آية)`,
+                      ]),
                     )}
-                    value={studentId}
-                    onValueChange={(v) => setStudentId(v ?? "")}
+                    value={surahNumber}
+                    onValueChange={(v) => {
+                      setSurahNumber(v ?? "");
+                      setFromVerse("1");
+                      const s = surahs.find((x) => String(x.number) === v);
+                      setToVerse(s ? String(s.total_verses) : "1");
+                    }}
                   >
                     <SelectTrigger className="w-full">
-                      <SelectValue placeholder="اختر الطالب" />
+                      <SelectValue placeholder="اختر السورة" />
                     </SelectTrigger>
                     <SelectContent>
-                      {students.map((s) => (
-                        <SelectItem key={s.id} value={String(s.id)}>
-                          {s.full_name}
+                      {surahs.map((s) => (
+                        <SelectItem key={s.number} value={String(s.number)}>
+                          {s.name_ar} ({s.total_verses} آية)
                         </SelectItem>
                       ))}
                     </SelectContent>
                   </Select>
                 </Field>
-              )}
-              <Field>
-                <FieldLabel>نوع التسميع</FieldLabel>
-                <Select
-                  items={recitationTypeLabels}
-                  value={recitationType}
-                  onValueChange={(v) => setRecitationType(v as RecitationType)}
-                >
-                  <SelectTrigger className="w-full">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {Object.entries(recitationTypeLabels).map(
-                      ([value, label]) => (
-                        <SelectItem key={value} value={value}>
-                          {label}
-                        </SelectItem>
-                      ),
-                    )}
-                  </SelectContent>
-                </Select>
-              </Field>
-            </div>
 
-            <Field>
-              <FieldLabel>السورة</FieldLabel>
-              <Select
-                items={Object.fromEntries(
-                  surahs.map((s) => [
-                    String(s.number),
-                    `${s.name_ar} (${s.total_verses} آية)`,
-                  ]),
-                )}
-                value={surahNumber}
-                onValueChange={(v) => {
-                  setSurahNumber(v ?? "");
-                  setFromVerse("1");
-                  const s = surahs.find((x) => String(x.number) === v);
-                  setToVerse(s ? String(s.total_verses) : "1");
-                }}
-              >
-                <SelectTrigger className="w-full">
-                  <SelectValue placeholder="اختر السورة" />
-                </SelectTrigger>
-                <SelectContent>
-                  {surahs.map((s) => (
-                    <SelectItem key={s.number} value={String(s.number)}>
-                      {s.name_ar} ({s.total_verses} آية)
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </Field>
+                <div className="grid grid-cols-3 gap-3">
+                  <Field>
+                    <FieldLabel>من آية</FieldLabel>
+                    <Input
+                      type="number"
+                      min={1}
+                      value={fromVerse}
+                      onChange={(e) => setFromVerse(e.target.value)}
+                    />
+                  </Field>
+                  <Field>
+                    <FieldLabel>إلى آية</FieldLabel>
+                    <Input
+                      type="number"
+                      min={1}
+                      value={toVerse}
+                      onChange={(e) => setToVerse(e.target.value)}
+                    />
+                  </Field>
+                  <Field>
+                    <FieldLabel>عدد الأوجه (تقديري)</FieldLabel>
+                    <Input
+                      type="number"
+                      min={0}
+                      step={0.5}
+                      placeholder="0.5"
+                      value={pagesCount}
+                      onChange={(e) => setPagesCount(e.target.value)}
+                    />
+                  </Field>
+                </div>
+                {selectedSurah ? (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    className="-mt-2 w-fit"
+                    onClick={() => {
+                      setFromVerse("1");
+                      setToVerse(String(selectedSurah.total_verses));
+                    }}
+                  >
+                    السورة كاملة ({selectedSurah.total_verses} آية)
+                  </Button>
+                ) : null}
+                <Field>
+                  <FieldLabel>تسجيل صوتي لتلاوة الطالب (اختياري)</FieldLabel>
+                  {recordingState === "idle" ? (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      className="w-fit"
+                      onClick={startRecording}
+                    >
+                      <Mic className="size-4" />
+                      ابدأ تسجيل التسميع بصوتك
+                    </Button>
+                  ) : recordingState === "recording" ? (
+                    <div className="flex items-center gap-3 rounded-lg border border-destructive/30 bg-destructive/5 px-3 py-2">
+                      <span className="relative flex size-2.5">
+                        <span className="absolute inline-flex size-full animate-ping rounded-full bg-destructive opacity-75" />
+                        <span className="relative inline-flex size-2.5 rounded-full bg-destructive" />
+                      </span>
+                      <span className="text-sm font-semibold text-destructive">
+                        جاري التسجيل - {formatDuration(recordingSeconds)}
+                      </span>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        className="mr-auto"
+                        onClick={stopRecording}
+                      >
+                        <Square className="size-4" />
+                        إيقاف التسجيل
+                      </Button>
+                    </div>
+                  ) : (
+                    <div className="flex flex-wrap items-center gap-3 rounded-lg border border-border p-3">
+                      {audioPreviewUrl ? (
+                        <audio
+                          controls
+                          src={audioPreviewUrl}
+                          className="h-9 flex-1"
+                        />
+                      ) : null}
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        onClick={resetRecording}
+                      >
+                        <Trash2 className="size-4" />
+                        حذف التسجيل
+                      </Button>
+                    </div>
+                  )}
+                </Field>
 
-            <div className="grid grid-cols-3 gap-3">
-              <Field>
-                <FieldLabel>من آية</FieldLabel>
-                <Input
-                  type="number"
-                  min={1}
-                  value={fromVerse}
-                  onChange={(e) => setFromVerse(e.target.value)}
-                />
-              </Field>
-              <Field>
-                <FieldLabel>إلى آية</FieldLabel>
-                <Input
-                  type="number"
-                  min={1}
-                  value={toVerse}
-                  onChange={(e) => setToVerse(e.target.value)}
-                />
-              </Field>
-              <Field>
-                <FieldLabel>عدد الأوجه (تقديري)</FieldLabel>
-                <Input
-                  type="number"
-                  min={0}
-                  step={0.5}
-                  placeholder="0.5"
-                  value={pagesCount}
-                  onChange={(e) => setPagesCount(e.target.value)}
-                />
-              </Field>
-            </div>
-            {selectedSurah ? (
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                className="-mt-2 w-fit"
-                onClick={() => {
-                  setFromVerse("1");
-                  setToVerse(String(selectedSurah.total_verses));
-                }}
-              >
-                السورة كاملة ({selectedSurah.total_verses} آية)
-              </Button>
-            ) : null}
-            <Field>
-              <FieldLabel>تسجيل صوتي لتلاوة الطالب (اختياري)</FieldLabel>
-              {recordingState === "idle" ? (
+                <div className="grid grid-cols-2 gap-3">
+                  <Field>
+                    <FieldLabel>أخطاء التوقف واللحن الجلي</FieldLabel>
+                    <div className="flex items-center gap-2">
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="icon-sm"
+                        onClick={() =>
+                          setMajorErrors((n) => Math.max(0, n - 1))
+                        }
+                      >
+                        <Minus className="size-4" />
+                      </Button>
+                      <span className="w-8 text-center text-base font-bold text-destructive">
+                        {majorErrors}
+                      </span>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="icon-sm"
+                        onClick={() => setMajorErrors((n) => n + 1)}
+                      >
+                        <Plus className="size-4" />
+                      </Button>
+                    </div>
+                  </Field>
+                  <Field>
+                    <FieldLabel>التنبيهات والتردد واللحن الخفي</FieldLabel>
+                    <div className="flex items-center gap-2">
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="icon-sm"
+                        onClick={() =>
+                          setMinorErrors((n) => Math.max(0, n - 1))
+                        }
+                      >
+                        <Minus className="size-4" />
+                      </Button>
+                      <span className="w-8 text-center text-base font-bold text-foreground">
+                        {minorErrors}
+                      </span>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="icon-sm"
+                        onClick={() => setMinorErrors((n) => n + 1)}
+                      >
+                        <Plus className="size-4" />
+                      </Button>
+                    </div>
+                  </Field>
+                </div>
+
+                <Field>
+                  <FieldLabel>الدرجة المستحقة (من 10)</FieldLabel>
+                  <div className="flex flex-wrap gap-1.5">
+                    {scoreOptions.map((value) => (
+                      <Button
+                        key={value}
+                        type="button"
+                        size="sm"
+                        variant={score === value ? "default" : "outline"}
+                        onClick={() => setScore(value)}
+                      >
+                        {value}
+                      </Button>
+                    ))}
+                  </div>
+                </Field>
+
+                <Field>
+                  <FieldLabel>تقييم الإتقان</FieldLabel>
+                  <div className="grid grid-cols-2 gap-2">
+                    {(
+                      Object.entries(masteryLevelLabels) as [
+                        MasteryLevel,
+                        string,
+                      ][]
+                    ).map(([value, label]) => (
+                      <Button
+                        key={value}
+                        type="button"
+                        variant={masteryLevel === value ? "default" : "outline"}
+                        onClick={() => setMasteryLevel(value)}
+                      >
+                        {label}
+                      </Button>
+                    ))}
+                  </div>
+                </Field>
+
+                <Field>
+                  <FieldLabel>
+                    ملاحظات التجويد والأداء (انقر للتحديد)
+                  </FieldLabel>
+                  <div className="flex flex-wrap gap-1.5">
+                    {tajweedNoteOptions.map((note) => (
+                      <button
+                        key={note}
+                        type="button"
+                        onClick={() => toggleTajweedNote(note)}
+                        className={cn(
+                          "rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors",
+                          tajweedNotes.includes(note)
+                            ? "border-primary bg-primary/10 text-primary"
+                            : "border-border bg-background text-muted-foreground hover:bg-muted",
+                        )}
+                      >
+                        {note}
+                      </button>
+                    ))}
+                  </div>
+                </Field>
+
+                <div className="grid grid-cols-2 gap-3">
+                  <Field>
+                    <FieldLabel>تاريخ التسميع</FieldLabel>
+                    <Input
+                      type="date"
+                      value={date}
+                      onChange={(e) => setDate(e.target.value)}
+                    />
+                  </Field>
+                </div>
+
+                <Field>
+                  <FieldLabel>توجيه الشيخ أو الواجب القادم للطالب</FieldLabel>
+                  <Textarea
+                    rows={2}
+                    placeholder="مثال: بارك الله فيه، يُطلب منه إعادة تثبيت الربع الثاني غداً."
+                    value={teacherGuidance}
+                    onChange={(e) => setTeacherGuidance(e.target.value)}
+                  />
+                </Field>
+
+                <Field>
+                  <FieldLabel>ملاحظات إضافية</FieldLabel>
+                  <Textarea
+                    rows={2}
+                    value={notes}
+                    onChange={(e) => setNotes(e.target.value)}
+                  />
+                </Field>
+
+                <Field>
+                  <FieldLabel>ملاحظة للمشرف القرآني (اختياري)</FieldLabel>
+                  <Textarea
+                    rows={2}
+                    placeholder="ملاحظة موجّهة تحديدًا لانتباه المشرف القرآني، مثال: طالب يحتاج متابعة خاصة."
+                    value={supervisorNote}
+                    onChange={(e) => setSupervisorNote(e.target.value)}
+                  />
+                </Field>
+              </FieldGroup>
+
+              <DialogFooter className="mt-2">
                 <Button
                   type="button"
                   variant="outline"
-                  className="w-fit"
-                  onClick={startRecording}
+                  onClick={() => handleDialogOpenChange(false)}
                 >
-                  <Mic className="size-4" />
-                  ابدأ تسجيل التسميع بصوتك
+                  إلغاء
                 </Button>
-              ) : recordingState === "recording" ? (
-                <div className="flex items-center gap-3 rounded-lg border border-destructive/30 bg-destructive/5 px-3 py-2">
-                  <span className="relative flex size-2.5">
-                    <span className="absolute inline-flex size-full animate-ping rounded-full bg-destructive opacity-75" />
-                    <span className="relative inline-flex size-2.5 rounded-full bg-destructive" />
-                  </span>
-                  <span className="text-sm font-semibold text-destructive">
-                    جاري التسجيل — {formatDuration(recordingSeconds)}
-                  </span>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    className="mr-auto"
-                    onClick={stopRecording}
-                  >
-                    <Square className="size-4" />
-                    إيقاف التسجيل
-                  </Button>
-                </div>
-              ) : (
-                <div className="flex flex-wrap items-center gap-3 rounded-lg border border-border p-3">
-                  {audioPreviewUrl ? (
-                    <audio
-                      controls
-                      src={audioPreviewUrl}
-                      className="h-9 flex-1"
-                    />
-                  ) : null}
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    onClick={resetRecording}
-                  >
-                    <Trash2 className="size-4" />
-                    حذف التسجيل
-                  </Button>
-                </div>
-              )}
-            </Field>
-
-            <div className="grid grid-cols-2 gap-3">
-              <Field>
-                <FieldLabel>أخطاء التوقف واللحن الجلي</FieldLabel>
-                <div className="flex items-center gap-2">
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="icon-sm"
-                    onClick={() => setMajorErrors((n) => Math.max(0, n - 1))}
-                  >
-                    <Minus className="size-4" />
-                  </Button>
-                  <span className="w-8 text-center text-base font-bold text-destructive">
-                    {majorErrors}
-                  </span>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="icon-sm"
-                    onClick={() => setMajorErrors((n) => n + 1)}
-                  >
-                    <Plus className="size-4" />
-                  </Button>
-                </div>
-              </Field>
-              <Field>
-                <FieldLabel>التنبيهات والتردد واللحن الخفي</FieldLabel>
-                <div className="flex items-center gap-2">
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="icon-sm"
-                    onClick={() => setMinorErrors((n) => Math.max(0, n - 1))}
-                  >
-                    <Minus className="size-4" />
-                  </Button>
-                  <span className="w-8 text-center text-base font-bold text-foreground">
-                    {minorErrors}
-                  </span>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="icon-sm"
-                    onClick={() => setMinorErrors((n) => n + 1)}
-                  >
-                    <Plus className="size-4" />
-                  </Button>
-                </div>
-              </Field>
-            </div>
-
-            <Field>
-              <FieldLabel>الدرجة المستحقة (من 10)</FieldLabel>
-              <div className="flex flex-wrap gap-1.5">
-                {scoreOptions.map((value) => (
-                  <Button
-                    key={value}
-                    type="button"
-                    size="sm"
-                    variant={score === value ? "default" : "outline"}
-                    onClick={() => setScore(value)}
-                  >
-                    {value}
-                  </Button>
-                ))}
-              </div>
-            </Field>
-
-            <Field>
-              <FieldLabel>تقييم الإتقان</FieldLabel>
-              <div className="grid grid-cols-2 gap-2">
-                {(
-                  Object.entries(masteryLevelLabels) as [MasteryLevel, string][]
-                ).map(([value, label]) => (
-                  <Button
-                    key={value}
-                    type="button"
-                    variant={masteryLevel === value ? "default" : "outline"}
-                    onClick={() => setMasteryLevel(value)}
-                  >
-                    {label}
-                  </Button>
-                ))}
-              </div>
-            </Field>
-
-            <Field>
-              <FieldLabel>ملاحظات التجويد والأداء (انقر للتحديد)</FieldLabel>
-              <div className="flex flex-wrap gap-1.5">
-                {tajweedNoteOptions.map((note) => (
-                  <button
-                    key={note}
-                    type="button"
-                    onClick={() => toggleTajweedNote(note)}
-                    className={cn(
-                      "rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors",
-                      tajweedNotes.includes(note)
-                        ? "border-primary bg-primary/10 text-primary"
-                        : "border-border bg-background text-muted-foreground hover:bg-muted",
-                    )}
-                  >
-                    {note}
-                  </button>
-                ))}
-              </div>
-            </Field>
-
-            <div className="grid grid-cols-2 gap-3">
-              <Field>
-                <FieldLabel>تاريخ التسميع</FieldLabel>
-                <Input
-                  type="date"
-                  value={date}
-                  onChange={(e) => setDate(e.target.value)}
-                />
-              </Field>
-            </div>
-
-            <Field>
-              <FieldLabel>توجيه الشيخ أو الواجب القادم للطالب</FieldLabel>
-              <Textarea
-                rows={2}
-                placeholder="مثال: بارك الله فيه، يُطلب منه إعادة تثبيت الربع الثاني غداً."
-                value={teacherGuidance}
-                onChange={(e) => setTeacherGuidance(e.target.value)}
-              />
-            </Field>
-
-            <Field>
-              <FieldLabel>ملاحظات إضافية</FieldLabel>
-              <Textarea
-                rows={2}
-                value={notes}
-                onChange={(e) => setNotes(e.target.value)}
-              />
-            </Field>
-
-            <Field>
-              <FieldLabel>ملاحظة للمشرف القرآني (اختياري)</FieldLabel>
-              <Textarea
-                rows={2}
-                placeholder="ملاحظة موجّهة تحديدًا لانتباه المشرف القرآني، مثال: طالب يحتاج متابعة خاصة."
-                value={supervisorNote}
-                onChange={(e) => setSupervisorNote(e.target.value)}
-              />
-            </Field>
-          </FieldGroup>
-
-          <DialogFooter className="mt-2">
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => handleDialogOpenChange(false)}
-            >
-              إلغاء
-            </Button>
-            <Button type="button" disabled={isPending} onClick={handleSubmit}>
-              {isPending ? (
-                <>
-                  <Loader2 className="size-4 animate-spin" />
-                  جاري الحفظ...
-                </>
-              ) : (
-                "حفظ وتثبيت التسميع"
-              )}
-            </Button>
-          </DialogFooter>
+                <Button
+                  type="button"
+                  disabled={isPending}
+                  onClick={handleSubmit}
+                >
+                  {isPending ? (
+                    <>
+                      <Loader2 className="size-4 animate-spin" />
+                      جاري الحفظ...
+                    </>
+                  ) : (
+                    "حفظ وتثبيت التسميع"
+                  )}
+                </Button>
+              </DialogFooter>
             </>
           )}
         </DialogContent>

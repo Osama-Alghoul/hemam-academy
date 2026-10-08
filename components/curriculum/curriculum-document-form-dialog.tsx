@@ -11,7 +11,10 @@ import {
   type CurriculumDocumentRole,
   type StoreCurriculumDocumentRequest,
 } from "@/lib/api/resources/curriculum-documents";
-import { listTerms, type AcademicTermResource } from "@/lib/api/resources/terms";
+import {
+  listTerms,
+  type AcademicTermResource,
+} from "@/lib/api/resources/terms";
 import { roleLabels } from "@/lib/rbac-labels";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -54,7 +57,11 @@ const AUDIENCE_ROLES: CurriculumDocumentRole[] = [
 const schema = z.object({
   title: z.string().trim().min(1, "عنوان الملف مطلوب."),
   description: z.string().trim().optional(),
-  category: z.enum(["educational_package", "tadabbur_dossier", "approved_plan"]),
+  category: z.enum([
+    "educational_package",
+    "tadabbur_dossier",
+    "approved_plan",
+  ]),
   academic_term_id: z.string().trim().optional(),
 });
 
@@ -76,7 +83,9 @@ export function CurriculumDocumentFormDialog({
   const [file, setFile] = useState<File | null>(null);
   const [fileError, setFileError] = useState<string | null>(null);
   // Empty = unrestricted (visible to everyone with curriculum_documents.view).
-  const [visibleRoles, setVisibleRoles] = useState<CurriculumDocumentRole[]>([]);
+  const [visibleRoles, setVisibleRoles] = useState<CurriculumDocumentRole[]>(
+    [],
+  );
 
   useEffect(() => {
     if (!open) {
@@ -157,7 +166,7 @@ export function CurriculumDocumentFormDialog({
         <DialogHeader>
           <DialogTitle>رفع ملف إلى مستودع المنهجية</DialogTitle>
           <DialogDescription>
-            الملفات المرفوعة هنا هي المرجع الرسمي المعتمد لضبط الجودة — يظهر
+            الملفات المرفوعة هنا هي المرجع الرسمي المعتمد لضبط الجودة - يظهر
             التصنيف والفصل الدراسي لمساعدة المشرفين في الوصول للملف المناسب.
           </DialogDescription>
         </DialogHeader>
@@ -190,11 +199,13 @@ export function CurriculumDocumentFormDialog({
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
-                        {Object.entries(categoryLabels).map(([value, label]) => (
-                          <SelectItem key={value} value={value}>
-                            {label}
-                          </SelectItem>
-                        ))}
+                        {Object.entries(categoryLabels).map(
+                          ([value, label]) => (
+                            <SelectItem key={value} value={value}>
+                              {label}
+                            </SelectItem>
+                          ),
+                        )}
                       </SelectContent>
                     </Select>
                   )}
@@ -230,10 +241,12 @@ export function CurriculumDocumentFormDialog({
             </div>
 
             <Field>
-              <FieldLabel htmlFor="curr-description">
-                وصف (اختياري)
-              </FieldLabel>
-              <Textarea id="curr-description" rows={2} {...register("description")} />
+              <FieldLabel htmlFor="curr-description">وصف (اختياري)</FieldLabel>
+              <Textarea
+                id="curr-description"
+                rows={2}
+                {...register("description")}
+              />
             </Field>
 
             <Field>
@@ -275,7 +288,7 @@ export function CurriculumDocumentFormDialog({
                 }}
               />
               <p className="mt-1 text-xs text-muted-foreground">
-                PDF، Word، PowerPoint، أو Excel — حتى 20 ميجابايت.
+                PDF، Word، PowerPoint، أو Excel - حتى 20 ميجابايت.
               </p>
               {fileError ? (
                 <p className="mt-1 text-xs text-destructive">{fileError}</p>

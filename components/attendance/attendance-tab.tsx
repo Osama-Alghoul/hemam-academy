@@ -86,7 +86,7 @@ export function AttendanceTab() {
   const router = useRouter();
   const { user } = useUser();
   // GET /terms needs terms.view, which group_guide/sports_officer/
-  // quran_teacher (this tab's main audience) don't hold — skip the fetch
+  // quran_teacher (this tab's main audience) don't hold - skip the fetch
   // and hide the filter for them instead of 403ing on page load.
   const canFilterByTerm = (user?.permissions ?? []).includes("terms.view");
   // RecordAttendanceDialog requires picking an academic_term_id (BE-required
@@ -97,7 +97,7 @@ export function AttendanceTab() {
   // sports_officer, quran_teacher) instead of exposing a broken dialog.
   const canRecordAttendance = canFilterByTerm;
   // /students/[id] is guarded on students.view + users.view together (see
-  // lib/route-permissions.ts) — same permission pair used for the
+  // lib/route-permissions.ts) - same permission pair used for the
   // /teachers/[id] "linkToProfile" pattern.
   const canOpenStudentProfile =
     (user?.permissions ?? []).includes("students.view") &&
@@ -329,7 +329,7 @@ export function AttendanceTab() {
                     {typeLabels[record.type] ?? record.type}
                   </TableCell>
                   <TableCell>
-                    {record.group?.name ?? record.quran_circle?.name ?? "—"}
+                    {record.group?.name ?? record.quran_circle?.name ?? "-"}
                   </TableCell>
                   <TableCell>{record.date}</TableCell>
                   <TableCell>
@@ -342,7 +342,7 @@ export function AttendanceTab() {
                     </Badge>
                   </TableCell>
                   <TableCell className="max-w-50 whitespace-normal text-muted-foreground">
-                    {record.notes ?? "—"}
+                    {record.notes ?? "-"}
                   </TableCell>
                   <TableCell
                     className="text-left"
@@ -380,7 +380,7 @@ export function AttendanceTab() {
       {meta && meta.lastPage > 1 ? (
         <div className="flex items-center justify-between text-sm text-muted-foreground">
           <p>
-            {meta.total} سجل — صفحة {meta.currentPage} من {meta.lastPage}
+            {meta.total} سجل - صفحة {meta.currentPage} من {meta.lastPage}
           </p>
           <div className="flex items-center gap-2">
             <Button

@@ -312,13 +312,17 @@ export async function getDailyEducationalReport(
 export async function getDailySportsReport(
   filters?: DailyReportFilters,
 ): Promise<DailySportsReport> {
-  return apiFetch<DailySportsReport>(`/reports/daily/sports${buildQuery(filters)}`);
+  return apiFetch<DailySportsReport>(
+    `/reports/daily/sports${buildQuery(filters)}`,
+  );
 }
 
 export async function getDailyQuranReport(
   filters?: DailyQuranReportFilters,
 ): Promise<DailyQuranReport> {
-  return apiFetch<DailyQuranReport>(`/reports/daily/quran${buildQuery(filters)}`);
+  return apiFetch<DailyQuranReport>(
+    `/reports/daily/quran${buildQuery(filters)}`,
+  );
 }
 
 export async function getWeeklyEducationalReport(
@@ -332,16 +336,20 @@ export async function getWeeklyEducationalReport(
 export async function getWeeklyQuranReport(
   filters?: WeeklyReportFilters,
 ): Promise<WeeklyQuranReport> {
-  return apiFetch<WeeklyQuranReport>(`/reports/weekly/quran${buildQuery(filters)}`);
+  return apiFetch<WeeklyQuranReport>(
+    `/reports/weekly/quran${buildQuery(filters)}`,
+  );
 }
 
 export async function getTermSummaryReport(
   filters?: TermSummaryFilters,
 ): Promise<TermSummaryReport> {
-  return apiFetch<TermSummaryReport>(`/reports/term/summary${buildQuery(filters)}`);
+  return apiFetch<TermSummaryReport>(
+    `/reports/term/summary${buildQuery(filters)}`,
+  );
 }
 
-/** GET /reports/financial — gated on financial.view, not reports.view. */
+/** GET /reports/financial - gated on financial.view, not reports.view. */
 export async function getFinancialReport(): Promise<FinancialReport> {
   return apiFetch<FinancialReport>("/reports/financial");
 }

@@ -10,7 +10,7 @@ export interface QuranSurah {
   type: "meccan" | "medinan";
 }
 
-/** GET /quran/surahs — all 114 surahs, for the surah picker on memorization records/next assignments. No permission required. */
+/** GET /quran/surahs - all 114 surahs, for the surah picker on memorization records/next assignments. No permission required. */
 export async function listQuranSurahs(search?: string): Promise<QuranSurah[]> {
   return apiFetch<QuranSurah[]>(`/quran/surahs${buildQuery({ search })}`);
 }

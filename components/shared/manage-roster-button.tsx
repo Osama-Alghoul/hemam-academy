@@ -23,12 +23,16 @@ export interface ManageRosterButtonProps {
 }
 
 /** "إضافة طلاب" trigger + StudentRosterDialog, for the read-only /groups/[id]
- * and /quran/circles/[id] detail pages (server components) — lets a
+ * and /quran/circles/[id] detail pages (server components) - lets a
  * groups.assign_students/quran_circles.assign_students holder manage the
  * roster right from the profile instead of only from the list tab's dialog.
  * Refreshes the server page on close so the roster table below reflects any
  * add/remove made inside the dialog. */
-export function ManageRosterButton({ kind, id, title }: ManageRosterButtonProps) {
+export function ManageRosterButton({
+  kind,
+  id,
+  title,
+}: ManageRosterButtonProps) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
 

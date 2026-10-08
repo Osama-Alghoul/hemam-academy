@@ -30,6 +30,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
+import { staffGenderLabels } from "@/lib/gender";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   Select,
@@ -77,11 +78,11 @@ export interface UsersManagementProps {
   /** Hides create/edit/delete/status actions (used by /teachers for users.view-only roles). */
   readOnly?: boolean;
   /**
-   * Makes rows navigate to `${profileBasePath}/[id]` — "/teachers" for the
+   * Makes rows navigate to `${profileBasePath}/[id]` - "/teachers" for the
    * read-only /teachers view (its own profile page, with circle/group), or
    * "/users" for /users itself (a generic profile: fields + roles +
    * resolved permissions, GET /users/{id}). Coexists fine with the actions
-   * dropdown when not readOnly — that cell stops click propagation.
+   * dropdown when not readOnly - that cell stops click propagation.
    */
   profileBasePath?: "/teachers" | "/users";
 }
@@ -308,7 +309,8 @@ export function UsersManagement({
       {!readOnly && selectedIds.size > 0 ? (
         <div className="flex items-center justify-between gap-3 rounded-lg border border-destructive/30 bg-destructive/5 p-3">
           <p className="text-sm text-foreground">
-            تم تحديد <span className="font-semibold">{selectedIds.size}</span> مستخدم
+            تم تحديد <span className="font-semibold">{selectedIds.size}</span>{" "}
+            مستخدم
           </p>
           <Button
             variant="destructive"
@@ -351,6 +353,7 @@ export function UsersManagement({
               )}
               <TableHead>الاسم</TableHead>
               <TableHead>الجوال</TableHead>
+              <TableHead>الجنس</TableHead>
               <TableHead>الأدوار</TableHead>
               <TableHead>الحالة</TableHead>
               <TableHead>تاريخ الإنشاء</TableHead>
@@ -363,7 +366,7 @@ export function UsersManagement({
             {loading ? (
               Array.from({ length: 5 }).map((_, i) => (
                 <TableRow key={i}>
-                  {Array.from({ length: readOnly ? 5 : 7 }).map((__, j) => (
+                  {Array.from({ length: readOnly ? 6 : 8 }).map((__, j) => (
                     <TableCell key={j}>
                       <Skeleton className="h-4 w-full max-w-32" />
                     </TableCell>
@@ -373,7 +376,7 @@ export function UsersManagement({
             ) : error ? (
               <TableRow>
                 <TableCell
-                  colSpan={readOnly ? 5 : 7}
+                  colSpan={readOnly ? 6 : 8}
                   className="py-10 text-center"
                 >
                   <div className="flex flex-col items-center gap-3 text-sm text-muted-foreground">
@@ -388,7 +391,7 @@ export function UsersManagement({
             ) : users.length === 0 ? (
               <TableRow>
                 <TableCell
-                  colSpan={readOnly ? 5 : 7}
+                  colSpan={readOnly ? 6 : 8}
                   className="py-10 text-center"
                 >
                   <div className="flex flex-col items-center gap-2 text-sm text-muted-foreground">
@@ -402,7 +405,9 @@ export function UsersManagement({
                 <TableRow
                   key={user.id}
                   className={
-                    profileBasePath ? "cursor-pointer hover:bg-muted/50" : undefined
+                    profileBasePath
+                      ? "cursor-pointer hover:bg-muted/50"
+                      : undefined
                   }
                   onClick={
                     profileBasePath
@@ -428,11 +433,14 @@ export function UsersManagement({
                       {user.email}
                     </p>
                   </TableCell>
-                  <TableCell>{user.phone ?? "—"}</TableCell>
+                  <TableCell>{user.phone ?? "-"}</TableCell>
+                  <TableCell>
+                    {user.gender ? staffGenderLabels[user.gender] : "-"}
+                  </TableCell>
                   <TableCell className="whitespace-normal">
                     <div className="flex flex-wrap gap-1">
                       {user.roles.length === 0 ? (
-                        <span className="text-xs text-muted-foreground">—</span>
+                        <span className="text-xs text-muted-foreground">-</span>
                       ) : (
                         user.roles.map((role) => (
                           <Badge key={role} variant="outline">
@@ -450,7 +458,7 @@ export function UsersManagement({
                   <TableCell>
                     {user.created_at
                       ? new Date(user.created_at).toLocaleDateString("ar")
-                      : "—"}
+                      : "-"}
                   </TableCell>
                   {readOnly ? null : (
                     <TableCell
@@ -507,7 +515,7 @@ export function UsersManagement({
       {meta && meta.lastPage > 1 ? (
         <div className="flex items-center justify-between text-sm text-muted-foreground">
           <p>
-            {meta.total} مستخدم — صفحة {meta.currentPage} من {meta.lastPage}
+            {meta.total} مستخدم - صفحة {meta.currentPage} من {meta.lastPage}
           </p>
           <div className="flex items-center gap-2">
             <Button
@@ -580,8 +588,8 @@ export function UsersManagement({
           <AlertDialogHeader>
             <AlertDialogTitle>حذف المستخدمين المحددين</AlertDialogTitle>
             <AlertDialogDescription>
-              هل أنت متأكد من حذف {selectedIds.size} مستخدم؟ لا يمكن التراجع
-              عن هذا الإجراء.
+              هل أنت متأكد من حذف {selectedIds.size} مستخدم؟ لا يمكن التراجع عن
+              هذا الإجراء.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

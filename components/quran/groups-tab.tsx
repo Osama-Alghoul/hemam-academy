@@ -81,12 +81,12 @@ export function GroupsTab() {
   const router = useRouter();
   const { user } = useUser();
   // GET /terms needs terms.view, which group_guide (this tab's main
-  // audience) doesn't hold — skip the fetch and hide the filter instead of
+  // audience) doesn't hold - skip the fetch and hide the filter instead of
   // 403ing on page load.
   const permissions = user?.permissions ?? [];
   const canFilterByTerm = permissions.includes("terms.view");
   // "إضافة مجموعة" and the row actions menu used to render unconditionally
-  // — group_guide (groups.view only) could see and open all of them, then
+  // - group_guide (groups.view only) could see and open all of them, then
   // get a 403 on submit. Gate each on its own BE permission instead.
   const canCreateGroup = permissions.includes("groups.create");
   const canEditGroup = permissions.includes("groups.edit");
@@ -242,11 +242,13 @@ export function GroupsTab() {
             {loading ? (
               Array.from({ length: 4 }).map((_, i) => (
                 <TableRow key={i}>
-                  {Array.from({ length: hasRowActions ? 6 : 5 }).map((__, j) => (
-                    <TableCell key={j}>
-                      <Skeleton className="h-4 w-full max-w-28" />
-                    </TableCell>
-                  ))}
+                  {Array.from({ length: hasRowActions ? 6 : 5 }).map(
+                    (__, j) => (
+                      <TableCell key={j}>
+                        <Skeleton className="h-4 w-full max-w-28" />
+                      </TableCell>
+                    ),
+                  )}
                 </TableRow>
               ))
             ) : error ? (
@@ -286,11 +288,11 @@ export function GroupsTab() {
                   <TableCell className="whitespace-normal font-semibold text-foreground">
                     {group.name}
                   </TableCell>
-                  <TableCell>{group.supervisor?.name ?? "—"}</TableCell>
+                  <TableCell>{group.supervisor?.name ?? "-"}</TableCell>
                   <TableCell>
                     {genderLabels[group.gender] ?? group.gender}
                   </TableCell>
-                  <TableCell>{group.students_count ?? "—"}</TableCell>
+                  <TableCell>{group.students_count ?? "-"}</TableCell>
                   <TableCell>
                     <Badge variant={group.is_active ? "default" : "outline"}>
                       {group.is_active ? "مفعّلة" : "معطّلة"}
@@ -354,7 +356,7 @@ export function GroupsTab() {
       {meta && meta.lastPage > 1 ? (
         <div className="flex items-center justify-between text-sm text-muted-foreground">
           <p>
-            {meta.total} مجموعة — صفحة {meta.currentPage} من {meta.lastPage}
+            {meta.total} مجموعة - صفحة {meta.currentPage} من {meta.lastPage}
           </p>
           <div className="flex items-center gap-2">
             <Button

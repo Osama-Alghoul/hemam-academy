@@ -12,7 +12,7 @@ export function AttendanceManagement() {
   const { user } = useUser();
   const permissions = user?.permissions ?? [];
   // Groups/matrix overviews hit BE endpoints gated on stricter permissions
-  // than the /attendance page guard (attendance.record) — group_guide,
+  // than the /attendance page guard (attendance.record) - group_guide,
   // sports_officer, and quran_teacher can record attendance but don't hold
   // attendance.summary/behavior.view, so they'd only get 403s from those
   // endpoints. Fall back to the flat record tables for them.
@@ -21,7 +21,7 @@ export function AttendanceManagement() {
 
   // The top-level "attendance"/"behavior" tabs each hit their own BE
   // endpoint (GET /attendance needs attendance.view, GET /behavior-incidents
-  // needs behavior.view) — distinct from the page guard (attendance.record).
+  // needs behavior.view) - distinct from the page guard (attendance.record).
   // Every attendance.record holder also holds attendance.view in the live
   // matrix, but sports_officer holds attendance.record without behavior.view,
   // so the "behavior" tab would 403 for it. Hide tabs the viewer can't
@@ -36,7 +36,9 @@ export function AttendanceManagement() {
         {canSeeAttendanceTab ? (
           <TabsTrigger value="attendance">الحضور والغياب</TabsTrigger>
         ) : null}
-        {canSeeBehaviorTab ? <TabsTrigger value="behavior">السلوك</TabsTrigger> : null}
+        {canSeeBehaviorTab ? (
+          <TabsTrigger value="behavior">السلوك</TabsTrigger>
+        ) : null}
       </TabsList>
       {canSeeAttendanceTab ? (
         <TabsContent value="attendance" className="mt-5">

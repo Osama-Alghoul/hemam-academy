@@ -19,11 +19,11 @@ export interface RichTextEditorProps {
 
 /**
  * A minimal rich-text toolbar (bold/italic/underline/strikethrough, lists,
- * font size) over a contentEditable div, built with document.execCommand —
+ * font size) over a contentEditable div, built with document.execCommand -
  * no editor library dependency, since the formatting surface this needs
  * (announcement descriptions) is small and fixed. Deliberately produces only
  * the handful of tags SafeHtml's allowlist expects (b/i/u/s, ul/ol/li,
- * font[size]) — don't add a toolbar control without also allowlisting
+ * font[size]) - don't add a toolbar control without also allowlisting
  * whatever tag/attribute it produces there.
  */
 export function RichTextEditor({
@@ -34,7 +34,7 @@ export function RichTextEditor({
   const editorRef = useRef<HTMLDivElement>(null);
   const initializedRef = useRef(false);
 
-  // Set the initial HTML once instead of on every `value` change — this is
+  // Set the initial HTML once instead of on every `value` change - this is
   // an uncontrolled-ish editable region on purpose, re-syncing innerHTML on
   // every keystroke would fight the browser's own cursor position.
   useEffect(() => {

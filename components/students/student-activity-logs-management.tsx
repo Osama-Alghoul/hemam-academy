@@ -55,7 +55,7 @@ const actionFilterItems: Record<string, string> = {
   ...actionLabels,
 };
 
-// Matches the fields StudentController logs — keep in sync if the BE
+// Matches the fields StudentController logs - keep in sync if the BE
 // snapshot changes.
 const fieldLabels: Record<string, string> = {
   first_name: "الاسم الأول",
@@ -70,7 +70,7 @@ const fieldLabels: Record<string, string> = {
 
 function formatValue(value: unknown): string {
   if (value === null || value === undefined) {
-    return "—";
+    return "-";
   }
   if (typeof value === "boolean") {
     return value ? "نعم" : "لا";
@@ -79,7 +79,7 @@ function formatValue(value: unknown): string {
 }
 
 function formatDateTime(value: string | null): string {
-  return value ? new Date(value).toLocaleString("ar") : "—";
+  return value ? new Date(value).toLocaleString("ar") : "-";
 }
 
 function ChangesDetailDialog({
@@ -93,7 +93,9 @@ function ChangesDetailDialog({
 }) {
   const before = log?.changes?.before ?? {};
   const after = log?.changes?.after ?? {};
-  const keys = Array.from(new Set([...Object.keys(before), ...Object.keys(after)]));
+  const keys = Array.from(
+    new Set([...Object.keys(before), ...Object.keys(after)]),
+  );
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -101,11 +103,14 @@ function ChangesDetailDialog({
         <DialogHeader>
           <DialogTitle>{log?.student_name}</DialogTitle>
           <DialogDescription>
-            {log ? actionLabels[log.action] : ""} — {formatDateTime(log?.created_at ?? null)}
+            {log ? actionLabels[log.action] : ""} -{" "}
+            {formatDateTime(log?.created_at ?? null)}
           </DialogDescription>
         </DialogHeader>
         {keys.length === 0 ? (
-          <p className="text-sm text-muted-foreground">لا توجد تفاصيل مسجّلة.</p>
+          <p className="text-sm text-muted-foreground">
+            لا توجد تفاصيل مسجّلة.
+          </p>
         ) : (
           <div className="space-y-3">
             {keys.map((key) => (
@@ -117,7 +122,9 @@ function ChangesDetailDialog({
                   <p className="mt-1 text-sm text-foreground">
                     {formatValue(before[key])}
                     {" ← "}
-                    <span className="font-semibold">{formatValue(after[key])}</span>
+                    <span className="font-semibold">
+                      {formatValue(after[key])}
+                    </span>
                   </p>
                 ) : (
                   <p className="mt-1 text-sm text-foreground">
@@ -140,13 +147,18 @@ export function StudentActivityLogsManagement() {
   const [error, setError] = useState<string | null>(null);
   const [actionFilter, setActionFilter] = useState("all");
   const [page, setPage] = useState(1);
-  const [detailLog, setDetailLog] = useState<StudentActivityLogResource | null>(null);
+  const [detailLog, setDetailLog] = useState<StudentActivityLogResource | null>(
+    null,
+  );
 
   const fetchLogs = useCallback(() => {
     setLoading(true);
     setError(null);
     listStudentActivityLogs({
-      action: actionFilter !== "all" ? (actionFilter as StudentActivityAction) : undefined,
+      action:
+        actionFilter !== "all"
+          ? (actionFilter as StudentActivityAction)
+          : undefined,
       page,
       per_page: PER_PAGE,
     })
@@ -169,7 +181,7 @@ export function StudentActivityLogsManagement() {
     fetchLogs();
   }, [fetchLogs]);
 
-  // Exports only the page currently loaded on screen — deliberately, per
+  // Exports only the page currently loaded on screen - deliberately, per
   // the admin's request: this is a page-by-page log viewer, never a
   // "download everything" export.
   function exportCurrentPage() {
@@ -181,7 +193,7 @@ export function StudentActivityLogsManagement() {
           formatDateTime(log.created_at),
           actionLabels[log.action] ?? log.action,
           log.student_name,
-          log.performed_by_user?.name ?? "—",
+          log.performed_by_user?.name ?? "-",
         ]),
       ],
     };
@@ -194,7 +206,8 @@ export function StudentActivityLogsManagement() {
   return (
     <div className="space-y-5">
       <div className="rounded-xl border border-border bg-muted/30 p-3 text-sm text-muted-foreground">
-        يعرض هذا السجل عمليات إضافة/تعديل/حذف الطلاب لآخر 30 يوماً فقط — يُحذف ما هو أقدم تلقائياً.
+        يعرض هذا السجل عمليات إضافة/تعديل/حذف الطلاب لآخر 30 يوماً فقط - يُحذف
+        ما هو أقدم تلقائياً.
       </div>
 
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -290,7 +303,7 @@ export function StudentActivityLogsManagement() {
                   <TableCell className="font-medium text-foreground">
                     {log.student_name}
                   </TableCell>
-                  <TableCell>{log.performed_by_user?.name ?? "—"}</TableCell>
+                  <TableCell>{log.performed_by_user?.name ?? "-"}</TableCell>
                   <TableCell className="text-left">
                     <Button
                       variant="ghost"
@@ -311,7 +324,7 @@ export function StudentActivityLogsManagement() {
       {meta && meta.lastPage > 1 ? (
         <div className="flex items-center justify-between text-sm text-muted-foreground">
           <p>
-            {meta.total} سجل — صفحة {meta.currentPage} من {meta.lastPage}
+            {meta.total} سجل - صفحة {meta.currentPage} من {meta.lastPage}
           </p>
           <div className="flex items-center gap-2">
             <Button

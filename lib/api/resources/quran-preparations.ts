@@ -1,13 +1,18 @@
 "use server";
 
 import type { UserResource } from "@/lib/auth";
-import { apiFetch, apiFetchPaginated, buildQuery, performAction } from "../http";
+import {
+  apiFetch,
+  apiFetchPaginated,
+  buildQuery,
+  performAction,
+} from "../http";
 import type { ActionResponse, PaginatedResult } from "../types";
 import type { PreparationAttachmentResource } from "./preparation-attachments";
 import type { QuranCircleResource } from "./quran-circles";
 import type { AcademicTermResource } from "./terms";
 
-// Mirrors WorkshopPreparationStatus — same draft/submitted/approved/rejected
+// Mirrors WorkshopPreparationStatus - same draft/submitted/approved/rejected
 // lifecycle, same submit/approve/reject BE endpoints.
 export type QuranPreparationStatus =
   | "draft"
@@ -34,7 +39,7 @@ export interface QuranPreparationResource {
   reviewed_by: number | null;
   reviewed_by_user?: UserResource | null;
   notes: string | null;
-  // A short write-up addressed to parents ("ماذا أخذ الطلاب اليوم") — distinct
+  // A short write-up addressed to parents ("ماذا أخذ الطلاب اليوم") - distinct
   // from the internal taqeen_verses/tadabbur_notes/majlis_quran/notes fields
   // above, which stay admin/supervisor-facing only. Surfaced to the
   // student's parent via GET /parent/children/{id}/session-notes once
@@ -138,12 +143,14 @@ export async function updateQuranPreparation(
   });
 }
 
-export async function deleteQuranPreparation(id: number): Promise<ActionResponse> {
+export async function deleteQuranPreparation(
+  id: number,
+): Promise<ActionResponse> {
   return performAction(`/quran-preparations/${id}`, { method: "DELETE" });
 }
 
 /**
- * POST /quran-preparations/{id}/attachments — always multipart, additive
+ * POST /quran-preparations/{id}/attachments - always multipart, additive
  * (doesn't replace existing attachments). Max 16MB per file, pdf/doc/docx or
  * an image, enforced BE-side.
  */
@@ -186,6 +193,9 @@ export async function rejectQuranPreparation(
 ): Promise<ActionResponse<QuranPreparationResource>> {
   return performAction<QuranPreparationResource>(
     `/quran-preparations/${id}/reject`,
-    { method: "POST", body: JSON.stringify({ rejection_reason: rejectionReason }) },
+    {
+      method: "POST",
+      body: JSON.stringify({ rejection_reason: rejectionReason }),
+    },
   );
 }

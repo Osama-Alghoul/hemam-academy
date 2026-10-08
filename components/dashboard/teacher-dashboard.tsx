@@ -38,21 +38,33 @@ import { QuranPreparationFormDialog } from "@/components/quran/quran-preparation
 import { QuranPreparationsTab } from "@/components/quran/quran-preparations-tab";
 import { AnnouncementFormDialog } from "@/components/shared/announcement-form-dialog";
 
-export function TeacherDashboard() {
+/**
+ * hideWhenEmpty: set when this dashboard is stacked under another role's
+ * dashboard on the same page (e.g. a quran_supervisor who was also granted
+ * quran_teacher). In that case "nothing assigned / nothing today" means
+ * render nothing at all instead of the empty state, and no loading skeleton
+ * either, so an unused secondary role doesn't add noise.
+ */
+export function TeacherDashboard({
+  hideWhenEmpty = false,
+}: {
+  hideWhenEmpty?: boolean;
+} = {}) {
   const [circle, setCircle] = useState<QuranCircleResource | null>(null);
   const [notAssigned, setNotAssigned] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [attendanceOpen, setAttendanceOpen] = useState(false);
   const [recitationOpen, setRecitationOpen] = useState(false);
-  const [recitationPresetStudentId, setRecitationPresetStudentId] =
-    useState<number | undefined>(undefined);
+  const [recitationPresetStudentId, setRecitationPresetStudentId] = useState<
+    number | undefined
+  >(undefined);
   // Bumped after a successful recitation save to remount (and refetch)
   // MemorizationRecordsList below.
   const [recordsRefreshKey, setRecordsRefreshKey] = useState(0);
 
   // Whether the circle's upcoming session (by its default_day_of_week) has
-  // a quran_preparation on file yet — null while checking, or when there's
+  // a quran_preparation on file yet - null while checking, or when there's
   // no upcoming-session concept to check (no current term).
   const [prepStatus, setPrepStatus] = useState<{
     needed: boolean;
@@ -117,6 +129,9 @@ export function TeacherDashboard() {
   useEffect(load, []);
 
   if (loading) {
+    if (hideWhenEmpty) {
+      return null;
+    }
     return (
       <div className="space-y-4">
         <Skeleton className="h-24 rounded-2xl" />
@@ -138,6 +153,9 @@ export function TeacherDashboard() {
   }
 
   if (notAssigned || !circle) {
+    if (hideWhenEmpty) {
+      return null;
+    }
     return (
       <div className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-border bg-card p-10 text-center text-sm text-muted-foreground">
         <CalendarX2 className="size-6" />
@@ -248,7 +266,7 @@ export function TeacherDashboard() {
         open={recitationOpen}
         onOpenChange={setRecitationOpen}
         onSuccess={() => {
-          // Don't close here — the dialog stays open for its own "الورد
+          // Don't close here - the dialog stays open for its own "الورد
           // القادم" step after a successful save, and closes itself
           // (onOpenChange) once that step is skipped or saved.
           setRecordsRefreshKey((k) => k + 1);

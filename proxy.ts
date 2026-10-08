@@ -45,7 +45,7 @@ export function proxy(request: NextRequest) {
 
   // Beyond "is there a token", check the route actually matches what the
   // BE's live permission matrix grants this user (see
-  // lib/route-permissions.ts — the same guards each page.tsx and the nav
+  // lib/route-permissions.ts - the same guards each page.tsx and the nav
   // re-check server/client-side, kept in one place here).
   if (!isPublicPath) {
     const guard = getRouteGuard(pathname);

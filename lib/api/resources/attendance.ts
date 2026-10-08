@@ -1,6 +1,11 @@
 "use server";
 
-import { apiFetch, apiFetchPaginated, buildQuery, performAction } from "../http";
+import {
+  apiFetch,
+  apiFetchPaginated,
+  buildQuery,
+  performAction,
+} from "../http";
 import type { ActionResponse, PaginatedResult } from "../types";
 
 export type AttendanceType = "educational" | "quranic" | "sports" | "general";
@@ -11,7 +16,12 @@ export interface AttendanceResource {
   academic_term_id: number;
   academic_term?: { id: number; name: string; code: string };
   student_id: number;
-  student?: { id: number; full_name: string; gender: string; quran_path: string };
+  student?: {
+    id: number;
+    full_name: string;
+    gender: string;
+    quran_path: string;
+  };
   group_id: number | null;
   group?: { id: number; name: string };
   quran_circle_id: number | null;
@@ -82,7 +92,9 @@ export interface UpdateAttendanceRequest {
 export async function listAttendance(
   filters?: AttendanceFilters,
 ): Promise<PaginatedResult<AttendanceResource>> {
-  return apiFetchPaginated<AttendanceResource>(`/attendance${buildQuery(filters)}`);
+  return apiFetchPaginated<AttendanceResource>(
+    `/attendance${buildQuery(filters)}`,
+  );
 }
 
 export async function getAttendance(id: number): Promise<AttendanceResource> {
@@ -155,7 +167,7 @@ export interface GroupAttendanceSummary {
   students: GroupAttendanceStudentSummary[];
 }
 
-/** Groups overview for the attendance homepage — each group with its guide, rate, and students. */
+/** Groups overview for the attendance homepage - each group with its guide, rate, and students. */
 export async function getAttendanceGroupsSummary(filters?: {
   academic_term_id?: number;
 }): Promise<GroupAttendanceSummary[]> {
@@ -187,9 +199,9 @@ export interface CircleAttendanceSummary {
 // Quran circles are a separate concept from educational groups (a student
 // can belong to a circle without belonging to any group, and vice versa),
 // so attendance recorded against a circle never shows up in
-// getAttendanceGroupsSummary — this is the circle-scoped counterpart, backed
+// getAttendanceGroupsSummary - this is the circle-scoped counterpart, backed
 // by its own BE endpoint.
-/** Circles overview for the attendance homepage — each circle with its teacher, rate, and students. */
+/** Circles overview for the attendance homepage - each circle with its teacher, rate, and students. */
 export async function getAttendanceCirclesSummary(filters?: {
   academic_term_id?: number;
 }): Promise<CircleAttendanceSummary[]> {

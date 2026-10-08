@@ -30,7 +30,11 @@ import { AnnouncementFormDialog } from "@/components/shared/announcement-form-di
  * attendance and behavior for it. Shows the "لا يوجد اي نشاط اليوم" empty
  * state when GET /groups/my 404s (no group assigned at all).
  */
-export function GroupGuideDashboard() {
+export function GroupGuideDashboard({
+  hideWhenEmpty = false,
+}: {
+  hideWhenEmpty?: boolean;
+} = {}) {
   const [group, setGroup] = useState<GroupResource | null>(null);
   const [notAssigned, setNotAssigned] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -106,6 +110,7 @@ export function GroupGuideDashboard() {
   }
 
   if (loading) {
+    if (hideWhenEmpty) {return null;}
     return <Skeleton className="h-40 rounded-2xl" />;
   }
 
@@ -122,6 +127,7 @@ export function GroupGuideDashboard() {
   }
 
   if (notAssigned || !group) {
+    if (hideWhenEmpty) {return null;}
     return (
       <div className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-border bg-card p-10 text-center text-sm text-muted-foreground">
         <CalendarX2 className="size-6" />

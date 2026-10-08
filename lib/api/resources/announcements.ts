@@ -7,7 +7,7 @@ import type { ActionResponse, PaginatedResult } from "../types";
 export interface AnnouncementResource {
   id: number;
   title: string;
-  // Rich HTML from the posting teacher's editor — render through the
+  // Rich HTML from the posting teacher's editor - render through the
   // SafeHtml component (sanitizes before dangerouslySetInnerHTML), never
   // render this raw.
   description: string;
@@ -21,7 +21,7 @@ export interface AnnouncementResource {
 }
 
 export interface AnnouncementFilters {
-  // announcements.manage only — ignored (server always scopes to
+  // announcements.manage only - ignored (server always scopes to
   // non-expired) for everyone else.
   status?: "active" | "expired";
   per_page?: number;
@@ -43,7 +43,7 @@ export async function listAnnouncements(
   );
 }
 
-/** POST /announcements — needs announcements.create. Multipart only when an image is attached. */
+/** POST /announcements - needs announcements.create. Multipart only when an image is attached. */
 export async function createAnnouncement(
   input: StoreAnnouncementRequest,
   image?: File | null,
@@ -71,7 +71,7 @@ export async function createAnnouncement(
 }
 
 /**
- * PUT /announcements/{id} — needs announcements.manage. The only supported
+ * PUT /announcements/{id} - needs announcements.manage. The only supported
  * update is expires_at: pass null to "republish" (clear the expiry, visible
  * again indefinitely) or a new future date to re-schedule it.
  */
@@ -85,7 +85,7 @@ export async function updateAnnouncementExpiry(
   });
 }
 
-/** DELETE /announcements/{id} — needs announcements.manage. */
+/** DELETE /announcements/{id} - needs announcements.manage. */
 export async function deleteAnnouncement(id: number): Promise<ActionResponse> {
   return performAction(`/announcements/${id}`, { method: "DELETE" });
 }

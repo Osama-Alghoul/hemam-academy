@@ -30,7 +30,7 @@ export interface TeacherProfile {
   educational_group: TeacherEducationalGroupProfile | null;
 }
 
-/** GET /teachers/{id} — needs users.view, same as the /teachers list. */
+/** GET /teachers/{id} - needs users.view, same as the /teachers list. */
 export async function getTeacherProfile(id: number): Promise<TeacherProfile> {
   return apiFetch<TeacherProfile>(`/teachers/${id}`);
 }

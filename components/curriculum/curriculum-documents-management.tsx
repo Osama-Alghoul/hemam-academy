@@ -55,7 +55,7 @@ const PER_PAGE = 15;
 
 function formatFileSize(bytes: number | null): string {
   if (!bytes) {
-    return "—";
+    return "-";
   }
   const mb = bytes / (1024 * 1024);
   return mb >= 1 ? `${mb.toFixed(1)} MB` : `${Math.round(bytes / 1024)} KB`;
@@ -236,7 +236,7 @@ export function CurriculumDocumentsManagement({
                       {categoryLabels[doc.category] ?? doc.category}
                     </Badge>
                   </TableCell>
-                  <TableCell>{doc.academic_term?.name ?? "—"}</TableCell>
+                  <TableCell>{doc.academic_term?.name ?? "-"}</TableCell>
                   {canManage ? (
                     <TableCell>
                       {doc.visible_roles.length === 0
@@ -247,7 +247,7 @@ export function CurriculumDocumentsManagement({
                     </TableCell>
                   ) : null}
                   <TableCell>{formatFileSize(doc.file_size)}</TableCell>
-                  <TableCell>{doc.uploaded_by_user?.name ?? "—"}</TableCell>
+                  <TableCell>{doc.uploaded_by_user?.name ?? "-"}</TableCell>
                   {canManage ? (
                     <TableCell className="text-left">
                       <Button
@@ -270,7 +270,7 @@ export function CurriculumDocumentsManagement({
       {meta && meta.lastPage > 1 ? (
         <div className="flex items-center justify-between text-sm text-muted-foreground">
           <p>
-            {meta.total} ملف — صفحة {meta.currentPage} من {meta.lastPage}
+            {meta.total} ملف - صفحة {meta.currentPage} من {meta.lastPage}
           </p>
           <div className="flex items-center gap-2">
             <Button

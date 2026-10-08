@@ -1,7 +1,12 @@
 "use server";
 
 import type { UserResource } from "@/lib/auth";
-import { apiFetch, apiFetchPaginated, buildQuery, performAction } from "../http";
+import {
+  apiFetch,
+  apiFetchPaginated,
+  buildQuery,
+  performAction,
+} from "../http";
 import type { ActionResponse, PaginatedResult } from "../types";
 import type { GroupResource } from "./groups";
 import type { PreparationAttachmentResource } from "./preparation-attachments";
@@ -9,7 +14,7 @@ import type { AcademicTermResource } from "./terms";
 import type { WorkshopResource } from "./workshops";
 
 // The spec leaves `status` untyped (just `string`); these values are inferred
-// from the submit/approve/reject actions below — verify against a live record
+// from the submit/approve/reject actions below - verify against a live record
 // before relying on this set.
 export type WorkshopPreparationStatus =
   | "draft"
@@ -38,7 +43,7 @@ export interface WorkshopPreparationResource {
   reviewed_by: number | null;
   reviewed_by_user?: UserResource | null;
   notes: string | null;
-  // A short write-up addressed to parents ("ماذا أخذ الطلاب اليوم") — distinct
+  // A short write-up addressed to parents ("ماذا أخذ الطلاب اليوم") - distinct
   // from the internal preparation_stage/deepening_stage/application_stage/
   // notes fields above, which stay admin/supervisor-facing only. Surfaced to
   // the student's parent via GET /parent/children/{id}/session-notes once
@@ -114,10 +119,13 @@ export async function createWorkshopPreparation(
   attachments?: File[],
 ): Promise<ActionResponse<WorkshopPreparationResource>> {
   if (!attachments || attachments.length === 0) {
-    return performAction<WorkshopPreparationResource>("/workshop-preparations", {
-      method: "POST",
-      body: JSON.stringify(input),
-    });
+    return performAction<WorkshopPreparationResource>(
+      "/workshop-preparations",
+      {
+        method: "POST",
+        body: JSON.stringify(input),
+      },
+    );
   }
 
   const formData = new FormData();
@@ -141,18 +149,23 @@ export async function updateWorkshopPreparation(
   id: number,
   input: UpdateWorkshopPreparationRequest,
 ): Promise<ActionResponse<WorkshopPreparationResource>> {
-  return performAction<WorkshopPreparationResource>(`/workshop-preparations/${id}`, {
-    method: "PUT",
-    body: JSON.stringify(input),
-  });
+  return performAction<WorkshopPreparationResource>(
+    `/workshop-preparations/${id}`,
+    {
+      method: "PUT",
+      body: JSON.stringify(input),
+    },
+  );
 }
 
-export async function deleteWorkshopPreparation(id: number): Promise<ActionResponse> {
+export async function deleteWorkshopPreparation(
+  id: number,
+): Promise<ActionResponse> {
   return performAction(`/workshop-preparations/${id}`, { method: "DELETE" });
 }
 
 /**
- * POST /workshop-preparations/{id}/attachments — always multipart, additive
+ * POST /workshop-preparations/{id}/attachments - always multipart, additive
  * (doesn't replace existing attachments). Max 16MB per file, pdf/doc/docx or
  * an image, enforced BE-side.
  */
@@ -195,6 +208,9 @@ export async function rejectWorkshopPreparation(
 ): Promise<ActionResponse<WorkshopPreparationResource>> {
   return performAction<WorkshopPreparationResource>(
     `/workshop-preparations/${id}/reject`,
-    { method: "POST", body: JSON.stringify({ rejection_reason: rejectionReason }) },
+    {
+      method: "POST",
+      body: JSON.stringify({ rejection_reason: rejectionReason }),
+    },
   );
 }

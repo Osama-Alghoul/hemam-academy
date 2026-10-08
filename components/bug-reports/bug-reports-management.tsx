@@ -40,7 +40,7 @@ import {
 const PER_PAGE = 15;
 
 export interface BugReportsManagementProps {
-  /** bug_reports.manage — gates the status-update action only; viewing the list just needs the page's own bug_reports.view guard. */
+  /** bug_reports.manage - gates the status-update action only; viewing the list just needs the page's own bug_reports.view guard. */
   canManage?: boolean;
 }
 
@@ -77,7 +77,8 @@ export function BugReportsManagement({
     setError(null);
     listBugReports({
       search: search || undefined,
-      status: statusFilter !== "all" ? (statusFilter as BugReportStatus) : undefined,
+      status:
+        statusFilter !== "all" ? (statusFilter as BugReportStatus) : undefined,
       page,
       per_page: PER_PAGE,
     })
@@ -87,7 +88,7 @@ export function BugReportsManagement({
           page > result.pagination.totalPages
         ) {
           // The current page emptied out (e.g. the last report on it was
-          // resolved off the list via a status filter) — step back instead
+          // resolved off the list via a status filter) - step back instead
           // of showing a blank table.
           setPage(result.pagination.totalPages);
           return;
@@ -99,9 +100,7 @@ export function BugReportsManagement({
         setTotal(result.pagination.total);
       })
       .catch((err: unknown) => {
-        setError(
-          err instanceof Error ? err.message : "تعذر تحميل البلاغات.",
-        );
+        setError(err instanceof Error ? err.message : "تعذر تحميل البلاغات.");
       })
       .finally(() => setLoading(false));
   }, [search, statusFilter, page]);
@@ -210,19 +209,25 @@ export function BugReportsManagement({
               reports.map((report) => (
                 <TableRow
                   key={report.id}
-                  className={canManage ? "cursor-pointer hover:bg-muted/50" : undefined}
-                  onClick={canManage ? () => setManageTarget(report) : undefined}
+                  className={
+                    canManage ? "cursor-pointer hover:bg-muted/50" : undefined
+                  }
+                  onClick={
+                    canManage ? () => setManageTarget(report) : undefined
+                  }
                 >
                   <TableCell className="whitespace-normal font-semibold text-foreground">
                     {report.title}
                   </TableCell>
-                  <TableCell>{report.user.name ?? "—"}</TableCell>
+                  <TableCell>{report.user.name ?? "-"}</TableCell>
                   <TableCell className="max-w-40 truncate text-xs text-muted-foreground">
-                    {report.page_url ?? "—"}
+                    {report.page_url ?? "-"}
                   </TableCell>
                   <TableCell>
                     <Badge
-                      variant={report.status === "resolved" ? "default" : "outline"}
+                      variant={
+                        report.status === "resolved" ? "default" : "outline"
+                      }
                     >
                       {report.status_label}
                     </Badge>
@@ -230,7 +235,7 @@ export function BugReportsManagement({
                   <TableCell>
                     {report.created_at
                       ? new Date(report.created_at).toLocaleDateString("ar")
-                      : "—"}
+                      : "-"}
                   </TableCell>
                   {canManage ? (
                     <TableCell className="text-left">
@@ -256,7 +261,7 @@ export function BugReportsManagement({
       {totalPages > 1 ? (
         <div className="flex items-center justify-between text-sm text-muted-foreground">
           <p>
-            {total} بلاغ — صفحة {currentPage} من {totalPages}
+            {total} بلاغ - صفحة {currentPage} من {totalPages}
           </p>
           <div className="flex items-center gap-2">
             <Button

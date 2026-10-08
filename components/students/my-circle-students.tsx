@@ -114,7 +114,7 @@ export function MyCircleStudents() {
                   <TableCell>{profile.total_memorized_juz} جزء</TableCell>
                   <TableCell>{profile.target_daily_pages} صفحة</TableCell>
                   <TableCell className="whitespace-normal text-xs text-muted-foreground">
-                    {profile.notes ?? "—"}
+                    {profile.notes ?? "-"}
                   </TableCell>
                 </TableRow>
               ))

@@ -18,7 +18,7 @@ import { toast } from "@/components/ui/toast";
 
 export interface BulkCreateAccountsDialogProps {
   kind: "student" | "parent";
-  /** Specific ids (e.g. the current selection) — omit to create accounts
+  /** Specific ids (e.g. the current selection) - omit to create accounts
    * for every student/parent that doesn't have one yet. */
   ids?: number[];
   open: boolean;
@@ -110,13 +110,15 @@ export function BulkCreateAccountsDialog({
           <>
             <DialogHeader>
               <DialogTitle>إنشاء حسابات دخول</DialogTitle>
-              <DialogDescription>سيتم إنشاء حسابات لـ {targetLabel}.</DialogDescription>
+              <DialogDescription>
+                سيتم إنشاء حسابات لـ {targetLabel}.
+              </DialogDescription>
             </DialogHeader>
             <div className="flex items-start gap-2 rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-foreground">
               <AlertTriangle className="mt-0.5 size-4 shrink-0 text-destructive" />
               <p>
                 ستحصل بعد الإنشاء على ملف Excel يحوي البريد الإلكتروني وكلمة
-                المرور لكل حساب — يجب حفظه فورًا، فكلمات المرور تُخزَّن مشفّرة
+                المرور لكل حساب - يجب حفظه فورًا، فكلمات المرور تُخزَّن مشفّرة
                 ولا يمكن استرجاعها لاحقًا.
               </p>
             </div>
@@ -143,7 +145,7 @@ export function BulkCreateAccountsDialog({
             <DialogHeader>
               <DialogTitle>تم إنشاء {accounts.length} حساب</DialogTitle>
               <DialogDescription>
-                نزّل الملف الآن ودوّن كلمات المرور — لن تظهر مرة أخرى.
+                نزّل الملف الآن ودوّن كلمات المرور - لن تظهر مرة أخرى.
               </DialogDescription>
             </DialogHeader>
             <Button type="button" variant="outline" onClick={handleDownload}>

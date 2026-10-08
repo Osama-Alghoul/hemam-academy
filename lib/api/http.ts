@@ -45,7 +45,7 @@ async function request(path: string, init?: RequestInit): Promise<Response> {
   const cookieStore = await cookies();
   const token = cookieStore.get("auth_token")?.value;
   // A FormData body (file uploads, e.g. the memorization-record audio
-  // recording) must NOT get an explicit Content-Type — fetch sets its own
+  // recording) must NOT get an explicit Content-Type - fetch sets its own
   // multipart/form-data boundary automatically, and a hardcoded
   // "application/json" here would silently break the upload.
   const isFormData = init?.body instanceof FormData;
@@ -77,7 +77,7 @@ async function redirectIfUnauthenticated(res: Response): Promise<void> {
     cookieStore.delete("auth_token");
     cookieStore.delete("user_data");
   } catch {
-    // Cookie mutation is only allowed in a Server Action/Route Handler —
+    // Cookie mutation is only allowed in a Server Action/Route Handler -
     // when this runs during a plain Server Component render instead, the
     // delete is skipped, but the redirect below still fires either way.
   }
@@ -116,7 +116,7 @@ export async function apiFetch<T>(
  * For the rare endpoint whose JSON envelope doesn't match either the
  * standard `{success,message,data}` shape or the paginated
  * `{data,meta,links}` shape (e.g. `BugReportController::index()`'s
- * `{success,message,pending_count,data,pagination}` — a different
+ * `{success,message,pending_count,data,pagination}` - a different
  * pagination key/shape than `apiFetchPaginated` expects, plus an extra
  * sibling field). Returns the whole parsed body so the caller destructures
  * whatever it needs. Throws ApiError on failure, same as apiFetch.
@@ -159,7 +159,7 @@ export async function apiFetchPaginated<T>(
 }
 
 /**
- * For POST/PUT/DELETE/PATCH requests. Never throws — mirrors loginAction's
+ * For POST/PUT/DELETE/PATCH requests. Never throws - mirrors loginAction's
  * ActionResponse contract so forms can drive it via useTransition.
  */
 export async function performAction<T = undefined>(
@@ -177,7 +177,7 @@ export async function performAction<T = undefined>(
     };
   }
 
-  // Outside the try/catch above on purpose — redirect() throws a special
+  // Outside the try/catch above on purpose - redirect() throws a special
   // Next.js error that a catch block would otherwise swallow.
   await redirectIfUnauthenticated(res);
 

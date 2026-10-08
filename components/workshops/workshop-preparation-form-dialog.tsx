@@ -114,7 +114,7 @@ export interface WorkshopPreparationFormDialogProps {
   mode: "create" | "edit";
   preparation?: WorkshopPreparationResource;
   // Create-mode-only prefill for a "quick action" launch (e.g. a dashboard's
-  // "تحضير" button aimed at a specific group's upcoming session) — the
+  // "تحضير" button aimed at a specific group's upcoming session) - the
   // pickers stay editable, just pre-set instead of empty.
   defaultTermId?: number;
   defaultGroupId?: number;
@@ -155,7 +155,7 @@ export function WorkshopPreparationFormDialog({
   const [uploadingAttachments, setUploadingAttachments] = useState(false);
   // Create-mode-only: files picked before the record exists, sent in the
   // same request that creates it (see createWorkshopPreparation's optional
-  // `attachments` param) — no separate follow-up call needed.
+  // `attachments` param) - no separate follow-up call needed.
   const [pendingFiles, setPendingFiles] = useState<File[]>([]);
 
   useEffect(() => {
@@ -551,7 +551,7 @@ export function WorkshopPreparationFormDialog({
                   }
                 />
                 <p className="mt-1 text-xs text-muted-foreground">
-                  PDF أو Word أو صورة — حتى 16 ميجابايت لكل ملف.
+                  PDF أو Word أو صورة - حتى 16 ميجابايت لكل ملف.
                   {pendingFiles.length > 0
                     ? ` (${pendingFiles.length} ملف محدد)`
                     : ""}

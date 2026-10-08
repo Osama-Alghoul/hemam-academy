@@ -1,5 +1,5 @@
 // Static Arabic display labels for the real RBAC model (roles/permissions
-// come from the API as machine names — see the README's RBAC table for the
+// come from the API as machine names - see the README's RBAC table for the
 // live source these were confirmed against).
 
 export const roleLabels: Record<string, string> = {
@@ -7,7 +7,7 @@ export const roleLabels: Record<string, string> = {
   general_manager: "المدير التنفيذي",
   // New role (Anan, 2026-09-26): same permissions as general_manager, only
   // difference is BE-side automatic gender scoping (GenderScoped trait on
-  // Student/Group/QuranCircle/SportsActivity) — male manager sees male data,
+  // Student/Group/QuranCircle/SportsActivity) - male manager sees male data,
   // female manager sees female data. Any FE role-string branch keyed on
   // "general_manager" needs this alongside it, not instead of it.
   female_general_manager: "المديرة التنفيذية",
@@ -22,7 +22,7 @@ export const roleLabels: Record<string, string> = {
 
 // The 11 keys above are the legacy coarse permission set (still granted to
 // some roles). Everything below was added when the BE moved to a granular,
-// per-action permission per resource — confirmed live against
+// per-action permission per resource - confirmed live against
 // academy-api.rowwadhimam.org/docs/api and /system/permissions-matrix.
 export const permissionLabels: Record<string, string> = {
   "system.admin": "صلاحيات مدير النظام الكلية",

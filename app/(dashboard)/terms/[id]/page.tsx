@@ -29,7 +29,7 @@ export default async function TermDetailPage({
   }
 
   const user = await getCurrentUser();
-  // Same audience as the terms list — GET /terms/{term} needs the same
+  // Same audience as the terms list - GET /terms/{term} needs the same
   // terms.view permission as GET /terms.
   if (!user || !getRouteGuard("/terms")!(user)) {
     redirect("/");
@@ -83,8 +83,8 @@ export default async function TermDetailPage({
             label="الحالة"
             value={statusLabels[term.status] ?? term.status}
           />
-          <Field label="تاريخ البداية" value={term.start_date ?? "—"} />
-          <Field label="تاريخ النهاية" value={term.end_date ?? "—"} />
+          <Field label="تاريخ البداية" value={term.start_date ?? "-"} />
+          <Field label="تاريخ النهاية" value={term.end_date ?? "-"} />
           <Field label="عدد الجلسات" value={String(term.total_sessions)} />
           {term.enrollments_count !== undefined ? (
             <Field
@@ -98,7 +98,7 @@ export default async function TermDetailPage({
               value={
                 term.default_subscription_fee != null
                   ? `${term.default_subscription_fee}`
-                  : "—"
+                  : "-"
               }
             />
           ) : null}
@@ -107,7 +107,7 @@ export default async function TermDetailPage({
             value={
               term.created_at
                 ? new Date(term.created_at).toLocaleDateString("ar")
-                : "—"
+                : "-"
             }
           />
         </dl>

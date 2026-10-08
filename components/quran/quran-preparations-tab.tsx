@@ -88,12 +88,12 @@ type DialogState = {
 
 export interface QuranPreparationsTabProps {
   // When given, locks the list to this circle (hides the circle picker and
-  // forces the filter) — used to embed an own-circle-only view on a
+  // forces the filter) - used to embed an own-circle-only view on a
   // quran_teacher's dashboard instead of the general cross-circle browse
   // page, which they no longer have access to (see lib/route-permissions.ts).
   circleId?: number;
   // The dashboard's own hero section already has a dedicated "التحضير
-  // القرآني" create action — don't duplicate it here when embedded there.
+  // القرآني" create action - don't duplicate it here when embedded there.
   hideCreateButton?: boolean;
 }
 
@@ -452,12 +452,9 @@ export function QuranPreparationsTab({
                                 اعتماد
                               </DropdownMenuItem>
                             ) : null}
-                            {preparation.status === "submitted" &&
-                            canReject ? (
+                            {preparation.status === "submitted" && canReject ? (
                               <DropdownMenuItem
-                                onClick={() =>
-                                  setRejectTarget(preparation.id)
-                                }
+                                onClick={() => setRejectTarget(preparation.id)}
                               >
                                 <X className="size-4" />
                                 رفض
@@ -490,7 +487,7 @@ export function QuranPreparationsTab({
       {meta && meta.lastPage > 1 ? (
         <div className="flex items-center justify-between text-sm text-muted-foreground">
           <p>
-            {meta.total} تحضير — صفحة {meta.currentPage} من {meta.lastPage}
+            {meta.total} تحضير - صفحة {meta.currentPage} من {meta.lastPage}
           </p>
           <div className="flex items-center gap-2">
             <Button

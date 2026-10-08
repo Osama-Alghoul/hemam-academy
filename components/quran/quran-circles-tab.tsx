@@ -84,17 +84,19 @@ export function QuranCirclesTab() {
   const router = useRouter();
   const { user } = useUser();
   // GET /terms needs terms.view, which quran_teacher (this tab's main
-  // audience) doesn't hold — skip the fetch and hide the filter instead of
+  // audience) doesn't hold - skip the fetch and hide the filter instead of
   // 403ing on page load.
   const permissions = user?.permissions ?? [];
   const canFilterByTerm = permissions.includes("terms.view");
-  // "إضافة حلقة" and the row actions menu used to render unconditionally —
+  // "إضافة حلقة" and the row actions menu used to render unconditionally -
   // quran_teacher (quran_circles.view only) could see and open all of them,
   // then get a 403 on submit. Gate each on its own BE permission instead.
   const canCreateCircle = permissions.includes("quran_circles.create");
   const canEditCircle = permissions.includes("quran_circles.edit");
   const canDeleteCircle = permissions.includes("quran_circles.delete");
-  const canAssignStudents = permissions.includes("quran_circles.assign_students");
+  const canAssignStudents = permissions.includes(
+    "quran_circles.assign_students",
+  );
   const hasRowActions = canEditCircle || canAssignStudents || canDeleteCircle;
 
   const [circles, setCircles] = useState<QuranCircleResource[]>([]);
@@ -246,11 +248,13 @@ export function QuranCirclesTab() {
             {loading ? (
               Array.from({ length: 4 }).map((_, i) => (
                 <TableRow key={i}>
-                  {Array.from({ length: hasRowActions ? 7 : 6 }).map((__, j) => (
-                    <TableCell key={j}>
-                      <Skeleton className="h-4 w-full max-w-28" />
-                    </TableCell>
-                  ))}
+                  {Array.from({ length: hasRowActions ? 7 : 6 }).map(
+                    (__, j) => (
+                      <TableCell key={j}>
+                        <Skeleton className="h-4 w-full max-w-28" />
+                      </TableCell>
+                    ),
+                  )}
                 </TableRow>
               ))
             ) : error ? (
@@ -290,11 +294,11 @@ export function QuranCirclesTab() {
                   <TableCell className="whitespace-normal font-semibold text-foreground">
                     {circle.name}
                   </TableCell>
-                  <TableCell>{circle.teacher?.name ?? "—"}</TableCell>
+                  <TableCell>{circle.teacher?.name ?? "-"}</TableCell>
                   <TableCell>
                     {genderLabels[circle.gender] ?? circle.gender}
                   </TableCell>
-                  <TableCell>{circle.students_count ?? "—"}</TableCell>
+                  <TableCell>{circle.students_count ?? "-"}</TableCell>
                   <TableCell>{circle.max_capacity}</TableCell>
                   <TableCell>
                     <Badge variant={circle.is_active ? "default" : "outline"}>
@@ -359,7 +363,7 @@ export function QuranCirclesTab() {
       {meta && meta.lastPage > 1 ? (
         <div className="flex items-center justify-between text-sm text-muted-foreground">
           <p>
-            {meta.total} حلقة — صفحة {meta.currentPage} من {meta.lastPage}
+            {meta.total} حلقة - صفحة {meta.currentPage} من {meta.lastPage}
           </p>
           <div className="flex items-center gap-2">
             <Button

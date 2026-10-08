@@ -19,8 +19,11 @@ function escapeXml(value: string): string {
 // A plain .xlsx file needs a zip-based binary format we'd otherwise have to
 // pull in a library for. Excel (and Google Sheets/LibreOffice) also open
 // SpreadsheetML XML directly when saved with a .xls extension, so this
-// builds that instead — a real, multi-row spreadsheet with zero dependencies.
-function buildWorkbookXml(sheetName: string, sections: ExportSection[]): string {
+// builds that instead - a real, multi-row spreadsheet with zero dependencies.
+function buildWorkbookXml(
+  sheetName: string,
+  sections: ExportSection[],
+): string {
   const rowsXml = sections
     .flatMap((section) => [
       `<Row><Cell ss:StyleID="Header"><Data ss:Type="String">${escapeXml(section.title)}</Data></Cell></Row>`,

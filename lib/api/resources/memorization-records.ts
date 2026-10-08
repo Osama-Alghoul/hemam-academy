@@ -1,7 +1,12 @@
 "use server";
 
 import type { UserResource } from "@/lib/auth";
-import { apiFetch, apiFetchPaginated, buildQuery, performAction } from "../http";
+import {
+  apiFetch,
+  apiFetchPaginated,
+  buildQuery,
+  performAction,
+} from "../http";
 import type { ActionResponse, PaginatedResult } from "../types";
 import type { StudentResource } from "./students";
 import type { AcademicTermResource } from "./terms";
@@ -50,7 +55,7 @@ export interface MemorizationRecordResource {
   audio_url: string | null;
   date: string | null;
   notes: string | null;
-  // Distinct from `notes` — a note the teacher deliberately flags for the
+  // Distinct from `notes` - a note the teacher deliberately flags for the
   // Qur'anic supervisor's attention, surfaced in QuranSupervisorDashboard.
   supervisor_note: string | null;
   created_at: string | null;
@@ -93,7 +98,8 @@ export interface StoreMemorizationRecordRequest {
   supervisor_note?: string | null;
 }
 
-export type UpdateMemorizationRecordRequest = Partial<StoreMemorizationRecordRequest>;
+export type UpdateMemorizationRecordRequest =
+  Partial<StoreMemorizationRecordRequest>;
 
 export interface ShareMemorizationReportResult {
   record_id: number;
@@ -131,7 +137,7 @@ export async function getStudentMemorizationRecords(
 /**
  * `audioFile` uploads the recitation recording alongside the record in one
  * request (POST /memorization-records accepts audio_file as a multipart
- * field). Passed as a `File` specifically (not a plain `Blob`) — Next.js's
+ * field). Passed as a `File` specifically (not a plain `Blob`) - Next.js's
  * Server Action argument serialization has documented support for File
  * objects crossing the client→server boundary, which a MediaRecorder Blob
  * doesn't get on its own, so wrap it client-side first (`new File([blob], ...)`).
@@ -172,13 +178,18 @@ export async function updateMemorizationRecord(
   id: number,
   input: UpdateMemorizationRecordRequest,
 ): Promise<ActionResponse<MemorizationRecordResource>> {
-  return performAction<MemorizationRecordResource>(`/memorization-records/${id}`, {
-    method: "PUT",
-    body: JSON.stringify(input),
-  });
+  return performAction<MemorizationRecordResource>(
+    `/memorization-records/${id}`,
+    {
+      method: "PUT",
+      body: JSON.stringify(input),
+    },
+  );
 }
 
-export async function deleteMemorizationRecord(id: number): Promise<ActionResponse> {
+export async function deleteMemorizationRecord(
+  id: number,
+): Promise<ActionResponse> {
   return performAction(`/memorization-records/${id}`, { method: "DELETE" });
 }
 

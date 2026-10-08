@@ -274,7 +274,7 @@ const LoginPage = () => {
               </span>
             </div>
             <p className="mt-3 text-[11px] text-muted-foreground/80">
-              © 2026 رواد الهمم — جميع الحقوق محفوظة
+              © 2026 رواد الهمم - جميع الحقوق محفوظة
             </p>
           </div>
         </div>

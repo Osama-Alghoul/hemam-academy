@@ -58,7 +58,7 @@ export default async function QuranCircleDetailPage({
   }
 
   const user = await getCurrentUser();
-  // GET /quran-circles/{id} needs quran_circles.view — see lib/route-permissions.ts.
+  // GET /quran-circles/{id} needs quran_circles.view - see lib/route-permissions.ts.
   if (!user || !getRouteGuard(`/quran/circles/${id}`)!(user)) {
     redirect("/");
   }
@@ -82,7 +82,7 @@ export default async function QuranCircleDetailPage({
               circle.quran_path,
           )
           .catch(() => circle.quran_path)
-      : Promise.resolve("—"),
+      : Promise.resolve("-"),
     getQuranCircleStudents(id, 200)
       .then((r) => r.items)
       .catch(() => [] as StudentResource[]),
@@ -92,7 +92,9 @@ export default async function QuranCircleDetailPage({
   // Full student profile route needs students.view + users.view together.
   const canOpenStudentProfile =
     permissions.includes("students.view") && permissions.includes("users.view");
-  const canAssignStudents = permissions.includes("quran_circles.assign_students");
+  const canAssignStudents = permissions.includes(
+    "quran_circles.assign_students",
+  );
 
   return (
     <main className="mx-auto max-w-375 space-y-7 p-5 md:p-9">
@@ -118,12 +120,14 @@ export default async function QuranCircleDetailPage({
       </section>
 
       <div className="rounded-2xl border border-border bg-card p-6 shadow-sm">
-        <h3 className="mb-4 text-lg font-bold text-foreground">بيانات الحلقة</h3>
+        <h3 className="mb-4 text-lg font-bold text-foreground">
+          بيانات الحلقة
+        </h3>
         <dl className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          <Field label="المعلم" value={circle.teacher?.name ?? "—"} />
+          <Field label="المعلم" value={circle.teacher?.name ?? "-"} />
           <Field
             label="الفصل الدراسي"
-            value={circle.academic_term?.name ?? "—"}
+            value={circle.academic_term?.name ?? "-"}
           />
           <Field
             label="الجنس"
@@ -138,7 +142,7 @@ export default async function QuranCircleDetailPage({
               circle.default_day_of_week
             }
           />
-          <Field label="وقت اللقاء" value={circle.default_time ?? "—"} />
+          <Field label="وقت اللقاء" value={circle.default_time ?? "-"} />
           <Field
             label="عدد الطلاب"
             value={String(circle.students_count ?? students.length)}
@@ -148,18 +152,14 @@ export default async function QuranCircleDetailPage({
             value={
               circle.created_at
                 ? new Date(circle.created_at).toLocaleDateString("ar")
-                : "—"
+                : "-"
             }
           />
         </dl>
         {circle.description ? (
           <div className="mt-4">
-            <p className="text-xs font-semibold text-muted-foreground">
-              الوصف
-            </p>
-            <p className="mt-1 text-sm text-foreground">
-              {circle.description}
-            </p>
+            <p className="text-xs font-semibold text-muted-foreground">الوصف</p>
+            <p className="mt-1 text-sm text-foreground">{circle.description}</p>
           </div>
         ) : null}
       </div>

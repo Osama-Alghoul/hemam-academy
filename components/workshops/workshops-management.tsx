@@ -11,9 +11,9 @@ export function WorkshopsManagement() {
 
   // Each tab hits a BE endpoint gated on its own permission, distinct from
   // the /workshops page guard (workshops.view OR workshop_preparations.view)
-  // — hide tabs the viewer can't actually use instead of showing a 403.
+  // - hide tabs the viewer can't actually use instead of showing a 403.
   // Sports activities used to have a third tab here too, but it just
-  // duplicated /sports-activities once its rows started navigating there —
+  // duplicated /sports-activities once its rows started navigating there -
   // removed in favor of that standalone page being the only place for it.
   const canSeeWorkshops = permissions.includes("workshops.view");
   const canSeePreparations = permissions.includes("workshop_preparations.view");

@@ -122,10 +122,7 @@ export function SportsActivityDetailDialog({
       return;
     }
     setUploadingAttachments(true);
-    const result = await uploadSportsPreparationAttachments(
-      activityId,
-      files,
-    );
+    const result = await uploadSportsPreparationAttachments(activityId, files);
     setUploadingAttachments(false);
     if (!result.success) {
       toast.add({
@@ -210,19 +207,19 @@ export function SportsActivityDetailDialog({
                     <span className="font-semibold text-foreground">
                       الإحماء:{" "}
                     </span>
-                    {activity.preparation.warmup_plan ?? "—"}
+                    {activity.preparation.warmup_plan ?? "-"}
                   </p>
                   <p>
                     <span className="font-semibold text-foreground">
                       التمارين الأساسية:{" "}
                     </span>
-                    {activity.preparation.main_drills ?? "—"}
+                    {activity.preparation.main_drills ?? "-"}
                   </p>
                   <p>
                     <span className="font-semibold text-foreground">
                       المعدات المطلوبة:{" "}
                     </span>
-                    {activity.preparation.required_equipment ?? "—"}
+                    {activity.preparation.required_equipment ?? "-"}
                   </p>
                 </div>
               ) : null}
@@ -298,9 +295,9 @@ export function SportsActivityDetailDialog({
                           `#${evaluation.student_id}`}
                       </p>
                       <p className="mt-1 text-xs text-muted-foreground">
-                        اللياقة: {evaluation.fitness_score ?? "—"} — المهارة:{" "}
-                        {evaluation.skill_score ?? "—"} — الروح الرياضية:{" "}
-                        {evaluation.sportsmanship_score ?? "—"} — المتوسط:{" "}
+                        اللياقة: {evaluation.fitness_score ?? "-"} - المهارة:{" "}
+                        {evaluation.skill_score ?? "-"} - الروح الرياضية:{" "}
+                        {evaluation.sportsmanship_score ?? "-"} - المتوسط:{" "}
                         {evaluation.average_score}
                       </p>
                     </div>

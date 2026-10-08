@@ -46,7 +46,7 @@ export function BulkImportStudentsDialog({
   const [fileError, setFileError] = useState<string | null>(null);
   const [result, setResult] = useState<BulkImportResult | null>(null);
 
-  // Indices into result.duplicates — the array itself never gets spliced
+  // Indices into result.duplicates - the array itself never gets spliced
   // (only filtered for display via `addedIndexes`), so an index stays a
   // stable identity for the lifetime of a given result.
   const [selectedIndexes, setSelectedIndexes] = useState<Set<number>>(
@@ -66,7 +66,7 @@ export function BulkImportStudentsDialog({
   function handleClose(nextOpen: boolean) {
     if (!nextOpen) {
       reset();
-      // A prior successful (even partially) import may have added students —
+      // A prior successful (even partially) import may have added students -
       // refresh the list either way, harmless if nothing changed.
       if (result) {
         onSuccess();
@@ -117,7 +117,9 @@ export function BulkImportStudentsDialog({
 
   function toggleSelectAll(checked: boolean) {
     setSelectedIndexes(
-      checked ? new Set(pendingDuplicates.map(({ index }) => index)) : new Set(),
+      checked
+        ? new Set(pendingDuplicates.map(({ index }) => index))
+        : new Set(),
     );
   }
 
@@ -171,12 +173,13 @@ export function BulkImportStudentsDialog({
             <div className="flex items-center gap-2 rounded-lg border border-border bg-muted/40 p-3 text-sm">
               <CheckCircle2 className="size-5 shrink-0 text-primary" />
               <p className="text-foreground">
-                تمت إضافة <span className="font-semibold">{result.success_count}</span> طالب
-                بنجاح
+                تمت إضافة{" "}
+                <span className="font-semibold">{result.success_count}</span>{" "}
+                طالب بنجاح
                 {result.errors_count > 0 ? (
                   <>
                     {" "}
-                    — تعذّرت إضافة{" "}
+                    - تعذّرت إضافة{" "}
                     <span className="font-semibold text-destructive">
                       {result.errors_count}
                     </span>{" "}
@@ -188,7 +191,7 @@ export function BulkImportStudentsDialog({
                 {result.duplicates_count > 0 ? (
                   <>
                     {" "}
-                    — تم تجاهل{" "}
+                    - تم تجاهل{" "}
                     <span className="font-semibold text-amber-600 dark:text-amber-500">
                       {result.duplicates_count}
                     </span>{" "}
@@ -207,7 +210,7 @@ export function BulkImportStudentsDialog({
                   >
                     <AlertCircle className="mt-0.5 size-3.5 shrink-0 text-destructive" />
                     <p className="text-foreground">
-                      {err.national_id ? `(${err.national_id}) — ` : ""}
+                      {err.national_id ? `(${err.national_id}) - ` : ""}
                       {err.message}
                     </p>
                   </div>
@@ -286,17 +289,17 @@ export function BulkImportStudentsDialog({
                           {duplicate.source === "database"
                             ? "موجود مسبقًا في قاعدة البيانات"
                             : "مكرر داخل نفس الملف"}
-                          {" — "}
+                          {" - "}
                           {genderLabels[duplicate.existing.gender] ??
                             duplicate.existing.gender}
                           {duplicate.existing.birth_date
-                            ? ` — تاريخ الميلاد: ${duplicate.existing.birth_date}`
+                            ? ` - تاريخ الميلاد: ${duplicate.existing.birth_date}`
                             : ""}
                           {duplicate.existing.school
-                            ? ` — المدرسة: ${duplicate.existing.school}`
+                            ? ` - المدرسة: ${duplicate.existing.school}`
                             : ""}
                           {duplicate.existing.father_phone
-                            ? ` — هاتف الأب: ${duplicate.existing.father_phone}`
+                            ? ` - هاتف الأب: ${duplicate.existing.father_phone}`
                             : ""}
                         </p>
                       </div>
@@ -320,7 +323,8 @@ export function BulkImportStudentsDialog({
                 }}
               />
               <p className="mt-1 text-xs text-muted-foreground">
-                Excel أو CSV — حتى 10 ميجابايت. يجب أن يحتوي الملف على صف ترويسة.
+                Excel أو CSV - حتى 10 ميجابايت. يجب أن يحتوي الملف على صف
+                ترويسة.
               </p>
               {fileError ? (
                 <p className="mt-1 text-xs text-destructive">{fileError}</p>
@@ -330,7 +334,11 @@ export function BulkImportStudentsDialog({
         )}
 
         <DialogFooter className="mt-2">
-          <Button type="button" variant="outline" onClick={() => handleClose(false)}>
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => handleClose(false)}
+          >
             {result ? "إغلاق" : "إلغاء"}
           </Button>
           {!result ? (

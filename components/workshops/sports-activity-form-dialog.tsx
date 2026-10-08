@@ -20,6 +20,11 @@ import {
 import { listUsers } from "@/lib/api/resources/users";
 import { listGroups, type GroupResource } from "@/lib/api/resources/groups";
 import type { UserResource } from "@/lib/auth";
+import {
+  defaultGender,
+  restrictGenderLabels,
+  staffFitsGender,
+} from "@/lib/gender";
 import { useUser } from "@/components/user-context";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -80,13 +85,14 @@ function buildDefaultValues(
   activity: SportsActivityResource | undefined,
   isSportsOfficer: boolean,
   currentUserId: number | undefined,
+  user?: UserResource | null,
 ): FormValues {
   return {
     academic_term_id: activity?.academic_term_id
       ? String(activity.academic_term_id)
       : "",
     title: activity?.title ?? "",
-    gender: activity?.gender ?? "male",
+    gender: activity?.gender ?? defaultGender(user, "male"),
     description: activity?.description ?? "",
     activity_type: activity?.activity_type ?? "",
     activity_date: activity?.activity_date ?? "",
@@ -125,7 +131,7 @@ export function SportsActivityFormDialog({
   const [coaches, setCoaches] = useState<UserResource[]>([]);
   const [groups, setGroups] = useState<GroupResource[]>([]);
   const { user } = useUser();
-  // sports_officer isn't a coach-picker role — every activity they add is
+  // sports_officer isn't a coach-picker role - every activity they add is
   // theirs, unlike an admin/supervisor who assigns any sports_officer.
   const isSportsOfficer = user?.roles.includes("sports_officer") ?? false;
   const canPickGroup = user?.permissions.includes("groups.view") ?? false;
@@ -154,17 +160,42 @@ export function SportsActivityFormDialog({
     handleSubmit,
     setError,
     reset,
+    watch,
     formState: { errors },
   } = useForm<FormValues>({
     resolver: zodResolver(schema),
-    defaultValues: buildDefaultValues(activity, isSportsOfficer, user?.id),
+    defaultValues: buildDefaultValues(
+      activity,
+      isSportsOfficer,
+      user?.id,
+      user,
+    ),
   });
 
   useEffect(() => {
     if (open) {
-      reset(buildDefaultValues(activity, isSportsOfficer, user?.id));
+      reset(buildDefaultValues(activity, isSportsOfficer, user?.id, user));
     }
-  }, [open, activity, isSportsOfficer, user?.id, reset]);
+  }, [open, activity, isSportsOfficer, user, reset]);
+
+  // Male/female separation (lib/gender.ts): only the viewer's own gender
+  // (+ mixed), and only coaches/groups that fit the selected gender.
+  const genderValue = watch("gender");
+  const genderOptions = restrictGenderLabels(
+    genderLabels,
+    user,
+    activity?.gender,
+  );
+  const fittingCoaches = coaches.filter(
+    (c) =>
+      staffFitsGender(c.gender, genderValue) || c.id === activity?.coach_id,
+  );
+  const fittingGroups = groups.filter(
+    (g) =>
+      g.gender === "mixed" ||
+      staffFitsGender(g.gender, genderValue) ||
+      g.id === activity?.group_id,
+  );
 
   function onSubmit(values: FormValues) {
     startTransition(async () => {
@@ -255,8 +286,8 @@ export function SportsActivityFormDialog({
           <DialogDescription>
             {mode === "create"
               ? "أدخل بيانات النشاط الجديد."
-              : "حدّث بيانات النشاط."}
-            {" "}الحقول المميّزة بـ * مطلوبة، والباقي اختياري ويمكن تركه فارغًا.
+              : "حدّث بيانات النشاط."}{" "}
+            الحقول المميّزة بـ * مطلوبة، والباقي اختياري ويمكن تركه فارغًا.
           </DialogDescription>
         </DialogHeader>
 
@@ -361,7 +392,7 @@ export function SportsActivityFormDialog({
                 name="gender"
                 render={({ field }) => (
                   <Select
-                    items={genderLabels}
+                    items={genderOptions}
                     value={field.value}
                     onValueChange={(v) => field.onChange(v)}
                   >
@@ -369,7 +400,7 @@ export function SportsActivityFormDialog({
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                      {Object.entries(genderLabels).map(([value, label]) => (
+                      {Object.entries(genderOptions).map(([value, label]) => (
                         <SelectItem key={value} value={value}>
                           {label}
                         </SelectItem>
@@ -378,7 +409,9 @@ export function SportsActivityFormDialog({
                   </Select>
                 )}
               />
-              <FieldError errors={errors.gender ? [errors.gender] : undefined} />
+              <FieldError
+                errors={errors.gender ? [errors.gender] : undefined}
+              />
             </Field>
 
             <div className="grid grid-cols-2 gap-3">
@@ -421,7 +454,7 @@ export function SportsActivityFormDialog({
                   render={({ field }) => (
                     <Select
                       items={Object.fromEntries(
-                        groups.map((g) => [String(g.id), g.name]),
+                        fittingGroups.map((g) => [String(g.id), g.name]),
                       )}
                       value={field.value}
                       onValueChange={(v) => field.onChange(v ?? "")}
@@ -430,7 +463,7 @@ export function SportsActivityFormDialog({
                         <SelectValue placeholder="بدون مجموعة (نشاط عام)" />
                       </SelectTrigger>
                       <SelectContent>
-                        {groups.map((g) => (
+                        {fittingGroups.map((g) => (
                           <SelectItem key={g.id} value={String(g.id)}>
                             {g.name}
                           </SelectItem>
@@ -459,7 +492,7 @@ export function SportsActivityFormDialog({
                     render={({ field }) => (
                       <Select
                         items={Object.fromEntries(
-                          coaches.map((c) => [String(c.id), c.name]),
+                          fittingCoaches.map((c) => [String(c.id), c.name]),
                         )}
                         value={field.value}
                         onValueChange={(v) => field.onChange(v ?? "")}
@@ -468,7 +501,7 @@ export function SportsActivityFormDialog({
                           <SelectValue placeholder="بدون مدرّب" />
                         </SelectTrigger>
                         <SelectContent>
-                          {coaches.map((c) => (
+                          {fittingCoaches.map((c) => (
                             <SelectItem key={c.id} value={String(c.id)}>
                               {c.name}
                             </SelectItem>
@@ -506,7 +539,9 @@ export function SportsActivityFormDialog({
                     </Select>
                   )}
                 />
-                <FieldError errors={errors.status ? [errors.status] : undefined} />
+                <FieldError
+                  errors={errors.status ? [errors.status] : undefined}
+                />
               </Field>
             </div>
 

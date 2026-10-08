@@ -91,7 +91,7 @@ export interface StudentsManagementProps {
   canEdit?: boolean;
   /** students.delete */
   canDelete?: boolean;
-  /** users.view — required in addition to students.view to open the full detail page (it includes the linked login account) */
+  /** users.view - required in addition to students.view to open the full detail page (it includes the linked login account) */
   canViewDetails?: boolean;
 }
 
@@ -104,10 +104,11 @@ export function StudentsManagement({
   const router = useRouter();
   const { user } = useUser();
   // quran_paths.view is narrower than students.view (group_guide/
-  // sports_officer/quran_teacher can see this list but don't hold it) —
+  // sports_officer/quran_teacher can see this list but don't hold it) -
   // skip the fetch entirely for them instead of a doomed 403.
-  const canViewQuranPaths = user?.permissions.includes("quran_paths.view") ?? false;
-  // parents.view is narrower than students.edit too — quran_supervisor
+  const canViewQuranPaths =
+    user?.permissions.includes("quran_paths.view") ?? false;
+  // parents.view is narrower than students.edit too - quran_supervisor
   // holds the latter (can open the edit dialog) but not the former.
   const canViewParents = user?.permissions.includes("parents.view") ?? false;
   const canCreateAccounts = user?.permissions.includes("users.create") ?? false;
@@ -118,7 +119,9 @@ export function StudentsManagement({
   const [meta, setMeta] = useState<PaginationMeta | null>(null);
   const [parents, setParents] = useState<ParentResource[]>([]);
   const [stages, setStages] = useState<EducationalStageResource[]>([]);
-  const [quranPathLabels, setQuranPathLabels] = useState<Record<string, string>>({});
+  const [quranPathLabels, setQuranPathLabels] = useState<
+    Record<string, string>
+  >({});
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -154,7 +157,7 @@ export function StudentsManagement({
 
   useEffect(() => {
     if (canViewParents) {
-      // 500, not the previous 100 — the picker needs every parent, not a
+      // 500, not the previous 100 - the picker needs every parent, not a
       // paginated subset, and 100 was silently cutting off the list once
       // the academy had more than 100 parent profiles.
       listParents({ per_page: 500 })
@@ -205,7 +208,7 @@ export function StudentsManagement({
 
   useEffect(() => {
     fetchStudents();
-    // Selection is page/filter-scoped — a ticked id from a previous page's
+    // Selection is page/filter-scoped - a ticked id from a previous page's
     // result set shouldn't silently ride along into a bulk-delete later.
     setSelectedIds(new Set());
   }, [fetchStudents]);
@@ -355,7 +358,8 @@ export function StudentsManagement({
       {canBulkSelect && selectedIds.size > 0 ? (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-destructive/30 bg-destructive/5 p-3">
           <p className="text-sm text-foreground">
-            تم تحديد <span className="font-semibold">{selectedIds.size}</span> طالب
+            تم تحديد <span className="font-semibold">{selectedIds.size}</span>{" "}
+            طالب
           </p>
           <div className="flex items-center gap-2">
             {canCreateAccounts ? (
@@ -398,7 +402,9 @@ export function StudentsManagement({
                     }
                     onCheckedChange={(checked) =>
                       setSelectedIds(
-                        checked ? new Set(students.map((s) => s.id)) : new Set(),
+                        checked
+                          ? new Set(students.map((s) => s.id))
+                          : new Set(),
                       )
                     }
                     aria-label="تحديد الكل"
@@ -424,21 +430,16 @@ export function StudentsManagement({
             {loading ? (
               Array.from({ length: 5 }).map((_, i) => (
                 <TableRow key={i}>
-                  {Array.from({ length: columnCount }).map(
-                    (__, j) => (
-                      <TableCell key={j}>
-                        <Skeleton className="h-4 w-full max-w-32" />
-                      </TableCell>
-                    ),
-                  )}
+                  {Array.from({ length: columnCount }).map((__, j) => (
+                    <TableCell key={j}>
+                      <Skeleton className="h-4 w-full max-w-32" />
+                    </TableCell>
+                  ))}
                 </TableRow>
               ))
             ) : error ? (
               <TableRow>
-                <TableCell
-                  colSpan={columnCount}
-                  className="py-10 text-center"
-                >
+                <TableCell colSpan={columnCount} className="py-10 text-center">
                   <div className="flex flex-col items-center gap-3 text-sm text-muted-foreground">
                     <AlertCircle className="size-6 text-destructive" />
                     {error}
@@ -450,10 +451,7 @@ export function StudentsManagement({
               </TableRow>
             ) : students.length === 0 ? (
               <TableRow>
-                <TableCell
-                  colSpan={columnCount}
-                  className="py-10 text-center"
-                >
+                <TableCell colSpan={columnCount} className="py-10 text-center">
                   <div className="flex flex-col items-center gap-2 text-sm text-muted-foreground">
                     <GraduationCap className="size-6" />
                     لا يوجد طلاب مطابقون.
@@ -496,7 +494,7 @@ export function StudentsManagement({
                       </p>
                     ) : null}
                   </TableCell>
-                  <TableCell>{student.parent?.name ?? "—"}</TableCell>
+                  <TableCell>{student.parent?.name ?? "-"}</TableCell>
                   <TableCell>
                     {student.educational_stage_label ??
                       student.educational_stage}
@@ -504,8 +502,8 @@ export function StudentsManagement({
                   <TableCell>
                     {quranPathLabels[student.quran_path] ?? student.quran_path}
                   </TableCell>
-                  <TableCell>{student.quran_circle_name ?? "—"}</TableCell>
-                  <TableCell>{student.group_name ?? "—"}</TableCell>
+                  <TableCell>{student.quran_circle_name ?? "-"}</TableCell>
+                  <TableCell>{student.group_name ?? "-"}</TableCell>
                   <TableCell>
                     <Badge variant={student.is_active ? "default" : "outline"}>
                       {student.is_active ? "نشط" : "موقوف"}
@@ -517,14 +515,16 @@ export function StudentsManagement({
                     </Badge>
                   </TableCell>
                   <TableCell>
-                    <Badge variant={student.is_paid ? "default" : "destructive"}>
+                    <Badge
+                      variant={student.is_paid ? "default" : "destructive"}
+                    >
                       {student.is_paid ? "مدفوع" : "غير مدفوع"}
                     </Badge>
                   </TableCell>
                   <TableCell>
                     {student.created_at
                       ? new Date(student.created_at).toLocaleDateString("ar")
-                      : "—"}
+                      : "-"}
                   </TableCell>
                   {hasRowActions ? (
                     <TableCell
@@ -597,7 +597,7 @@ export function StudentsManagement({
       {meta && meta.lastPage > 1 ? (
         <div className="flex items-center justify-between text-sm text-muted-foreground">
           <p>
-            {meta.total} طالب — صفحة {meta.currentPage} من {meta.lastPage}
+            {meta.total} طالب - صفحة {meta.currentPage} من {meta.lastPage}
           </p>
           <div className="flex items-center gap-2">
             <Button

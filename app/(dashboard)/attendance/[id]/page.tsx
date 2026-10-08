@@ -21,7 +21,7 @@ function Field({ label, value }: { label: string; value: string }) {
 }
 
 function formatDate(value: string | null | undefined): string {
-  return value ? new Date(value).toLocaleDateString("ar") : "—";
+  return value ? new Date(value).toLocaleDateString("ar") : "-";
 }
 
 export default async function AttendanceDetailPage({
@@ -36,7 +36,7 @@ export default async function AttendanceDetailPage({
   }
 
   const user = await getCurrentUser();
-  // GET /attendance/{id} is gated on attendance.view — see lib/route-permissions.ts.
+  // GET /attendance/{id} is gated on attendance.view - see lib/route-permissions.ts.
   if (!user || !getRouteGuard(`/attendance/${id}`)!(user)) {
     redirect("/");
   }
@@ -83,14 +83,14 @@ export default async function AttendanceDetailPage({
           <Field label="التاريخ" value={record.date} />
           <Field
             label="الفصل الدراسي"
-            value={record.academic_term?.name ?? "—"}
+            value={record.academic_term?.name ?? "-"}
           />
-          <Field label="المجموعة" value={record.group?.name ?? "—"} />
+          <Field label="المجموعة" value={record.group?.name ?? "-"} />
           <Field
             label="الحلقة القرآنية"
-            value={record.quran_circle?.name ?? "—"}
+            value={record.quran_circle?.name ?? "-"}
           />
-          <Field label="سجّله" value={record.recorder?.name ?? "—"} />
+          <Field label="سجّله" value={record.recorder?.name ?? "-"} />
           <Field label="تاريخ الإنشاء" value={formatDate(record.created_at)} />
           <Field label="آخر تحديث" value={formatDate(record.updated_at)} />
         </dl>

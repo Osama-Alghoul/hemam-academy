@@ -33,7 +33,7 @@ export async function getSystemInfo(): Promise<SystemInfoResource> {
   return apiFetch<SystemInfoResource>("/system/info");
 }
 
-/** Public endpoint — no auth required. Live source of truth for the RBAC model. */
+/** Public endpoint - no auth required. Live source of truth for the RBAC model. */
 export async function getPermissionsMatrix(): Promise<PermissionsMatrixResource> {
   return apiFetch<PermissionsMatrixResource>("/system/permissions-matrix");
 }

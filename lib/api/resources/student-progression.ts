@@ -18,10 +18,10 @@ export interface LearnerAxis {
     tajweed_points: number;
     commitment_points: number;
   };
-  /** Signed — admin-added/subtracted points for this axis/term, see StudentPointAdjustment. */
+  /** Signed - admin-added/subtracted points for this axis/term, see StudentPointAdjustment. */
   manual_adjustment_points: number;
   // A direct override (see overrideStudentProgressionAxis) replaces `points`
-  // outright — when is_overridden is true, `points` IS override_points,
+  // outright - when is_overridden is true, `points` IS override_points,
   // and the formula/adjustment breakdown above is shown for reference only.
   is_overridden: boolean;
   override_points: number | null;
@@ -62,7 +62,7 @@ export interface InitiatorAxis {
   next_threshold_points: number;
   progress_percentage: number;
   // Confirmed live: can come back null instead of 0 for a freshly-created
-  // score row — treat as 0 when displaying.
+  // score row - treat as 0 when displaying.
   major_initiatives_count: number | null;
   initiative_positions_count: number | null;
   manual_adjustment_points: number;
@@ -92,7 +92,7 @@ export interface LogInitiativeRequest {
   count?: number;
 }
 
-/** GET /students/{id}/progression-summary — needs students.view (near-universal). */
+/** GET /students/{id}/progression-summary - needs students.view (near-universal). */
 export async function getStudentProgression(
   studentId: number,
 ): Promise<StudentProgressionSummary> {
@@ -101,7 +101,7 @@ export async function getStudentProgression(
   );
 }
 
-/** POST /students/{id}/initiatives — needs behavior.create. Returns the recalculated summary. */
+/** POST /students/{id}/initiatives - needs behavior.create. Returns the recalculated summary. */
 export async function logStudentInitiative(
   studentId: number,
   input: LogInitiativeRequest,
@@ -129,12 +129,12 @@ export interface StudentPointAdjustmentResource {
 export interface StorePointAdjustmentRequest {
   academic_term_id?: number | null;
   axis: ProgressionAxis;
-  /** Signed — positive to add, negative to subtract. Never 0. */
+  /** Signed - positive to add, negative to subtract. Never 0. */
   points: number;
   reason: string;
 }
 
-/** GET /students/{id}/point-adjustments — needs student_points.adjust (super_admin only). */
+/** GET /students/{id}/point-adjustments - needs student_points.adjust (super_admin only). */
 export async function listPointAdjustments(
   studentId: number,
 ): Promise<StudentPointAdjustmentResource[]> {
@@ -143,7 +143,7 @@ export async function listPointAdjustments(
   );
 }
 
-/** POST /students/{id}/point-adjustments — needs student_points.adjust. Returns the recalculated summary. */
+/** POST /students/{id}/point-adjustments - needs student_points.adjust. Returns the recalculated summary. */
 export async function addPointAdjustment(
   studentId: number,
   input: StorePointAdjustmentRequest,
@@ -154,9 +154,9 @@ export async function addPointAdjustment(
   );
 }
 
-/** POST /students/{id}/progression-override — needs student_points.adjust
+/** POST /students/{id}/progression-override - needs student_points.adjust
  * (super_admin only). Replaces the axis's final points outright, bypassing
- * the formula — pass points: null to clear the override and revert to the
+ * the formula - pass points: null to clear the override and revert to the
  * computed value. Returns the recalculated summary. */
 export async function overrideStudentProgressionAxis(
   studentId: number,

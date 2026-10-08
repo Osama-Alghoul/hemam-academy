@@ -14,7 +14,7 @@ function escapeXml(value: string): string {
 // A plain .xlsx file needs a zip-based binary format we'd otherwise have to
 // pull in a library for. Excel (and Google Sheets/LibreOffice) also open
 // SpreadsheetML XML directly when saved with a .xls extension, so this
-// builds that instead — a real, multi-sheet spreadsheet with zero
+// builds that instead - a real, multi-sheet spreadsheet with zero
 // dependencies. Each sheet's first row is treated as its header row.
 function buildWorkbookXml(sheets: XlsSheet[]): string {
   const sheetsXml = sheets
@@ -45,8 +45,11 @@ ${sheetsXml}
 </Workbook>`;
 }
 
-/** Client-only — builds and triggers a download of a multi-sheet .xls workbook. */
-export function downloadXlsWorkbook(fileName: string, sheets: XlsSheet[]): void {
+/** Client-only - builds and triggers a download of a multi-sheet .xls workbook. */
+export function downloadXlsWorkbook(
+  fileName: string,
+  sheets: XlsSheet[],
+): void {
   const xml = buildWorkbookXml(sheets);
   const blob = new Blob([xml], { type: "application/vnd.ms-excel" });
   const url = URL.createObjectURL(blob);

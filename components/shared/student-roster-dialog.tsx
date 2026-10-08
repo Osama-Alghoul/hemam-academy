@@ -20,7 +20,10 @@ import {
   listEducationalStages,
   type EducationalStageResource,
 } from "@/lib/api/resources/educational-stages";
-import { listQuranPaths, type QuranPathResource } from "@/lib/api/resources/quran-paths";
+import {
+  listQuranPaths,
+  type QuranPathResource,
+} from "@/lib/api/resources/quran-paths";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
@@ -64,7 +67,7 @@ export function StudentRosterDialog({
   const [error, setError] = useState<string | null>(null);
   const [pendingId, setPendingId] = useState<number | null>(null);
 
-  // Candidate ("addable students") search/filter/sort — this replaces what
+  // Candidate ("addable students") search/filter/sort - this replaces what
   // used to be a single flat <Select> over up to 200 students with no way
   // to search, which is what made adding a student to a large circle/group
   // "too hard" in practice.
@@ -229,7 +232,9 @@ export function StudentRosterDialog({
                     key={student.id}
                     className="flex items-center justify-between rounded-lg border border-border p-3"
                   >
-                    <p className="text-sm text-foreground">{student.full_name}</p>
+                    <p className="text-sm text-foreground">
+                      {student.full_name}
+                    </p>
                     <Button
                       type="button"
                       variant="ghost"

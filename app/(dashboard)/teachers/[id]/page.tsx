@@ -43,7 +43,7 @@ export default async function TeacherDetailPage({
   }
 
   const user = await getCurrentUser();
-  // Same audience as the list — GET /teachers/{id} needs the same
+  // Same audience as the list - GET /teachers/{id} needs the same
   // users.view permission as GET /teachers.
   if (!user || !getRouteGuard("/teachers")!(user)) {
     redirect("/");
@@ -86,16 +86,18 @@ export default async function TeacherDetailPage({
       </section>
 
       <div className="rounded-2xl border border-border bg-card p-6 shadow-sm">
-        <h3 className="mb-4 text-lg font-bold text-foreground">بيانات المعلم</h3>
+        <h3 className="mb-4 text-lg font-bold text-foreground">
+          بيانات المعلم
+        </h3>
         <dl className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
           <Field label="البريد الإلكتروني" value={teacher.email} />
-          <Field label="الجوال" value={teacher.phone ?? "—"} />
+          <Field label="الجوال" value={teacher.phone ?? "-"} />
           <Field
             label="تاريخ الإنشاء"
             value={
               teacher.created_at
                 ? new Date(teacher.created_at).toLocaleDateString("ar")
-                : "—"
+                : "-"
             }
           />
         </dl>
@@ -105,7 +107,7 @@ export default async function TeacherDetailPage({
           </p>
           <div className="flex flex-wrap gap-1.5">
             {teacher.roles.length === 0 ? (
-              <span className="text-sm text-muted-foreground">—</span>
+              <span className="text-sm text-muted-foreground">-</span>
             ) : (
               teacher.roles.map((role) => (
                 <Badge key={role} variant="outline">
@@ -123,11 +125,11 @@ export default async function TeacherDetailPage({
             <div className="flex items-center gap-2">
               <BookOpen className="size-4 text-muted-foreground" />
               <h3 className="text-sm font-bold text-foreground">
-                الحلقة القرآنية — {circle.name}
+                الحلقة القرآنية - {circle.name}
               </h3>
             </div>
             <p className="text-xs text-muted-foreground">
-              {circle.academic_term ?? "—"} — {circle.students_count} طالب من
+              {circle.academic_term ?? "-"} - {circle.students_count} طالب من
               أصل {circle.max_capacity}
             </p>
           </div>
@@ -168,7 +170,9 @@ export default async function TeacherDetailPage({
                         student.educational_stage}
                     </TableCell>
                     <TableCell>
-                      <Badge variant={student.is_active ? "default" : "outline"}>
+                      <Badge
+                        variant={student.is_active ? "default" : "outline"}
+                      >
                         {student.is_active ? "نشط" : "موقوف"}
                       </Badge>
                     </TableCell>
@@ -186,12 +190,13 @@ export default async function TeacherDetailPage({
             <div className="flex items-center gap-2">
               <Users className="size-4 text-muted-foreground" />
               <h3 className="text-sm font-bold text-foreground">
-                المجموعة التربوية — {group.name}
+                المجموعة التربوية - {group.name}
               </h3>
             </div>
             <p className="text-xs text-muted-foreground">
-              {group.academic_term ?? "—"} — {group.students_count} طالب من
-              أصل {group.max_capacity} — {genderLabels[group.gender] ?? group.gender}
+              {group.academic_term ?? "-"} - {group.students_count} طالب من أصل{" "}
+              {group.max_capacity} -{" "}
+              {genderLabels[group.gender] ?? group.gender}
             </p>
           </div>
           <Table>
@@ -231,7 +236,9 @@ export default async function TeacherDetailPage({
                         student.educational_stage}
                     </TableCell>
                     <TableCell>
-                      <Badge variant={student.is_active ? "default" : "outline"}>
+                      <Badge
+                        variant={student.is_active ? "default" : "outline"}
+                      >
                         {student.is_active ? "نشط" : "موقوف"}
                       </Badge>
                     </TableCell>

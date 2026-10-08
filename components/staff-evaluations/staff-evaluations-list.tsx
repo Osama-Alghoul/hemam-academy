@@ -68,17 +68,18 @@ export function StaffEvaluationsList({
         >
           <div className="flex items-center justify-between">
             <p className="font-semibold text-foreground">
-              {evaluation.evaluated_user?.name ?? `#${evaluation.evaluated_user_id}`}
+              {evaluation.evaluated_user?.name ??
+                `#${evaluation.evaluated_user_id}`}
             </p>
             <p className="text-xs text-muted-foreground">
               {evaluation.evaluation_date}
             </p>
           </div>
           <p className="mt-1 text-xs text-muted-foreground">
-            جودة الأداء: {evaluation.quality_score ?? "—"} — الالتزام:{" "}
-            {evaluation.commitment_score ?? "—"}
+            جودة الأداء: {evaluation.quality_score ?? "-"} - الالتزام:{" "}
+            {evaluation.commitment_score ?? "-"}
             {evaluation.average_score !== null
-              ? ` — المتوسط: ${evaluation.average_score}`
+              ? ` - المتوسط: ${evaluation.average_score}`
               : ""}
           </p>
           {evaluation.notes ? (

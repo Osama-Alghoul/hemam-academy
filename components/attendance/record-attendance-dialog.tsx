@@ -73,7 +73,7 @@ export interface RecordAttendanceDialogProps {
    * Quick-actions dashboard usage: locks type/group/circle to a specific
    * today's target (the caller's own group/circle) instead of showing the
    * generic pickers, and skips straight to the roster. Only meaningful
-   * together with presetGroupId (educational) or presetCircleId (quranic) —
+   * together with presetGroupId (educational) or presetCircleId (quranic) -
    * sports/general still need manual student selection either way, since
    * there is no BE-side roster tied to a SportsActivity.
    */
@@ -101,11 +101,11 @@ export function RecordAttendanceDialog({
   const { user } = useUser();
   const permissions = user?.permissions ?? [];
   // Loading the full list is only needed to populate the "المجموعة"/"الحلقة"
-  // pickers below — group_guide holds groups.view but not
+  // pickers below - group_guide holds groups.view but not
   // quran_circles.view, quran_teacher the reverse, and sports_officer
   // neither. Fetching the one this viewer can't see 403s (unhandled, since
   // this dialog previously only ever opened for roles that held terms.view
-  // — a narrower set that always also held the matching list permission).
+  // - a narrower set that always also held the matching list permission).
   const canListGroups = permissions.includes("groups.view");
   const canListCircles = permissions.includes("quran_circles.view");
 
@@ -128,7 +128,7 @@ export function RecordAttendanceDialog({
   // The reset-on-type-change effect below must not clear the preset
   // group/circle id it was just initialized with on first mount. Tracks the
   // last *type* the reset actually ran for (not a one-shot "have I run
-  // before" flag) — a one-shot flag breaks under React Strict Mode, which
+  // before" flag) - a one-shot flag breaks under React Strict Mode, which
   // invokes every effect twice on mount in dev: the first invocation would
   // consume the flag, and the second (still the same mount, `type` hasn't
   // really changed) would then wipe the just-seeded preset id anyway.
@@ -198,7 +198,7 @@ export function RecordAttendanceDialog({
     );
   }, [allStudents, studentGroupNames]);
 
-  // Reset target selection + roster when switching type — only when `type`
+  // Reset target selection + roster when switching type - only when `type`
   // actually differs from the last value this effect saw, so a preset
   // group/circle id survives mount (see lastResetType above).
   useEffect(() => {
@@ -377,7 +377,11 @@ export function RecordAttendanceDialog({
           {isPreset ? (
             <Field>
               <FieldLabel>
-                {type === "educational" ? "المجموعة" : type === "quranic" ? "الحلقة القرآنية" : "النوع"}
+                {type === "educational"
+                  ? "المجموعة"
+                  : type === "quranic"
+                    ? "الحلقة القرآنية"
+                    : "النوع"}
               </FieldLabel>
               <p className="rounded-lg border border-border bg-muted/40 px-3 py-2 text-sm font-semibold text-foreground">
                 {presetLabel ?? typeLabels[type]}
@@ -405,7 +409,9 @@ export function RecordAttendanceDialog({
             </Field>
           )}
 
-          {isPreset && (type === "educational" || type === "quranic") ? null : type === "educational" ? (
+          {isPreset &&
+          (type === "educational" || type === "quranic") ? null : type ===
+            "educational" ? (
             <Field>
               <FieldLabel>المجموعة</FieldLabel>
               <Select
@@ -495,7 +501,7 @@ export function RecordAttendanceDialog({
             ) : roster.length === 0 ? (
               <div className="flex flex-col items-center gap-2 rounded-lg border border-dashed border-border py-8 text-sm text-muted-foreground">
                 <Users className="size-6" />
-                لا يوجد طلاب بعد — اختر المجموعة/الحلقة أو الطلاب أعلاه.
+                لا يوجد طلاب بعد - اختر المجموعة/الحلقة أو الطلاب أعلاه.
               </div>
             ) : (
               <div className="space-y-2 rounded-lg border border-border p-3">

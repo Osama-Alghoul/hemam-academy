@@ -20,7 +20,12 @@ import {
   DialogTitle,
   DialogDescription,
 } from "@/components/ui/dialog";
-import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
+import {
+  Field,
+  FieldError,
+  FieldGroup,
+  FieldLabel,
+} from "@/components/ui/field";
 import { toast } from "@/components/ui/toast";
 
 const schema = z.object({
@@ -28,10 +33,7 @@ const schema = z.object({
     .string()
     .trim()
     .min(1, "قيمة النقاط مطلوبة.")
-    .refine(
-      (v) => /^\d+$/.test(v),
-      "أدخل رقمًا صحيحًا 0 أو أكثر.",
-    ),
+    .refine((v) => /^\d+$/.test(v), "أدخل رقمًا صحيحًا 0 أو أكثر."),
 });
 
 type FormValues = z.infer<typeof schema>;
@@ -83,7 +85,9 @@ export function OverrideAxisDialog({
         }
         toast.add({
           title:
-            points === null ? "تم إلغاء التعديل المباشر" : "تم تعديل النقاط مباشرة",
+            points === null
+              ? "تم إلغاء التعديل المباشر"
+              : "تم تعديل النقاط مباشرة",
           type: "success",
         });
         if (result.data) {
@@ -116,7 +120,7 @@ export function OverrideAxisDialog({
         <DialogHeader>
           <DialogTitle>تعديل نقاط {axisLabel} مباشرة</DialogTitle>
           <DialogDescription>
-            يستبدل هذا الرقم النهائي للمحور بالكامل، متجاوزًا الحساب الآلي —
+            يستبدل هذا الرقم النهائي للمحور بالكامل، متجاوزًا الحساب الآلي -
             بخلاف &quot;نقاط يدوية&quot; التي تُضاف فوقه.
           </DialogDescription>
         </DialogHeader>
@@ -132,7 +136,9 @@ export function OverrideAxisDialog({
                 aria-invalid={!!errors.points}
                 {...register("points")}
               />
-              <FieldError errors={errors.points ? [errors.points] : undefined} />
+              <FieldError
+                errors={errors.points ? [errors.points] : undefined}
+              />
             </Field>
           </FieldGroup>
 
@@ -144,7 +150,9 @@ export function OverrideAxisDialog({
                 disabled={isClearing || isPending}
                 onClick={handleClearOverride}
               >
-                {isClearing ? <Loader2 className="size-4 animate-spin" /> : null}
+                {isClearing ? (
+                  <Loader2 className="size-4 animate-spin" />
+                ) : null}
                 إلغاء التعديل (عودة للاحتساب الآلي)
               </Button>
             ) : null}

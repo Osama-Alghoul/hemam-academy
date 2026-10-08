@@ -11,7 +11,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 /**
  * Recent تسميع records where the teacher left a note specifically flagged
  * for the Qur'anic supervisor's attention (distinct from the general
- * `notes` field) — GET /memorization-records?has_supervisor_note=true.
+ * `notes` field) - GET /memorization-records?has_supervisor_note=true.
  */
 export function SupervisorNotesList() {
   const [records, setRecords] = useState<MemorizationRecordResource[]>([]);
@@ -75,7 +75,7 @@ export function SupervisorNotesList() {
           </p>
           {record.teacher?.name ? (
             <p className="mt-1 text-[0.7rem] text-muted-foreground">
-              بواسطة المربي — {record.teacher.name}
+              بواسطة المربي - {record.teacher.name}
             </p>
           ) : null}
         </div>

@@ -63,10 +63,10 @@ import { TermFormDialog } from "./term-form-dialog";
 
 const PER_PAGE = 10;
 
-// "upcoming" is a real value GET /terms can return (confirmed live — a term
+// "upcoming" is a real value GET /terms can return (confirmed live - a term
 // scheduled but not yet started) even though it isn't one of the statuses
 // StoreTermRequest/UpdateTermRequest accept for writes (draft/active/
-// completed only) — so it's included here for display/filtering, but
+// completed only) - so it's included here for display/filtering, but
 // term-form-dialog.tsx's own status options deliberately don't offer it.
 export const statusLabels: Record<string, string> = {
   draft: "مسودة",
@@ -216,7 +216,7 @@ export function TermsTab({
             <TableRow>
               <TableHead>الاسم</TableHead>
               <TableHead>الرمز</TableHead>
-              <TableHead>البداية — النهاية</TableHead>
+              <TableHead>البداية - النهاية</TableHead>
               <TableHead>عدد الجلسات</TableHead>
               <TableHead>الحالة</TableHead>
               {hasRowActions ? (
@@ -283,7 +283,7 @@ export function TermsTab({
                   </TableCell>
                   <TableCell>{term.code}</TableCell>
                   <TableCell>
-                    {term.start_date ?? "—"} — {term.end_date ?? "—"}
+                    {term.start_date ?? "-"} - {term.end_date ?? "-"}
                   </TableCell>
                   <TableCell>{term.total_sessions}</TableCell>
                   <TableCell>
@@ -354,7 +354,7 @@ export function TermsTab({
       {meta && meta.lastPage > 1 ? (
         <div className="flex items-center justify-between text-sm text-muted-foreground">
           <p>
-            {meta.total} فصل دراسي — صفحة {meta.currentPage} من {meta.lastPage}
+            {meta.total} فصل دراسي - صفحة {meta.currentPage} من {meta.lastPage}
           </p>
           <div className="flex items-center gap-2">
             <Button

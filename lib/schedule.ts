@@ -27,7 +27,7 @@ export const dayOfWeekLabels: Record<DayOfWeek, string> = {
   friday: "الجمعة",
 };
 
-/** YYYY-MM-DD of the next occurrence of `day` — today if today already is
+/** YYYY-MM-DD of the next occurrence of `day` - today if today already is
  * that weekday, matching the same convention as the memorization-record
  * dialog's next-assignment due-date default. */
 export function nextOccurrenceOfWeekday(day: DayOfWeek): string {

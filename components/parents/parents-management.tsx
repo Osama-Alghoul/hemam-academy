@@ -70,7 +70,7 @@ export interface ParentsManagementProps {
   canEdit?: boolean;
   /** parents.delete */
   canDelete?: boolean;
-  /** students.edit — shows the "ربط الأولياء بالطلاب" repair button. */
+  /** students.edit - shows the "ربط الأولياء بالطلاب" repair button. */
   canRelinkParents?: boolean;
 }
 
@@ -129,7 +129,9 @@ export function ParentsManagement({
       })
       .catch((err: unknown) => {
         setError(
-          err instanceof Error ? err.message : "تعذر تحميل قائمة أولياء الأمور.",
+          err instanceof Error
+            ? err.message
+            : "تعذر تحميل قائمة أولياء الأمور.",
         );
       })
       .finally(() => setLoading(false));
@@ -210,7 +212,7 @@ export function ParentsManagement({
               variant="outline"
               disabled={isRelinking}
               onClick={handleRelinkParents}
-              title="يربط الطلاب الذين لديهم رقم هاتف أب بولي أمر تلقائياً — مفيد بعد استيراد أو تسجيل جماعي"
+              title="يربط الطلاب الذين لديهم رقم هاتف أب بولي أمر تلقائياً - مفيد بعد استيراد أو تسجيل جماعي"
             >
               {isRelinking ? (
                 <Loader2 className="size-4 animate-spin" />
@@ -238,7 +240,8 @@ export function ParentsManagement({
       {canBulkSelect && selectedIds.size > 0 ? (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-destructive/30 bg-destructive/5 p-3">
           <p className="text-sm text-foreground">
-            تم تحديد <span className="font-semibold">{selectedIds.size}</span> ولي أمر
+            تم تحديد <span className="font-semibold">{selectedIds.size}</span>{" "}
+            ولي أمر
           </p>
           {canCreateAccounts ? (
             <Button
@@ -335,9 +338,11 @@ export function ParentsManagement({
                   <TableCell className="whitespace-normal font-semibold text-foreground">
                     {parent.name ?? `ولي أمر #${parent.id}`}
                   </TableCell>
-                  <TableCell>{parent.phone ?? "—"}</TableCell>
-                  <TableCell>{relationshipLabels[parent.relationship]}</TableCell>
-                  <TableCell>{parent.students?.length ?? "—"}</TableCell>
+                  <TableCell>{parent.phone ?? "-"}</TableCell>
+                  <TableCell>
+                    {relationshipLabels[parent.relationship]}
+                  </TableCell>
+                  <TableCell>{parent.students?.length ?? "-"}</TableCell>
                   <TableCell>
                     <Badge variant={parent.has_account ? "default" : "outline"}>
                       {parent.has_account ? "له حساب" : "بلا حساب"}
@@ -353,7 +358,9 @@ export function ParentsManagement({
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end">
                           {canEdit ? (
-                            <DropdownMenuItem onClick={() => setEditTarget(parent)}>
+                            <DropdownMenuItem
+                              onClick={() => setEditTarget(parent)}
+                            >
                               <Pencil className="size-4" />
                               تعديل
                             </DropdownMenuItem>
@@ -392,7 +399,7 @@ export function ParentsManagement({
       {meta && meta.lastPage > 1 ? (
         <div className="flex items-center justify-between text-sm text-muted-foreground">
           <p>
-            {meta.total} ولي أمر — صفحة {meta.currentPage} من {meta.lastPage}
+            {meta.total} ولي أمر - صفحة {meta.currentPage} من {meta.lastPage}
           </p>
           <div className="flex items-center gap-2">
             <Button
@@ -428,7 +435,9 @@ export function ParentsManagement({
         <CreateAccountDialog
           kind="parent"
           id={createAccountTarget.id}
-          name={createAccountTarget.name ?? `ولي أمر #${createAccountTarget.id}`}
+          name={
+            createAccountTarget.name ?? `ولي أمر #${createAccountTarget.id}`
+          }
           open={createAccountTarget !== null}
           onOpenChange={(open) => !open && setCreateAccountTarget(null)}
           onSuccess={fetchParents}
@@ -456,8 +465,9 @@ export function ParentsManagement({
           <AlertDialogHeader>
             <AlertDialogTitle>حذف ولي الأمر</AlertDialogTitle>
             <AlertDialogDescription>
-              هل أنت متأكد من حذف &quot;{deleteTarget?.name ?? `ولي أمر #${deleteTarget?.id}`}&quot;؟
-              سيتم حذف حسابه أيضاً إن وُجد، ولا يمكن التراجع عن هذا الإجراء.
+              هل أنت متأكد من حذف &quot;
+              {deleteTarget?.name ?? `ولي أمر #${deleteTarget?.id}`}&quot;؟ سيتم
+              حذف حسابه أيضاً إن وُجد، ولا يمكن التراجع عن هذا الإجراء.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

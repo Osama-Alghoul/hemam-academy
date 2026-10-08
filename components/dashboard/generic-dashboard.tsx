@@ -11,7 +11,7 @@ export interface GenericDashboardProps {
 
 /**
  * Fallback for roles with no dedicated dashboard (educational_supervisor,
- * quran_supervisor, student, ...) — shows who they are plus quick links into
+ * quran_supervisor, student, ...) - shows who they are plus quick links into
  * whichever sections their real permissions unlock, instead of a raw
  * permission-badge wall. group_guide/sports_officer/quran_teacher have their
  * own quick-actions dashboards now (GroupGuideDashboard/
@@ -19,7 +19,9 @@ export interface GenericDashboardProps {
  * /quran-circles/my, /sports-activities/my.
  */
 export function GenericDashboard({ user }: GenericDashboardProps) {
-  const roleLabel = user.roles[0] ? (roleLabels[user.roles[0]] ?? user.roles[0]) : null;
+  const roleLabel = user.roles[0]
+    ? (roleLabels[user.roles[0]] ?? user.roles[0])
+    : null;
 
   // navLinks keys map 1:1 onto route paths (see permission-context.tsx),
   // except "dashboard" itself, which has no dedicated route to link to here.
@@ -40,7 +42,9 @@ export function GenericDashboard({ user }: GenericDashboardProps) {
           </div>
           <div>
             <p className="font-bold text-primary">{user.name}</p>
-            <p className="text-sm text-muted-foreground">{roleLabel ?? user.email}</p>
+            <p className="text-sm text-muted-foreground">
+              {roleLabel ?? user.email}
+            </p>
           </div>
         </div>
       </div>

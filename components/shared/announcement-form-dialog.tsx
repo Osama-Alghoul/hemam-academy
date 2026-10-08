@@ -13,7 +13,12 @@ import {
   DialogTitle,
   DialogDescription,
 } from "@/components/ui/dialog";
-import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
+import {
+  Field,
+  FieldError,
+  FieldGroup,
+  FieldLabel,
+} from "@/components/ui/field";
 import { RichTextEditor } from "@/components/shared/rich-text-editor";
 import { toast } from "@/components/ui/toast";
 
@@ -34,9 +39,7 @@ export function AnnouncementFormDialog({
   const [image, setImage] = useState<File | null>(null);
   const [expiresAt, setExpiresAt] = useState("");
   const [titleError, setTitleError] = useState<string | null>(null);
-  const [descriptionError, setDescriptionError] = useState<string | null>(
-    null,
-  );
+  const [descriptionError, setDescriptionError] = useState<string | null>(null);
 
   function reset() {
     setTitle("");
@@ -60,7 +63,7 @@ export function AnnouncementFormDialog({
 
     const trimmedTitle = title.trim();
     // RichTextEditor's contentEditable can hold just whitespace/empty tags
-    // (e.g. a stray <br>) — strip tags for the emptiness check so that
+    // (e.g. a stray <br>) - strip tags for the emptiness check so that
     // doesn't pass as "has content".
     const plainDescription = description.replace(/<[^>]*>/g, "").trim();
 
@@ -111,8 +114,7 @@ export function AnnouncementFormDialog({
             نشر إعلان جديد
           </DialogTitle>
           <DialogDescription>
-            يظهر الإعلان في الصفحة الرئيسية لأولياء الأمور والمشرفين فور
-            النشر.
+            يظهر الإعلان في الصفحة الرئيسية لأولياء الأمور والمشرفين فور النشر.
           </DialogDescription>
         </DialogHeader>
 
@@ -125,7 +127,9 @@ export function AnnouncementFormDialog({
               onChange={(e) => setTitle(e.target.value)}
               aria-invalid={!!titleError}
             />
-            <FieldError errors={titleError ? [{ message: titleError }] : undefined} />
+            <FieldError
+              errors={titleError ? [{ message: titleError }] : undefined}
+            />
           </Field>
 
           <Field data-invalid={!!descriptionError}>
@@ -143,9 +147,7 @@ export function AnnouncementFormDialog({
           </Field>
 
           <Field>
-            <FieldLabel htmlFor="announcement-image">
-              صورة (اختياري)
-            </FieldLabel>
+            <FieldLabel htmlFor="announcement-image">صورة (اختياري)</FieldLabel>
             <Input
               id="announcement-image"
               type="file"
@@ -153,7 +155,7 @@ export function AnnouncementFormDialog({
               onChange={(e) => setImage(e.target.files?.[0] ?? null)}
             />
             <p className="mt-1 text-xs text-muted-foreground">
-              JPG أو PNG أو WEBP — حتى 5 ميجابايت.
+              JPG أو PNG أو WEBP - حتى 5 ميجابايت.
             </p>
           </Field>
 

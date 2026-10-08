@@ -42,10 +42,17 @@ function CopyField({ label, value }: { label: string; value: string }) {
 
   return (
     <div>
-      <p className="mb-1 text-xs font-semibold text-muted-foreground">{label}</p>
+      <p className="mb-1 text-xs font-semibold text-muted-foreground">
+        {label}
+      </p>
       <div className="flex items-center gap-2">
         <Input readOnly value={value} className="font-mono" dir="ltr" />
-        <Button type="button" variant="outline" size="icon" onClick={handleCopy}>
+        <Button
+          type="button"
+          variant="outline"
+          size="icon"
+          onClick={handleCopy}
+        >
           {copied ? (
             <Check className="size-4 text-primary" />
           ) : (
@@ -89,7 +96,10 @@ export function CreateAccountDialog({
       }
 
       if (result.data) {
-        setAccount({ email: result.data.email, password: result.data.password });
+        setAccount({
+          email: result.data.email,
+          password: result.data.password,
+        });
       }
       setSucceeded(true);
     });
@@ -101,7 +111,7 @@ export function CreateAccountDialog({
       if (succeeded) {
         onSuccess();
       }
-      // Reset for next open — after a tick so the dialog's exit animation
+      // Reset for next open - after a tick so the dialog's exit animation
       // doesn't flash the confirm view before it's fully closed.
       setTimeout(() => {
         setSucceeded(false);
@@ -124,8 +134,9 @@ export function CreateAccountDialog({
             <div className="flex items-start gap-2 rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-foreground">
               <AlertTriangle className="mt-0.5 size-4 shrink-0 text-destructive" />
               <p>
-                بعد الإنشاء ستظهر كلمة المرور <span className="font-semibold">مرة واحدة فقط</span> —
-                يجب تدوينها فورًا، فهي تُخزَّن مشفّرة ولا يمكن استرجاعها لاحقًا.
+                بعد الإنشاء ستظهر كلمة المرور{" "}
+                <span className="font-semibold">مرة واحدة فقط</span> - يجب
+                تدوينها فورًا، فهي تُخزَّن مشفّرة ولا يمكن استرجاعها لاحقًا.
               </p>
             </div>
             <DialogFooter className="mt-2">
@@ -151,7 +162,7 @@ export function CreateAccountDialog({
             <DialogHeader>
               <DialogTitle>تم إنشاء الحساب</DialogTitle>
               <DialogDescription>
-                دوّن كلمة المرور الآن — لن تظهر مرة أخرى بعد إغلاق هذه النافذة.
+                دوّن كلمة المرور الآن - لن تظهر مرة أخرى بعد إغلاق هذه النافذة.
               </DialogDescription>
             </DialogHeader>
             {account ? (

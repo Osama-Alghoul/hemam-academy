@@ -25,14 +25,19 @@ import {
 } from "@/components/students/children-with-profiles";
 import { AnnouncementsCarousel } from "@/components/shared/announcements-carousel";
 
-const behaviorTypeLabels: Record<string, string> = { positive: "إيجابي", negative: "سلبي" };
+const behaviorTypeLabels: Record<string, string> = {
+  positive: "إيجابي",
+  negative: "سلبي",
+};
 
 function formatDate(value: string | null | undefined): string {
-  return value ? new Date(value).toLocaleDateString("ar") : "—";
+  return value ? new Date(value).toLocaleDateString("ar") : "-";
 }
 
 function ChildBehaviorList({ studentId }: { studentId: number }) {
-  const [incidents, setIncidents] = useState<ChildBehaviorIncident[] | null>(null);
+  const [incidents, setIncidents] = useState<ChildBehaviorIncident[] | null>(
+    null,
+  );
   const [error, setError] = useState(false);
 
   useEffect(() => {
@@ -66,7 +71,9 @@ function ChildBehaviorList({ studentId }: { studentId: number }) {
             {behaviorTypeLabels[incident.type] ?? incident.type}
           </Badge>
           <span className="text-foreground">{incident.title}</span>
-          <span className="text-muted-foreground">— {formatDate(incident.incident_date)}</span>
+          <span className="text-muted-foreground">
+            - {formatDate(incident.incident_date)}
+          </span>
         </div>
       ))}
       {incidents.length > 3 ? (
@@ -108,17 +115,26 @@ function ChildSessionNotesList({ studentId }: { studentId: number }) {
   return (
     <div className="mt-2 space-y-2">
       {notes.slice(0, 3).map((note) => (
-        <div key={`${note.type}-${note.id}`} className="rounded-lg bg-muted/50 p-2 text-xs">
+        <div
+          key={`${note.type}-${note.id}`}
+          className="rounded-lg bg-muted/50 p-2 text-xs"
+        >
           <div className="flex items-center gap-1.5">
             <Badge variant="outline">
               {note.type === "quran" ? "قرآني" : "تربوي"}
             </Badge>
-            <span className="text-muted-foreground">{formatDate(note.date)}</span>
+            <span className="text-muted-foreground">
+              {formatDate(note.date)}
+            </span>
             {note.teacher_name ? (
-              <span className="text-muted-foreground">— {note.teacher_name}</span>
+              <span className="text-muted-foreground">
+                - {note.teacher_name}
+              </span>
             ) : null}
           </div>
-          <p className="mt-1 whitespace-pre-wrap text-foreground">{note.parent_summary}</p>
+          <p className="mt-1 whitespace-pre-wrap text-foreground">
+            {note.parent_summary}
+          </p>
         </div>
       ))}
       {notes.length > 3 ? (
@@ -140,7 +156,9 @@ export function ParentDashboard() {
     loadChildrenWithProfiles()
       .then(setChildren)
       .catch((err: unknown) => {
-        setError(err instanceof Error ? err.message : "تعذر تحميل بيانات الأبناء.");
+        setError(
+          err instanceof Error ? err.message : "تعذر تحميل بيانات الأبناء.",
+        );
       });
   }
 
@@ -170,8 +188,10 @@ export function ParentDashboard() {
   const withProfile = children.filter((c) => c.profile);
   const averageMemorized =
     withProfile.length > 0
-      ? withProfile.reduce((sum, c) => sum + (c.profile?.total_memorized_juz ?? 0), 0) /
-        withProfile.length
+      ? withProfile.reduce(
+          (sum, c) => sum + (c.profile?.total_memorized_juz ?? 0),
+          0,
+        ) / withProfile.length
       : 0;
 
   return (
@@ -181,12 +201,15 @@ export function ParentDashboard() {
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="rounded-2xl border border-border bg-card p-5 shadow-sm">
           <p className="text-sm text-muted-foreground">عدد الأبناء</p>
-          <p className="mt-2 text-3xl font-bold text-primary">{children.length}</p>
+          <p className="mt-2 text-3xl font-bold text-primary">
+            {children.length}
+          </p>
         </div>
         <div className="rounded-2xl border border-border bg-card p-5 shadow-sm">
           <p className="text-sm text-muted-foreground">متوسط الحفظ</p>
           <p className="mt-2 text-3xl font-bold text-primary">
-            {averageMemorized.toFixed(1)} <span className="text-base font-normal">جزء</span>
+            {averageMemorized.toFixed(1)}{" "}
+            <span className="text-base font-normal">جزء</span>
           </p>
         </div>
       </div>
@@ -218,7 +241,9 @@ export function ParentDashboard() {
               >
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center justify-between gap-2">
-                    <p className="text-sm font-semibold text-foreground">{student.full_name}</p>
+                    <p className="text-sm font-semibold text-foreground">
+                      {student.full_name}
+                    </p>
                     <Badge variant={student.is_active ? "default" : "outline"}>
                       {student.is_active ? "نشط" : "موقوف"}
                     </Badge>
@@ -226,17 +251,24 @@ export function ParentDashboard() {
                   {profile ? (
                     <p className="mt-1 flex items-center gap-1 text-xs text-muted-foreground">
                       <BookOpen className="size-3.5" />
-                      الجزء {profile.current_juz} من 30 · إجمالي {profile.total_memorized_juz} جزء
+                      الجزء {profile.current_juz} من 30 · إجمالي{" "}
+                      {profile.total_memorized_juz} جزء
                     </p>
                   ) : (
-                    <p className="mt-1 text-xs text-muted-foreground">لا يوجد ملف حفظ بعد.</p>
+                    <p className="mt-1 text-xs text-muted-foreground">
+                      لا يوجد ملف حفظ بعد.
+                    </p>
                   )}
                   <div className="mt-2 border-t border-border pt-2">
-                    <p className="text-xs font-semibold text-muted-foreground">ملخصات الجلسات</p>
+                    <p className="text-xs font-semibold text-muted-foreground">
+                      ملخصات الجلسات
+                    </p>
                     <ChildSessionNotesList studentId={student.id} />
                   </div>
                   <div className="mt-2 border-t border-border pt-2">
-                    <p className="text-xs font-semibold text-muted-foreground">السجل السلوكي</p>
+                    <p className="text-xs font-semibold text-muted-foreground">
+                      السجل السلوكي
+                    </p>
                     <ChildBehaviorList studentId={student.id} />
                   </div>
                 </div>

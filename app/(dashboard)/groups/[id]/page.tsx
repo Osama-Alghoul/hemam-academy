@@ -45,7 +45,7 @@ export default async function GroupDetailPage({
   }
 
   const user = await getCurrentUser();
-  // GET /groups/{id} needs groups.view — see lib/route-permissions.ts.
+  // GET /groups/{id} needs groups.view - see lib/route-permissions.ts.
   if (!user || !getRouteGuard(`/groups/${id}`)!(user)) {
     redirect("/");
   }
@@ -98,10 +98,10 @@ export default async function GroupDetailPage({
           بيانات المجموعة
         </h3>
         <dl className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          <Field label="الموجّه" value={group.supervisor?.name ?? "—"} />
+          <Field label="الموجّه" value={group.supervisor?.name ?? "-"} />
           <Field
             label="الفصل الدراسي"
-            value={group.academic_term?.name ?? "—"}
+            value={group.academic_term?.name ?? "-"}
           />
           <Field
             label="النوع"
@@ -119,24 +119,20 @@ export default async function GroupDetailPage({
               group.default_day_of_week
             }
           />
-          <Field label="وقت اللقاء" value={group.default_time ?? "—"} />
+          <Field label="وقت اللقاء" value={group.default_time ?? "-"} />
           <Field
             label="تاريخ الإنشاء"
             value={
               group.created_at
                 ? new Date(group.created_at).toLocaleDateString("ar")
-                : "—"
+                : "-"
             }
           />
         </dl>
         {group.description ? (
           <div className="mt-4">
-            <p className="text-xs font-semibold text-muted-foreground">
-              الوصف
-            </p>
-            <p className="mt-1 text-sm text-foreground">
-              {group.description}
-            </p>
+            <p className="text-xs font-semibold text-muted-foreground">الوصف</p>
+            <p className="mt-1 text-sm text-foreground">{group.description}</p>
           </div>
         ) : null}
       </div>

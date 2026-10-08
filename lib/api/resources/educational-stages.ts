@@ -47,7 +47,7 @@ export interface UpdateEducationalStageRequest {
   is_active?: boolean | null;
 }
 
-/** GET /educational-stages — no permission required (index/show are open to any authenticated user). */
+/** GET /educational-stages - no permission required (index/show are open to any authenticated user). */
 export async function listEducationalStages(
   filters?: EducationalStageFilters,
 ): Promise<EducationalStageResource[]> {
@@ -62,7 +62,7 @@ export async function getEducationalStage(
   return apiFetch<EducationalStageResource>(`/educational-stages/${id}`);
 }
 
-/** POST /educational-stages — needs terms.create (route middleware; the controller's own docblock says the stale coarse "terms.manage", not enforced). */
+/** POST /educational-stages - needs terms.create (route middleware; the controller's own docblock says the stale coarse "terms.manage", not enforced). */
 export async function createEducationalStage(
   input: StoreEducationalStageRequest,
 ): Promise<ActionResponse<EducationalStageResource>> {
@@ -72,7 +72,7 @@ export async function createEducationalStage(
   });
 }
 
-/** PUT /educational-stages/{id} — needs terms.edit. */
+/** PUT /educational-stages/{id} - needs terms.edit. */
 export async function updateEducationalStage(
   id: number,
   input: UpdateEducationalStageRequest,
@@ -83,7 +83,9 @@ export async function updateEducationalStage(
   });
 }
 
-/** DELETE /educational-stages/{id} — needs terms.delete. */
-export async function deleteEducationalStage(id: number): Promise<ActionResponse> {
+/** DELETE /educational-stages/{id} - needs terms.delete. */
+export async function deleteEducationalStage(
+  id: number,
+): Promise<ActionResponse> {
   return performAction(`/educational-stages/${id}`, { method: "DELETE" });
 }

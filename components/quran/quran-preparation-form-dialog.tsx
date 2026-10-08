@@ -109,7 +109,7 @@ export interface QuranPreparationFormDialogProps {
   mode: "create" | "edit";
   preparation?: QuranPreparationResource;
   // Create-mode-only prefill for a "quick action" launch (e.g. a dashboard's
-  // "تحضير" button aimed at a specific circle's upcoming session) — the
+  // "تحضير" button aimed at a specific circle's upcoming session) - the
   // pickers stay editable, just pre-set instead of empty.
   defaultTermId?: number;
   defaultCircleId?: number;
@@ -149,7 +149,7 @@ export function QuranPreparationFormDialog({
   const [uploadingAttachments, setUploadingAttachments] = useState(false);
   // Create-mode-only: files picked before the record exists, sent in the
   // same request that creates it (see createQuranPreparation's optional
-  // `attachments` param) — no separate follow-up call needed.
+  // `attachments` param) - no separate follow-up call needed.
   const [pendingFiles, setPendingFiles] = useState<File[]>([]);
 
   useEffect(() => {
@@ -452,9 +452,7 @@ export function QuranPreparationFormDialog({
             </Field>
 
             <Field data-invalid={!!errors.majlis_quran}>
-              <FieldLabel htmlFor="qprep-majlis-quran">
-                مجلس القرآن
-              </FieldLabel>
+              <FieldLabel htmlFor="qprep-majlis-quran">مجلس القرآن</FieldLabel>
               <Textarea
                 id="qprep-majlis-quran"
                 rows={2}
@@ -462,9 +460,7 @@ export function QuranPreparationFormDialog({
                 {...register("majlis_quran")}
               />
               <FieldError
-                errors={
-                  errors.majlis_quran ? [errors.majlis_quran] : undefined
-                }
+                errors={errors.majlis_quran ? [errors.majlis_quran] : undefined}
               />
             </Field>
 
@@ -511,7 +507,7 @@ export function QuranPreparationFormDialog({
                   }
                 />
                 <p className="mt-1 text-xs text-muted-foreground">
-                  PDF أو Word أو صورة — حتى 16 ميجابايت لكل ملف.
+                  PDF أو Word أو صورة - حتى 16 ميجابايت لكل ملف.
                   {pendingFiles.length > 0
                     ? ` (${pendingFiles.length} ملف محدد)`
                     : ""}

@@ -1,6 +1,12 @@
 "use server";
 
-import { ApiError, apiFetch, apiFetchPaginated, buildQuery, performAction } from "../http";
+import {
+  ApiError,
+  apiFetch,
+  apiFetchPaginated,
+  buildQuery,
+  performAction,
+} from "../http";
 import type { ActionResponse, PaginatedResult } from "../types";
 import type { StudentResource } from "./students";
 
@@ -17,7 +23,7 @@ export interface GroupResource {
   gender: GroupGender;
   max_capacity: number;
   students_count?: number;
-  // Recurring weekly meeting schedule — defaults to Saturday server-side
+  // Recurring weekly meeting schedule - defaults to Saturday server-side
   // if never set (see the migration comment; no real-world status quo to
   // formalize, unlike quran_circles' Friday default).
   default_day_of_week: string;
@@ -71,12 +77,12 @@ export async function getGroup(id: number): Promise<GroupResource> {
   return apiFetch<GroupResource>(`/groups/${id}`);
 }
 
-/** GET /groups/my — the group where supervisor_id is the current user (404 if unassigned). */
+/** GET /groups/my - the group where supervisor_id is the current user (404 if unassigned). */
 export async function getMyGroup(): Promise<GroupResource> {
   return apiFetch<GroupResource>("/groups/my");
 }
 
-// See the matching comment on getMyQuranCircleSafe() in quran-circles.ts —
+// See the matching comment on getMyQuranCircleSafe() in quran-circles.ts -
 // ApiError/.status don't survive the Server Action RPC boundary to a client
 // component, so the 404-vs-real-error branch has to happen here on the
 // server.
@@ -84,7 +90,7 @@ export type MyGroupResult =
   | { found: true; group: GroupResource }
   | { found: false };
 
-/** Client-safe version of getMyGroup() — resolves {found:false} instead of throwing on 404 ("not assigned"). */
+/** Client-safe version of getMyGroup() - resolves {found:false} instead of throwing on 404 ("not assigned"). */
 export async function getMyGroupSafe(): Promise<MyGroupResult> {
   try {
     const group = await getMyGroup();
@@ -120,7 +126,9 @@ export async function deleteGroup(id: number): Promise<ActionResponse> {
   return performAction(`/groups/${id}`, { method: "DELETE" });
 }
 
-export async function getGroupStudents(groupId: number): Promise<StudentResource[]> {
+export async function getGroupStudents(
+  groupId: number,
+): Promise<StudentResource[]> {
   return apiFetch<StudentResource[]>(`/groups/${groupId}/students`);
 }
 

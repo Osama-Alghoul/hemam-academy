@@ -65,7 +65,7 @@ export interface QuranWeeklyPaceFilters {
   academic_term_id?: number;
 }
 
-/** GET /supervisor/educational-overview — needs workshop_preparations.view. */
+/** GET /supervisor/educational-overview - needs workshop_preparations.view. */
 export async function getEducationalOverview(
   filters?: EducationalOverviewFilters,
 ): Promise<EducationalOverview> {
@@ -74,7 +74,7 @@ export async function getEducationalOverview(
   );
 }
 
-/** GET /supervisor/quran-weekly-pace — needs quran_preparations.view. */
+/** GET /supervisor/quran-weekly-pace - needs quran_preparations.view. */
 export async function getQuranWeeklyPaceOverview(
   filters?: QuranWeeklyPaceFilters,
 ): Promise<QuranWeeklyPaceOverview> {

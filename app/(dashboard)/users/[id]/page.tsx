@@ -29,7 +29,7 @@ export default async function UserDetailPage({
   }
 
   const currentUser = await getCurrentUser();
-  // GET /users/{id} needs users.view — see lib/route-permissions.ts.
+  // GET /users/{id} needs users.view - see lib/route-permissions.ts.
   if (!currentUser || !getRouteGuard(`/users/${id}`)!(currentUser)) {
     redirect("/");
   }
@@ -69,13 +69,13 @@ export default async function UserDetailPage({
         <h3 className="mb-4 text-lg font-bold text-foreground">البيانات</h3>
         <dl className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
           <Field label="البريد الإلكتروني" value={profileUser.email} />
-          <Field label="الجوال" value={profileUser.phone ?? "—"} />
+          <Field label="الجوال" value={profileUser.phone ?? "-"} />
           <Field
             label="تاريخ الإنشاء"
             value={
               profileUser.created_at
                 ? new Date(profileUser.created_at).toLocaleDateString("ar")
-                : "—"
+                : "-"
             }
           />
         </dl>
@@ -85,7 +85,7 @@ export default async function UserDetailPage({
           </p>
           <div className="flex flex-wrap gap-1.5">
             {profileUser.roles.length === 0 ? (
-              <span className="text-sm text-muted-foreground">—</span>
+              <span className="text-sm text-muted-foreground">-</span>
             ) : (
               profileUser.roles.map((role) => (
                 <Badge key={role} variant="outline">
@@ -97,7 +97,9 @@ export default async function UserDetailPage({
         </div>
       </div>
 
-      {profileUser.quran_circle || profileUser.group || profileUser.student_profile ? (
+      {profileUser.quran_circle ||
+      profileUser.group ||
+      profileUser.student_profile ? (
         <div className="rounded-2xl border border-border bg-card p-6 shadow-sm">
           <h3 className="mb-4 text-lg font-bold text-foreground">
             الحلقة القرآنية والمجموعة التربوية
@@ -106,11 +108,11 @@ export default async function UserDetailPage({
             <dl className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
               <Field
                 label="الحلقة القرآنية (يشرف عليها)"
-                value={profileUser.quran_circle_name ?? "—"}
+                value={profileUser.quran_circle_name ?? "-"}
               />
               <Field
                 label="المجموعة التربوية (يشرف عليها)"
-                value={profileUser.group_name ?? "—"}
+                value={profileUser.group_name ?? "-"}
               />
             </dl>
           ) : null}
@@ -124,11 +126,11 @@ export default async function UserDetailPage({
             >
               <Field
                 label="الحلقة القرآنية (كطالب)"
-                value={profileUser.student_profile.quran_circle_name ?? "—"}
+                value={profileUser.student_profile.quran_circle_name ?? "-"}
               />
               <Field
                 label="المجموعة التربوية (كطالب)"
-                value={profileUser.student_profile.group_name ?? "—"}
+                value={profileUser.student_profile.group_name ?? "-"}
               />
             </dl>
           ) : null}

@@ -7,7 +7,10 @@ import {
   type GroupBehaviorStudentSummary,
   type GroupBehaviorSummary,
 } from "@/lib/api/resources/behavior-incidents";
-import { listTerms, type AcademicTermResource } from "@/lib/api/resources/terms";
+import {
+  listTerms,
+  type AcademicTermResource,
+} from "@/lib/api/resources/terms";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -19,7 +22,10 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 
-const typeLabels: Record<string, string> = { positive: "إيجابي", negative: "سلبي" };
+const typeLabels: Record<string, string> = {
+  positive: "إيجابي",
+  negative: "سلبي",
+};
 const severityLabels: Record<string, string> = {
   minor: "بسيط",
   moderate: "متوسط",
@@ -32,7 +38,7 @@ const statusLabels: Record<string, string> = {
 };
 
 function formatDate(value: string | null | undefined): string {
-  return value ? new Date(value).toLocaleDateString("ar") : "—";
+  return value ? new Date(value).toLocaleDateString("ar") : "-";
 }
 
 function StudentIncidentsView({
@@ -47,11 +53,18 @@ function StudentIncidentsView({
   return (
     <div className="space-y-4">
       <div className="flex items-center gap-3">
-        <Button variant="outline" size="icon-sm" onClick={onBack} aria-label="عودة">
+        <Button
+          variant="outline"
+          size="icon-sm"
+          onClick={onBack}
+          aria-label="عودة"
+        >
           <ArrowRight className="size-4" />
         </Button>
         <div>
-          <h4 className="text-base font-bold text-foreground">{student.student_name}</h4>
+          <h4 className="text-base font-bold text-foreground">
+            {student.student_name}
+          </h4>
           <p className="text-sm text-muted-foreground">{group.group_name}</p>
         </div>
       </div>
@@ -67,19 +80,30 @@ function StudentIncidentsView({
       ) : (
         <ul className="space-y-3">
           {student.incidents.map((incident) => (
-            <li key={incident.id} className="rounded-xl border border-border p-4">
+            <li
+              key={incident.id}
+              className="rounded-xl border border-border p-4"
+            >
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <p className="font-semibold text-foreground">{incident.title}</p>
-                <Badge variant={incident.type === "positive" ? "default" : "outline"}>
+                <p className="font-semibold text-foreground">
+                  {incident.title}
+                </p>
+                <Badge
+                  variant={incident.type === "positive" ? "default" : "outline"}
+                >
                   {typeLabels[incident.type] ?? incident.type}
                 </Badge>
               </div>
               {incident.description ? (
-                <p className="mt-1 text-sm text-muted-foreground">{incident.description}</p>
+                <p className="mt-1 text-sm text-muted-foreground">
+                  {incident.description}
+                </p>
               ) : null}
               <div className="mt-2 flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
                 <span>{formatDate(incident.incident_date)}</span>
-                <span>{severityLabels[incident.severity] ?? incident.severity}</span>
+                <span>
+                  {severityLabels[incident.severity] ?? incident.severity}
+                </span>
                 <span>{statusLabels[incident.status] ?? incident.status}</span>
               </div>
             </li>
@@ -102,18 +126,27 @@ function GroupStudentsView({
   return (
     <div className="space-y-4">
       <div className="flex items-center gap-3">
-        <Button variant="outline" size="icon-sm" onClick={onBack} aria-label="عودة">
+        <Button
+          variant="outline"
+          size="icon-sm"
+          onClick={onBack}
+          aria-label="عودة"
+        >
           <ArrowRight className="size-4" />
         </Button>
         <div>
-          <h4 className="text-base font-bold text-foreground">{group.group_name}</h4>
+          <h4 className="text-base font-bold text-foreground">
+            {group.group_name}
+          </h4>
           <p className="text-sm text-muted-foreground">
             الموجّه: {group.guide?.name ?? "غير محدد"}
           </p>
         </div>
       </div>
       {group.students.length === 0 ? (
-        <p className="py-8 text-center text-sm text-muted-foreground">لا يوجد طلاب بهذه المجموعة.</p>
+        <p className="py-8 text-center text-sm text-muted-foreground">
+          لا يوجد طلاب بهذه المجموعة.
+        </p>
       ) : (
         <div className="overflow-hidden rounded-2xl border border-border bg-card shadow-sm">
           <ul className="divide-y divide-border">
@@ -124,11 +157,19 @@ function GroupStudentsView({
                   onClick={() => onSelectStudent(student)}
                   className="flex w-full items-center justify-between gap-3 px-4 py-3 text-right transition-colors hover:bg-muted/50"
                 >
-                  <span className="font-medium text-foreground">{student.student_name}</span>
+                  <span className="font-medium text-foreground">
+                    {student.student_name}
+                  </span>
                   <span className="flex items-center gap-2 text-sm text-muted-foreground">
-                    <Badge variant="outline">إجمالي: {student.total_incidents}</Badge>
-                    <Badge variant="default">إيجابي: {student.positive_count}</Badge>
-                    <Badge variant="outline">سلبي: {student.negative_count}</Badge>
+                    <Badge variant="outline">
+                      إجمالي: {student.total_incidents}
+                    </Badge>
+                    <Badge variant="default">
+                      إيجابي: {student.positive_count}
+                    </Badge>
+                    <Badge variant="outline">
+                      سلبي: {student.negative_count}
+                    </Badge>
                     <ChevronLeft className="size-4" />
                   </span>
                 </button>
@@ -147,10 +188,10 @@ export function BehaviorGroupsView() {
   const [termFilter, setTermFilter] = useState("all");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [selectedGroup, setSelectedGroup] = useState<GroupBehaviorSummary | null>(null);
-  const [selectedStudent, setSelectedStudent] = useState<GroupBehaviorStudentSummary | null>(
-    null,
-  );
+  const [selectedGroup, setSelectedGroup] =
+    useState<GroupBehaviorSummary | null>(null);
+  const [selectedStudent, setSelectedStudent] =
+    useState<GroupBehaviorStudentSummary | null>(null);
 
   useEffect(() => {
     listTerms({ per_page: 50 }).then((r) => setTerms(r.items));
@@ -164,7 +205,9 @@ export function BehaviorGroupsView() {
     })
       .then(setGroups)
       .catch((err: unknown) => {
-        setError(err instanceof Error ? err.message : "تعذر تحميل ملخص المجموعات.");
+        setError(
+          err instanceof Error ? err.message : "تعذر تحميل ملخص المجموعات.",
+        );
       })
       .finally(() => setLoading(false));
   }, [termFilter]);
@@ -228,7 +271,9 @@ export function BehaviorGroupsView() {
           {error}
         </div>
       ) : groups.length === 0 ? (
-        <p className="py-12 text-center text-sm text-muted-foreground">لا يوجد مجموعات بعد.</p>
+        <p className="py-12 text-center text-sm text-muted-foreground">
+          لا يوجد مجموعات بعد.
+        </p>
       ) : (
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {groups.map((group) => (
@@ -239,7 +284,9 @@ export function BehaviorGroupsView() {
               className="flex flex-col gap-3 rounded-2xl border border-border bg-card p-5 text-right shadow-sm transition-colors hover:border-primary/40 hover:bg-muted/40"
             >
               <div className="flex items-start justify-between gap-2">
-                <h4 className="text-base font-bold text-foreground">{group.group_name}</h4>
+                <h4 className="text-base font-bold text-foreground">
+                  {group.group_name}
+                </h4>
                 <Badge variant="outline">{group.total_incidents} ملاحظة</Badge>
               </div>
               <p className="text-sm text-muted-foreground">

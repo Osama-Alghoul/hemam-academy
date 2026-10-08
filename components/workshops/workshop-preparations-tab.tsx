@@ -86,7 +86,7 @@ type DialogState = {
 export function WorkshopPreparationsTab() {
   const { user } = useUser();
   // GET /terms needs terms.view, which group_guide (this tab's main
-  // audience) doesn't hold — skip the fetch and hide the filter instead of
+  // audience) doesn't hold - skip the fetch and hide the filter instead of
   // 403ing on page load.
   const canFilterByTerm = (user?.permissions ?? []).includes("terms.view");
   // WorkshopPreparationFormDialog (used for both create and edit) requires
@@ -370,7 +370,8 @@ export function WorkshopPreparationsTab() {
                         <MoreVertical className="size-4" />
                       </DropdownMenuTrigger>
                       <DropdownMenuContent align="end">
-                        {preparation.status === "draft" && canManagePreparationForm ? (
+                        {preparation.status === "draft" &&
+                        canManagePreparationForm ? (
                           <DropdownMenuItem
                             onClick={() =>
                               setDialogState({ mode: "edit", preparation })
@@ -435,7 +436,7 @@ export function WorkshopPreparationsTab() {
       {meta && meta.lastPage > 1 ? (
         <div className="flex items-center justify-between text-sm text-muted-foreground">
           <p>
-            {meta.total} تحضير — صفحة {meta.currentPage} من {meta.lastPage}
+            {meta.total} تحضير - صفحة {meta.currentPage} من {meta.lastPage}
           </p>
           <div className="flex items-center gap-2">
             <Button

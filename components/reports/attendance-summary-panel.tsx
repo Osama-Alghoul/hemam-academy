@@ -42,8 +42,8 @@ export function absentStudentsSheet(
       ["الطالب", "المجموعة / الحلقة", "ملاحظات"],
       ...summary.absent_students.map((s) => [
         s.student_name ?? `#${s.student_id}`,
-        s.group_name ?? s.circle_name ?? "—",
-        s.notes ?? "—",
+        s.group_name ?? s.circle_name ?? "-",
+        s.notes ?? "-",
       ]),
     ],
   };
@@ -62,8 +62,8 @@ export function excusedStudentsSheet(
       ["الطالب", "المجموعة", "ملاحظات"],
       ...summary.excused_students.map((s) => [
         s.student_name ?? `#${s.student_id}`,
-        s.group_name ?? "—",
-        s.notes ?? "—",
+        s.group_name ?? "-",
+        s.notes ?? "-",
       ]),
     ],
   };
@@ -77,12 +77,21 @@ export function AttendanceSummaryPanel({
   return (
     <div className="space-y-4">
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
-        <ReportStatCard label="إجمالي السجلات" value={String(n(summary.total_records))} />
+        <ReportStatCard
+          label="إجمالي السجلات"
+          value={String(n(summary.total_records))}
+        />
         <ReportStatCard label="حاضر" value={String(n(summary.present_count))} />
         <ReportStatCard label="غائب" value={String(n(summary.absent_count))} />
         <ReportStatCard label="متأخر" value={String(n(summary.late_count))} />
-        <ReportStatCard label="معذور" value={String(n(summary.excused_count))} />
-        <ReportStatCard label="نسبة الحضور" value={`${n(summary.attendance_rate)}%`} />
+        <ReportStatCard
+          label="معذور"
+          value={String(n(summary.excused_count))}
+        />
+        <ReportStatCard
+          label="نسبة الحضور"
+          value={`${n(summary.attendance_rate)}%`}
+        />
       </div>
 
       {summary.absent_students && summary.absent_students.length > 0 ? (
@@ -104,8 +113,8 @@ export function AttendanceSummaryPanel({
                   <TableCell className="font-medium text-foreground">
                     {s.student_name ?? `#${s.student_id}`}
                   </TableCell>
-                  <TableCell>{s.group_name ?? s.circle_name ?? "—"}</TableCell>
-                  <TableCell>{s.notes ?? "—"}</TableCell>
+                  <TableCell>{s.group_name ?? s.circle_name ?? "-"}</TableCell>
+                  <TableCell>{s.notes ?? "-"}</TableCell>
                 </TableRow>
               ))}
             </TableBody>
@@ -132,8 +141,8 @@ export function AttendanceSummaryPanel({
                   <TableCell className="font-medium text-foreground">
                     {s.student_name ?? `#${s.student_id}`}
                   </TableCell>
-                  <TableCell>{s.group_name ?? "—"}</TableCell>
-                  <TableCell>{s.notes ?? "—"}</TableCell>
+                  <TableCell>{s.group_name ?? "-"}</TableCell>
+                  <TableCell>{s.notes ?? "-"}</TableCell>
                 </TableRow>
               ))}
             </TableBody>

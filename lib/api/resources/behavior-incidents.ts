@@ -1,7 +1,12 @@
 "use server";
 
 import type { UserResource } from "@/lib/auth";
-import { apiFetch, apiFetchPaginated, buildQuery, performAction } from "../http";
+import {
+  apiFetch,
+  apiFetchPaginated,
+  buildQuery,
+  performAction,
+} from "../http";
 import type { ActionResponse, PaginatedResult } from "../types";
 import type { StudentResource } from "./students";
 import type { AcademicTermResource } from "./terms";
@@ -86,7 +91,9 @@ export async function listBehaviorIncidents(
   );
 }
 
-export async function getBehaviorIncident(id: number): Promise<BehaviorIncidentResource> {
+export async function getBehaviorIncident(
+  id: number,
+): Promise<BehaviorIncidentResource> {
   return apiFetch<BehaviorIncidentResource>(`/behavior-incidents/${id}`);
 }
 
@@ -109,7 +116,9 @@ export async function updateBehaviorIncident(
   });
 }
 
-export async function deleteBehaviorIncident(id: number): Promise<ActionResponse> {
+export async function deleteBehaviorIncident(
+  id: number,
+): Promise<ActionResponse> {
   return performAction(`/behavior-incidents/${id}`, { method: "DELETE" });
 }
 
@@ -141,7 +150,7 @@ export interface GroupBehaviorSummary {
   students: GroupBehaviorStudentSummary[];
 }
 
-/** Groups overview for the behavior list — each group with its guide and students' behavior records. */
+/** Groups overview for the behavior list - each group with its guide and students' behavior records. */
 export async function getBehaviorGroupsSummary(filters?: {
   academic_term_id?: number;
 }): Promise<GroupBehaviorSummary[]> {

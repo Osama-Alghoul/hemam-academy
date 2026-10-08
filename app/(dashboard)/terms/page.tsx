@@ -14,14 +14,16 @@ export default async function TermsPage() {
   }
 
   const permissions = user.permissions ?? [];
-  // No term may be marked current yet, which 404s — that's a valid state,
+  // No term may be marked current yet, which 404s - that's a valid state,
   // not an error, so the card is simply omitted.
   const currentTerm = await getCurrentTerm().catch(() => null);
 
   return (
     <main className="mx-auto max-w-375 space-y-7 p-5 md:p-9">
       <section>
-        <p className="mb-2 text-sm font-semibold text-accent">إدارة الأكاديمية</p>
+        <p className="mb-2 text-sm font-semibold text-accent">
+          إدارة الأكاديمية
+        </p>
         <h2 className="text-3xl font-bold tracking-tight text-primary md:text-4xl">
           الفصول الدراسية
         </h2>
@@ -41,9 +43,12 @@ export default async function TermsPage() {
               <CalendarRange className="size-6" />
             </div>
             <div>
-              <p className="text-lg font-bold text-foreground">{currentTerm.name}</p>
+              <p className="text-lg font-bold text-foreground">
+                {currentTerm.name}
+              </p>
               <p className="text-sm text-muted-foreground">
-                {currentTerm.code} · {currentTerm.start_date ?? "—"} — {currentTerm.end_date ?? "—"}
+                {currentTerm.code} · {currentTerm.start_date ?? "-"} -{" "}
+                {currentTerm.end_date ?? "-"}
               </p>
             </div>
             <Badge variant="default" className="mr-auto">

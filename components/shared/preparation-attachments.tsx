@@ -1,7 +1,13 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { FileText, Loader2, Paperclip, Trash2, UploadCloud } from "lucide-react";
+import {
+  FileText,
+  Loader2,
+  Paperclip,
+  Trash2,
+  UploadCloud,
+} from "lucide-react";
 import { deletePreparationAttachment } from "@/lib/api/resources/preparation-attachments";
 import type { PreparationAttachmentResource } from "@/lib/api/resources/preparation-attachments";
 import { Button } from "@/components/ui/button";
@@ -13,7 +19,7 @@ const MAX_FILE_SIZE_BYTES = 16 * 1024 * 1024;
 
 function formatFileSize(bytes: number | null): string {
   if (!bytes) {
-    return "—";
+    return "-";
   }
   const mb = bytes / (1024 * 1024);
   return mb >= 1 ? `${mb.toFixed(1)} MB` : `${Math.round(bytes / 1024)} KB`;
@@ -23,7 +29,7 @@ export interface PreparationAttachmentsProps {
   attachments: PreparationAttachmentResource[];
   // Whether the viewer may add new files (e.g. workshop_preparations.edit).
   canUpload: boolean;
-  // Whether the viewer may delete files — admin-only cleanup
+  // Whether the viewer may delete files - admin-only cleanup
   // (workshop_preparations.delete / quran_preparations.delete / sports.delete).
   canDelete: boolean;
   uploading: boolean;
@@ -161,7 +167,7 @@ export function PreparationAttachments({
             إضافة ملفات
           </Button>
           <p className="text-xs text-muted-foreground">
-            PDF أو Word أو صورة — حتى 16 ميجابايت لكل ملف.
+            PDF أو Word أو صورة - حتى 16 ميجابايت لكل ملف.
           </p>
         </div>
       ) : null}

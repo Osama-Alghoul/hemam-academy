@@ -28,7 +28,12 @@ import {
   DialogTitle,
   DialogDescription,
 } from "@/components/ui/dialog";
-import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
+import {
+  Field,
+  FieldError,
+  FieldGroup,
+  FieldLabel,
+} from "@/components/ui/field";
 import { toast } from "@/components/ui/toast";
 
 const relationshipLabels: Record<ParentRelationship, string> = {
@@ -130,7 +135,7 @@ export function ParentFormDialog({
           <DialogDescription>
             {parent.has_account
               ? "لتعديل البريد الإلكتروني أو كلمة المرور، استخدم إدارة الحساب من قائمة المستخدمين."
-              : "لا يملك حساب دخول بعد — يمكن إنشاؤه من القائمة الرئيسية."}
+              : "لا يملك حساب دخول بعد - يمكن إنشاؤه من القائمة الرئيسية."}
           </DialogDescription>
         </DialogHeader>
 
@@ -154,7 +159,9 @@ export function ParentFormDialog({
                   aria-invalid={!!errors.phone}
                   {...register("phone")}
                 />
-                <FieldError errors={errors.phone ? [errors.phone] : undefined} />
+                <FieldError
+                  errors={errors.phone ? [errors.phone] : undefined}
+                />
               </Field>
               <Field data-invalid={!!errors.national_id}>
                 <FieldLabel htmlFor="parent-national-id">
@@ -187,11 +194,13 @@ export function ParentFormDialog({
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
-                        {Object.entries(relationshipLabels).map(([value, label]) => (
-                          <SelectItem key={value} value={value}>
-                            {label}
-                          </SelectItem>
-                        ))}
+                        {Object.entries(relationshipLabels).map(
+                          ([value, label]) => (
+                            <SelectItem key={value} value={value}>
+                              {label}
+                            </SelectItem>
+                          ),
+                        )}
                       </SelectContent>
                     </Select>
                   )}
@@ -208,20 +217,26 @@ export function ParentFormDialog({
                 />
                 <FieldError
                   errors={
-                    errors.emergency_phone ? [errors.emergency_phone] : undefined
+                    errors.emergency_phone
+                      ? [errors.emergency_phone]
+                      : undefined
                   }
                 />
               </Field>
             </div>
 
             <Field data-invalid={!!errors.address}>
-              <FieldLabel htmlFor="parent-address">العنوان (اختياري)</FieldLabel>
+              <FieldLabel htmlFor="parent-address">
+                العنوان (اختياري)
+              </FieldLabel>
               <Input
                 id="parent-address"
                 aria-invalid={!!errors.address}
                 {...register("address")}
               />
-              <FieldError errors={errors.address ? [errors.address] : undefined} />
+              <FieldError
+                errors={errors.address ? [errors.address] : undefined}
+              />
             </Field>
           </FieldGroup>
 
@@ -234,9 +249,7 @@ export function ParentFormDialog({
               إلغاء
             </Button>
             <Button type="submit" disabled={isPending}>
-              {isPending ? (
-                <Loader2 className="size-4 animate-spin" />
-              ) : null}
+              {isPending ? <Loader2 className="size-4 animate-spin" /> : null}
               حفظ التغييرات
             </Button>
           </DialogFooter>

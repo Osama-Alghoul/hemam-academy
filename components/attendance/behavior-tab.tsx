@@ -95,7 +95,7 @@ type DialogState = {
 export function BehaviorTab() {
   const { user } = useUser();
   // GET /terms needs terms.view, which group_guide/quran_teacher (this
-  // tab's main audience) don't hold — skip the fetch instead of 403ing on
+  // tab's main audience) don't hold - skip the fetch instead of 403ing on
   // page load. The incident form's term selector will simply have no
   // options for them (a separate, deeper BE permission-matrix gap: creating
   // an incident requires academic_term_id, but they hold behavior.create
@@ -399,7 +399,7 @@ export function BehaviorTab() {
       {meta && meta.lastPage > 1 ? (
         <div className="flex items-center justify-between text-sm text-muted-foreground">
           <p>
-            {meta.total} ملاحظة — صفحة {meta.currentPage} من {meta.lastPage}
+            {meta.total} ملاحظة - صفحة {meta.currentPage} من {meta.lastPage}
           </p>
           <div className="flex items-center gap-2">
             <Button

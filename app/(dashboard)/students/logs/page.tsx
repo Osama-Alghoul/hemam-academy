@@ -21,12 +21,14 @@ export default async function StudentActivityLogsPage() {
           <ArrowRight className="size-4" />
           العودة إلى الطلاب
         </Link>
-        <p className="mb-2 text-sm font-semibold text-accent">إدارة الأكاديمية</p>
+        <p className="mb-2 text-sm font-semibold text-accent">
+          إدارة الأكاديمية
+        </p>
         <h2 className="text-3xl font-bold tracking-tight text-primary md:text-4xl">
           سجل تعديلات الطلاب
         </h2>
         <p className="mt-2 text-sm text-muted-foreground">
-          إضافة وتعديل وحذف ملفات الطلاب — آخر 30 يوماً.
+          إضافة وتعديل وحذف ملفات الطلاب - آخر 30 يوماً.
         </p>
       </section>
       <StudentActivityLogsManagement />

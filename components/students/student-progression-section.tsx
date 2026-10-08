@@ -102,7 +102,7 @@ function AxisCard({
         <ProgressBar percentage={progressPercentage} />
         <p className="mt-1.5 text-xs text-muted-foreground">
           {isAmbassador
-            ? "وصل لأعلى مستوى — مستوى السفير 🏆"
+            ? "وصل لأعلى مستوى - مستوى السفير 🏆"
             : `${points} من ${nextThresholdPoints} نقطة للمستوى التالي (${progressPercentage}%)`}
         </p>
       </div>
@@ -126,9 +126,9 @@ function AxisCard({
 export interface StudentProgressionSectionProps {
   studentId: number;
   initialSummary: StudentProgressionSummary;
-  /** behavior.create — gates the two "تسجيل مبادرة" buttons on the initiator axis. */
+  /** behavior.create - gates the two "تسجيل مبادرة" buttons on the initiator axis. */
   canLogInitiative: boolean;
-  /** student_points.adjust (super_admin only) — gates the manual points button. */
+  /** student_points.adjust (super_admin only) - gates the manual points button. */
   canAdjustPoints: boolean;
 }
 
@@ -168,14 +168,20 @@ export function StudentProgressionSection({
         setSummary(result.data);
       }
       toast.add({
-        title: type === "major" ? "تم تسجيل المبادرة الكبرى" : "تم تسجيل موقف المبادرة",
+        title:
+          type === "major"
+            ? "تم تسجيل المبادرة الكبرى"
+            : "تم تسجيل موقف المبادرة",
         type: "success",
       });
     });
   }
 
-  const { learner_axis: learner, maher_axis: maher, initiator_axis: initiator } =
-    summary;
+  const {
+    learner_axis: learner,
+    maher_axis: maher,
+    initiator_axis: initiator,
+  } = summary;
 
   return (
     <div className="space-y-4">
@@ -184,7 +190,11 @@ export function StudentProgressionSection({
           نظام النقاط والترقية
         </h3>
         {canAdjustPoints ? (
-          <Button size="sm" variant="outline" onClick={() => setAdjustOpen(true)}>
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() => setAdjustOpen(true)}
+          >
             <PlusCircle className="size-4" />
             نقاط يدوية
           </Button>
@@ -202,7 +212,12 @@ export function StudentProgressionSection({
           progressPercentage={learner.progress_percentage}
           breakdown={
             learner.manual_adjustment_points !== 0
-              ? [{ label: "تعديل يدوي", value: learner.manual_adjustment_points }]
+              ? [
+                  {
+                    label: "تعديل يدوي",
+                    value: learner.manual_adjustment_points,
+                  },
+                ]
               : []
           }
           isOverridden={learner.is_overridden}
@@ -255,10 +270,21 @@ export function StudentProgressionSection({
           nextThresholdPoints={initiator.next_threshold_points}
           progressPercentage={initiator.progress_percentage}
           breakdown={[
-            { label: "مبادرات كبرى", value: initiator.major_initiatives_count ?? 0 },
-            { label: "مواقف مبادرة", value: initiator.initiative_positions_count ?? 0 },
+            {
+              label: "مبادرات كبرى",
+              value: initiator.major_initiatives_count ?? 0,
+            },
+            {
+              label: "مواقف مبادرة",
+              value: initiator.initiative_positions_count ?? 0,
+            },
             ...(initiator.manual_adjustment_points !== 0
-              ? [{ label: "تعديل يدوي", value: initiator.manual_adjustment_points }]
+              ? [
+                  {
+                    label: "تعديل يدوي",
+                    value: initiator.manual_adjustment_points,
+                  },
+                ]
               : []),
           ]}
           isOverridden={initiator.is_overridden}

@@ -1,7 +1,12 @@
 "use server";
 
 import type { UserResource } from "@/lib/auth";
-import { apiFetch, apiFetchPaginated, buildQuery, performAction } from "../http";
+import {
+  apiFetch,
+  apiFetchPaginated,
+  buildQuery,
+  performAction,
+} from "../http";
 import type { ActionResponse, PaginatedResult } from "../types";
 import type { PreparationAttachmentResource } from "./preparation-attachments";
 import type { StudentResource } from "./students";
@@ -52,7 +57,7 @@ export interface SportsActivityResource {
   activity_date: string;
   start_time: string | null;
   end_time: string | null;
-  // The group this activity is for — optional, an activity can still be
+  // The group this activity is for - optional, an activity can still be
   // academy-wide/unscoped. group/group_name only arrive when the BE eager-
   // loads the relation (same convention as StudentResource's group fields).
   group_id: number | null;
@@ -131,7 +136,7 @@ export async function listSportsActivities(
   );
 }
 
-/** GET /sports-activities/my — activities where coach_id is the current user, e.g. today's for a quick-actions widget. */
+/** GET /sports-activities/my - activities where coach_id is the current user, e.g. today's for a quick-actions widget. */
 export async function listMySportsActivities(
   filters?: SportsActivityFilters,
 ): Promise<PaginatedResult<SportsActivityResource>> {
@@ -140,7 +145,9 @@ export async function listMySportsActivities(
   );
 }
 
-export async function getSportsActivity(id: number): Promise<SportsActivityResource> {
+export async function getSportsActivity(
+  id: number,
+): Promise<SportsActivityResource> {
   return apiFetch<SportsActivityResource>(`/sports-activities/${id}`);
 }
 
@@ -163,7 +170,9 @@ export async function updateSportsActivity(
   });
 }
 
-export async function deleteSportsActivity(id: number): Promise<ActionResponse> {
+export async function deleteSportsActivity(
+  id: number,
+): Promise<ActionResponse> {
   return performAction(`/sports-activities/${id}`, { method: "DELETE" });
 }
 
@@ -189,7 +198,7 @@ export async function addSportsPreparation(
 }
 
 /**
- * POST /sports-activities/{id}/preparations/attachments — always multipart,
+ * POST /sports-activities/{id}/preparations/attachments - always multipart,
  * additive (doesn't replace existing attachments). Requires a preparation to
  * already exist for this activity. Max 16MB per file, pdf/doc/docx or an
  * image, enforced BE-side.

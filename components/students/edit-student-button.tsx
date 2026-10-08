@@ -14,10 +14,13 @@ export interface EditStudentButtonProps {
 }
 
 /** "تعديل" trigger + StudentFormDialog for the read-only /students/[id]
- * profile page (a server component) — mirrors ManageRosterButton's pattern
+ * profile page (a server component) - mirrors ManageRosterButton's pattern
  * for /groups/[id] and /quran/circles/[id]. Refreshes the page on a
  * successful edit so the displayed data reflects the change. */
-export function EditStudentButton({ student, parents }: EditStudentButtonProps) {
+export function EditStudentButton({
+  student,
+  parents,
+}: EditStudentButtonProps) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
 

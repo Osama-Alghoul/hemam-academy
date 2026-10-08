@@ -6,6 +6,12 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { Info, Loader2 } from "lucide-react";
 import type { UserResource } from "@/lib/auth";
+import {
+  defaultGender,
+  restrictGenderLabels,
+  staffGenderLabels,
+} from "@/lib/gender";
+import { useUser } from "@/components/user-context";
 import type { RoleResource } from "@/lib/api/resources/roles";
 import {
   createUser,
@@ -17,6 +23,13 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Switch } from "@/components/ui/switch";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import {
   Dialog,
   DialogContent,
@@ -34,6 +47,11 @@ import {
 import { toast } from "@/components/ui/toast";
 import { PermissionsInfoDialog } from "./permissions-info-dialog";
 
+// Roles that may have no gender (see User::GENDER_* on the BE).
+const NON_STAFF_ROLES = ["super_admin", "parent", "student"];
+
+const noGenderLabel = "غير محدد (ولي أمر / مدير النظام)";
+
 function buildSchema(mode: "create" | "edit") {
   return z
     .object({
@@ -47,8 +65,19 @@ function buildSchema(mode: "create" | "edit") {
       password: z.string().optional(),
       is_active: z.boolean(),
       roles: z.array(z.string()).min(1, "اختر دوراً واحداً على الأقل."),
+      gender: z.enum(["male", "female", "none"]),
     })
     .superRefine((values, ctx) => {
+      // Mirrors GenderSeparation::validateUserGender(): every staff role
+      // needs a gender, only super_admin/parent/student may go without.
+      const isStaff = values.roles.some((r) => !NON_STAFF_ROLES.includes(r));
+      if (isStaff && values.gender === "none") {
+        ctx.addIssue({
+          code: "custom",
+          path: ["gender"],
+          message: "يرجى تحديد جنس الموظف.",
+        });
+      }
       const password = values.password?.trim() ?? "";
       if (mode === "create" && password.length < 8) {
         ctx.addIssue({
@@ -89,6 +118,16 @@ export function UserFormDialog({
   const [isPending, startTransition] = useTransition();
   const [showPermissionsInfo, setShowPermissionsInfo] = useState(false);
   const schema = useMemo(() => buildSchema(mode), [mode]);
+  const { user: viewer } = useUser();
+  // A restricted viewer only manages accounts of their own gender (plus
+  // gender-less parent accounts).
+  const genderOptions: Record<string, string> = {
+    ...restrictGenderLabels(staffGenderLabels, viewer, user?.gender),
+    none: noGenderLabel,
+  };
+  const initialGender = (
+    user ? (user.gender ?? "none") : defaultGender(viewer, "none")
+  ) as UserFormValues["gender"];
 
   const {
     register,
@@ -106,12 +145,13 @@ export function UserFormDialog({
       password: "",
       is_active: user?.is_active ?? true,
       roles: user?.roles ?? [],
+      gender: initialGender,
     },
   });
 
   // The dialog's own React instance can outlive a single open/close cycle
   // (the "create" key stays the same across every create-mode open, so no
-  // remount happens between them) — without this, whatever was last typed
+  // remount happens between them) - without this, whatever was last typed
   // (or a previous edit's loaded values) stays in the fields on reopen.
   // Reset to the correct defaults every time the dialog opens instead of
   // relying on mount-time defaultValues alone.
@@ -124,9 +164,10 @@ export function UserFormDialog({
         password: "",
         is_active: user?.is_active ?? true,
         roles: user?.roles ?? [],
+        gender: initialGender,
       });
     }
-  }, [open, user, reset]);
+  }, [open, user, initialGender, reset]);
 
   function onSubmit(values: UserFormValues) {
     startTransition(async () => {
@@ -139,6 +180,7 @@ export function UserFormDialog({
               password: values.password ?? "",
               is_active: values.is_active,
               roles: values.roles,
+              gender: values.gender === "none" ? null : values.gender,
             } satisfies StoreUserRequest)
           : await updateUser(user!.id, {
               name: values.name,
@@ -147,6 +189,7 @@ export function UserFormDialog({
               ...(values.password ? { password: values.password } : {}),
               is_active: values.is_active,
               roles: values.roles,
+              gender: values.gender === "none" ? null : values.gender,
             } satisfies UpdateUserRequest);
 
       if (!result.success) {
@@ -156,6 +199,7 @@ export function UserFormDialog({
           "phone",
           "password",
           "roles",
+          "gender",
         ];
         if (result.errors) {
           for (const [field, messages] of Object.entries(result.errors)) {
@@ -232,6 +276,35 @@ export function UserFormDialog({
                 />
                 <FieldError
                   errors={errors.phone ? [errors.phone] : undefined}
+                />
+              </Field>
+
+              <Field data-invalid={!!errors.gender}>
+                <FieldLabel>الجنس</FieldLabel>
+                <Controller
+                  control={control}
+                  name="gender"
+                  render={({ field }) => (
+                    <Select
+                      items={genderOptions}
+                      value={field.value}
+                      onValueChange={(v) => field.onChange(v ?? "none")}
+                    >
+                      <SelectTrigger className="w-full">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {Object.entries(genderOptions).map(([value, label]) => (
+                          <SelectItem key={value} value={value}>
+                            {label}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  )}
+                />
+                <FieldError
+                  errors={errors.gender ? [errors.gender] : undefined}
                 />
               </Field>
 

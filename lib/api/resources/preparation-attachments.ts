@@ -16,7 +16,7 @@ export interface PreparationAttachmentResource {
 }
 
 /**
- * DELETE /preparation-attachments/{id} — shared across workshop/quran/sports
+ * DELETE /preparation-attachments/{id} - shared across workshop/quran/sports
  * preparation attachments (the BE resolves which `.delete` permission to
  * require from the attachment's own attachable_type), so one function here
  * covers all three callers.

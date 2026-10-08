@@ -30,13 +30,13 @@ const trackLabels: Record<string, string> = {
 };
 
 /**
- * Quran Supervisor home dashboard — 4 sections per spec:
- * 1+3. متابعة سير المسارين + لوحة التسميع والمراجعة العامة — merged into
+ * Quran Supervisor home dashboard - 4 sections per spec:
+ * 1+3. متابعة سير المسارين + لوحة التسميع والمراجعة العامة - merged into
  *    one weekly-pace-per-circle view (general track: fixed 0.5 page/week
  *    target; special track: each student's own MemorizationPlan target),
- *    with lagging circles flagged — this single aggregation covers both
+ *    with lagging circles flagged - this single aggregation covers both
  *    bullets, which overlap heavily in the spec.
- * 2. اعتماد التحضير القرآني (pending count + link — full review queue
+ * 2. اعتماد التحضير القرآني (pending count + link - full review queue
  *    lives at /quran's "التحضير القرآني" tab, not duplicated here).
  * 4. تقييم المربين القرآنيين (StaffEvaluation feature, quran_teacher role).
  */
@@ -47,9 +47,9 @@ export function QuranSupervisorDashboard() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const [pendingPreparations, setPendingPreparations] = useState<
-    number | null
-  >(null);
+  const [pendingPreparations, setPendingPreparations] = useState<number | null>(
+    null,
+  );
 
   const [evalOpen, setEvalOpen] = useState(false);
   const [evalRefreshKey, setEvalRefreshKey] = useState(0);
@@ -61,7 +61,9 @@ export function QuranSupervisorDashboard() {
       .then(setOverview)
       .catch((err: unknown) => {
         setError(
-          err instanceof Error ? err.message : "تعذر تحميل متابعة سير المسارين.",
+          err instanceof Error
+            ? err.message
+            : "تعذر تحميل متابعة سير المسارين.",
         );
       })
       .finally(() => setLoading(false));
@@ -152,10 +154,10 @@ export function QuranSupervisorDashboard() {
                   <p className="mt-1 flex items-center gap-1 text-xs text-muted-foreground">
                     <Users className="size-3.5" />
                     {circle.students_count} طالب
-                    {circle.teacher_name ? ` — ${circle.teacher_name}` : ""}
+                    {circle.teacher_name ? ` - ${circle.teacher_name}` : ""}
                   </p>
                   <p className="mt-2 text-xs text-muted-foreground">
-                    {trackLabels[circle.quran_path] ?? circle.quran_path} —{" "}
+                    {trackLabels[circle.quran_path] ?? circle.quran_path} -{" "}
                     {circle.students_on_pace} من {circle.students_with_target}{" "}
                     ضمن الوتيرة الأسبوعية
                   </p>
@@ -183,10 +185,10 @@ export function QuranSupervisorDashboard() {
             <CheckCircle2 className="size-5 text-primary" />
           </div>
           <p className="mt-2 text-2xl font-bold text-primary">
-            {pendingPreparations ?? "—"}
+            {pendingPreparations ?? "-"}
           </p>
           <p className="text-xs text-muted-foreground">
-            تحضير قرآني بانتظار المراجعة — عرض القائمة الكاملة في تبويب
+            تحضير قرآني بانتظار المراجعة - عرض القائمة الكاملة في تبويب
             &quot;التحضير القرآني&quot;
           </p>
         </Link>
@@ -198,9 +200,7 @@ export function QuranSupervisorDashboard() {
           <NextAssignmentsList />
         </section>
         <section className="space-y-3">
-          <h3 className="text-lg font-bold text-foreground">
-            ملاحظات المربين
-          </h3>
+          <h3 className="text-lg font-bold text-foreground">ملاحظات المربين</h3>
           <SupervisorNotesList />
         </section>
       </div>

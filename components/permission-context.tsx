@@ -40,7 +40,7 @@ export function PermissionProvider({
       // Nav-section keys map 1:1 onto route paths (see sectionRoutes in
       // academy-aside.tsx), so the same lib/route-permissions.ts guards used
       // by middleware.ts and each page.tsx also drive nav-link visibility
-      // here — one place to keep in sync with the BE's permission matrix.
+      // here - one place to keep in sync with the BE's permission matrix.
       can: (permission) => {
         const guard = getRouteGuard(`/${permission}`);
         if (!guard) {

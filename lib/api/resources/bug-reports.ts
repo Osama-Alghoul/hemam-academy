@@ -1,6 +1,12 @@
 "use server";
 
-import { apiFetch, apiFetchPaginated, apiFetchRaw, buildQuery, performAction } from "../http";
+import {
+  apiFetch,
+  apiFetchPaginated,
+  apiFetchRaw,
+  buildQuery,
+  performAction,
+} from "../http";
 import type { ActionResponse, PaginatedResult } from "../types";
 
 export type BugReportStatus = "pending" | "in_progress" | "resolved" | "closed";
@@ -46,7 +52,7 @@ export interface BugReportFilters {
   page?: number;
 }
 
-/** POST /bug-reports — any authenticated user, no special permission needed. */
+/** POST /bug-reports - any authenticated user, no special permission needed. */
 export async function submitBugReport(
   input: StoreBugReportRequest,
 ): Promise<ActionResponse<BugReportResource>> {
@@ -56,7 +62,7 @@ export async function submitBugReport(
   });
 }
 
-/** GET /bug-reports/my-reports — the current user's own submitted reports. */
+/** GET /bug-reports/my-reports - the current user's own submitted reports. */
 export async function listMyBugReports(filters?: {
   per_page?: number;
   page?: number;
@@ -79,7 +85,7 @@ export interface BugReportsListResult {
 }
 
 /**
- * GET /bug-reports (admin, needs bug_reports.view) — a custom envelope
+ * GET /bug-reports (admin, needs bug_reports.view) - a custom envelope
  * (`{data, pagination, pending_count}`, not the standard `{data,meta,links}`
  * shape), so this goes through apiFetchRaw and reshapes it to match this
  * codebase's usual camelCase pagination convention.
@@ -112,7 +118,7 @@ export async function listBugReports(
   };
 }
 
-/** GET /bug-reports/pending-count (needs bug_reports.view) — the badge counter. */
+/** GET /bug-reports/pending-count (needs bug_reports.view) - the badge counter. */
 export async function getBugReportsPendingCount(): Promise<number> {
   const result = await apiFetch<{ pending_count: number }>(
     "/bug-reports/pending-count",
@@ -124,7 +130,7 @@ export async function getBugReport(id: number): Promise<BugReportResource> {
   return apiFetch<BugReportResource>(`/bug-reports/${id}`);
 }
 
-/** PUT /bug-reports/{id}/status — needs bug_reports.manage. */
+/** PUT /bug-reports/{id}/status - needs bug_reports.manage. */
 export async function updateBugReportStatus(
   id: number,
   input: UpdateBugReportStatusRequest,

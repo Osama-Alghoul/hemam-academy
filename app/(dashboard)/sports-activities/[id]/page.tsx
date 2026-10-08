@@ -33,7 +33,7 @@ export default async function SportsActivityDetailPage({
   }
 
   const user = await getCurrentUser();
-  // Same audience as the list — GET /sports-activities/{id} needs the same
+  // Same audience as the list - GET /sports-activities/{id} needs the same
   // sports.view permission as GET /sports-activities.
   if (!user || !getRouteGuard("/sports-activities")!(user)) {
     redirect("/");
@@ -67,7 +67,9 @@ export default async function SportsActivityDetailPage({
           <h2 className="text-3xl font-bold tracking-tight text-primary md:text-4xl">
             {activity.title}
           </h2>
-          <Badge variant={activity.status === "completed" ? "default" : "outline"}>
+          <Badge
+            variant={activity.status === "completed" ? "default" : "outline"}
+          >
             {statusLabels[activity.status] ?? activity.status}
           </Badge>
         </div>
@@ -77,13 +79,15 @@ export default async function SportsActivityDetailPage({
       </section>
 
       <div className="rounded-2xl border border-border bg-card p-6 shadow-sm">
-        <h3 className="mb-4 text-lg font-bold text-foreground">بيانات النشاط</h3>
+        <h3 className="mb-4 text-lg font-bold text-foreground">
+          بيانات النشاط
+        </h3>
         <dl className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
           <Field
             label="الفصل الدراسي"
-            value={activity.academic_term?.name ?? "—"}
+            value={activity.academic_term?.name ?? "-"}
           />
-          <Field label="نوع النشاط" value={activity.activity_type || "—"} />
+          <Field label="نوع النشاط" value={activity.activity_type || "-"} />
           <Field
             label="الجنس"
             value={genderLabels[activity.gender] ?? activity.gender}
@@ -94,18 +98,19 @@ export default async function SportsActivityDetailPage({
             value={
               activity.start_time
                 ? `${activity.start_time}${activity.end_time ? ` - ${activity.end_time}` : ""}`
-                : "—"
+                : "-"
             }
           />
-          <Field label="المجموعة" value={activity.group_name ?? "عام (بلا مجموعة محددة)"} />
-          <Field label="المكان" value={activity.location ?? "—"} />
-          <Field label="المدرّب" value={activity.coach?.name ?? "—"} />
+          <Field
+            label="المجموعة"
+            value={activity.group_name ?? "عام (بلا مجموعة محددة)"}
+          />
+          <Field label="المكان" value={activity.location ?? "-"} />
+          <Field label="المدرّب" value={activity.coach?.name ?? "-"} />
         </dl>
         {activity.description ? (
           <div className="mt-4">
-            <p className="text-xs font-semibold text-muted-foreground">
-              الوصف
-            </p>
+            <p className="text-xs font-semibold text-muted-foreground">الوصف</p>
             <p className="mt-1 text-sm text-foreground">
               {activity.description}
             </p>

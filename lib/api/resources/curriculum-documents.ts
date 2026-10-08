@@ -5,15 +5,17 @@ import { apiFetchPaginated, buildQuery, performAction } from "../http";
 import type { ActionResponse, PaginatedResult } from "../types";
 import type { AcademicTermResource } from "./terms";
 
-// مستودع المنهجية الرقمية — الثلاث فئات المذكورة بالنص حرفيًا.
+// مستودع المنهجية الرقمية - الثلاث فئات المذكورة بالنص حرفيًا.
 export type CurriculumDocumentCategory =
   | "educational_package" // حقيبة تربوية
   | "tadabbur_dossier" // دوسية تدبر
   | "approved_plan"; // خطة معتمدة
 
-// The set of roles a document's visibility can be scoped to — kept in sync
+// The set of roles a document's visibility can be scoped to - kept in sync
 // with StoreCurriculumDocumentRequest's `visible_roles.*` validation.
-export type CurriculumDocumentRole = "educational_supervisor" | "quran_supervisor";
+export type CurriculumDocumentRole =
+  | "educational_supervisor"
+  | "quran_supervisor";
 
 export interface CurriculumDocumentResource {
   id: number;
@@ -21,7 +23,7 @@ export interface CurriculumDocumentResource {
   description: string | null;
   category: CurriculumDocumentCategory;
   // Empty array = visible to everyone holding curriculum_documents.view
-  // (unrestricted, the default) — not narrowed to specific roles.
+  // (unrestricted, the default) - not narrowed to specific roles.
   visible_roles: CurriculumDocumentRole[];
   file_url: string | null;
   file_name: string;
@@ -69,7 +71,7 @@ export async function listCurriculumDocuments(
   );
 }
 
-/** POST /curriculum-documents — always multipart (the file is required). */
+/** POST /curriculum-documents - always multipart (the file is required). */
 export async function uploadCurriculumDocument(
   input: StoreCurriculumDocumentRequest,
   file: File,
@@ -95,17 +97,22 @@ export async function uploadCurriculumDocument(
   });
 }
 
-/** Metadata only — replacing the file itself isn't supported (upload a new document instead). */
+/** Metadata only - replacing the file itself isn't supported (upload a new document instead). */
 export async function updateCurriculumDocument(
   id: number,
   input: UpdateCurriculumDocumentRequest,
 ): Promise<ActionResponse<CurriculumDocumentResource>> {
-  return performAction<CurriculumDocumentResource>(`/curriculum-documents/${id}`, {
-    method: "PUT",
-    body: JSON.stringify(input),
-  });
+  return performAction<CurriculumDocumentResource>(
+    `/curriculum-documents/${id}`,
+    {
+      method: "PUT",
+      body: JSON.stringify(input),
+    },
+  );
 }
 
-export async function deleteCurriculumDocument(id: number): Promise<ActionResponse> {
+export async function deleteCurriculumDocument(
+  id: number,
+): Promise<ActionResponse> {
   return performAction(`/curriculum-documents/${id}`, { method: "DELETE" });
 }

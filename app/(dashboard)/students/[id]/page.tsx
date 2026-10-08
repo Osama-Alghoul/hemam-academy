@@ -35,7 +35,7 @@ const memorizationPlanStatusLabels: Record<string, string> = {
 };
 
 function formatDate(value: string | null | undefined): string {
-  return value ? new Date(value).toLocaleDateString("ar") : "—";
+  return value ? new Date(value).toLocaleDateString("ar") : "-";
 }
 
 function Field({ label, value }: { label: string; value: string }) {
@@ -60,7 +60,7 @@ export default async function StudentDetailPage({
 
   const user = await getCurrentUser();
   // Merges the student record with its linked login account, so it needs
-  // both students.view and users.view — see lib/route-permissions.ts.
+  // both students.view and users.view - see lib/route-permissions.ts.
   if (!user || !getRouteGuard(`/students/${id}`)!(user)) {
     redirect("/");
   }
@@ -77,14 +77,14 @@ export default async function StudentDetailPage({
 
   const permissions = user.permissions ?? [];
   // Shared by the progression "initiative" quick-log buttons and the
-  // behavior section's "إضافة ملاحظة سلوكية" button — same permission.
+  // behavior section's "إضافة ملاحظة سلوكية" button - same permission.
   const canLogInitiative = permissions.includes("behavior.create");
   const canEditBehavior = permissions.includes("behavior.edit");
   const canDeleteBehavior = permissions.includes("behavior.delete");
   const canViewFinancial = permissions.includes("financial.view");
   const canAdjustPoints = permissions.includes("student_points.adjust");
   const canEdit = permissions.includes("students.edit");
-  // parents.view is narrower than students.edit — quran_supervisor holds
+  // parents.view is narrower than students.edit - quran_supervisor holds
   // the latter but not the former, so fetch only when both are held
   // (StudentFormDialog degrades fine with an empty parents list: "none" is
   // still offered, only the named-parent picker options are unavailable).
@@ -100,43 +100,43 @@ export default async function StudentDetailPage({
     parents,
     behaviorTerms,
   ] = await Promise.all([
-      permissions.includes("quran_circles.view")
-        ? getStudentQuranProfile(id).catch(() => null)
-        : Promise.resolve(null),
-      permissions.includes("behavior.view")
-        ? getStudentBehavior(id).catch(() => null)
-        : Promise.resolve(null),
-      permissions.includes("sports.view")
-        ? getStudentSportsEvaluations(id).catch(() => null)
-        : Promise.resolve(null),
-      permissions.includes("quran_circles.view")
-        ? getStudentMemorizationPlan(id).catch(() => null)
-        : Promise.resolve(null),
-      permissions.includes("attendance.summary")
-        ? getAttendanceSummary({ student_id: id }).catch(() => null)
-        : Promise.resolve(null),
-      // GET /students/{id}/progression-summary only needs students.view,
-      // already required by this page's own guard — no extra permission
-      // check needed, unlike the sections above.
-      getStudentProgression(id).catch(() => null),
-      // quran_paths.view is held by every role that can also hold
-      // users.view (this page's own guard already requires it alongside
-      // students.view), so this is always safe to fetch unconditionally.
-      listQuranPaths().catch(() => []),
-      // 500, not 100 — see the same fix/comment in students-management.tsx.
-      canPickParents
-        ? listParents({ per_page: 500 })
-            .then((r) => r.items)
-            .catch(() => [] as ParentResource[])
-        : Promise.resolve([] as ParentResource[]),
-      // Needed for the "إضافة ملاحظة سلوكية" dialog's term picker — only
-      // fetched when the viewer can actually create a behavior record.
-      canLogInitiative && permissions.includes("terms.view")
-        ? listTerms({ per_page: 50 })
-            .then((r) => r.items)
-            .catch(() => [])
-        : Promise.resolve([]),
-    ]);
+    permissions.includes("quran_circles.view")
+      ? getStudentQuranProfile(id).catch(() => null)
+      : Promise.resolve(null),
+    permissions.includes("behavior.view")
+      ? getStudentBehavior(id).catch(() => null)
+      : Promise.resolve(null),
+    permissions.includes("sports.view")
+      ? getStudentSportsEvaluations(id).catch(() => null)
+      : Promise.resolve(null),
+    permissions.includes("quran_circles.view")
+      ? getStudentMemorizationPlan(id).catch(() => null)
+      : Promise.resolve(null),
+    permissions.includes("attendance.summary")
+      ? getAttendanceSummary({ student_id: id }).catch(() => null)
+      : Promise.resolve(null),
+    // GET /students/{id}/progression-summary only needs students.view,
+    // already required by this page's own guard - no extra permission
+    // check needed, unlike the sections above.
+    getStudentProgression(id).catch(() => null),
+    // quran_paths.view is held by every role that can also hold
+    // users.view (this page's own guard already requires it alongside
+    // students.view), so this is always safe to fetch unconditionally.
+    listQuranPaths().catch(() => []),
+    // 500, not 100 - see the same fix/comment in students-management.tsx.
+    canPickParents
+      ? listParents({ per_page: 500 })
+          .then((r) => r.items)
+          .catch(() => [] as ParentResource[])
+      : Promise.resolve([] as ParentResource[]),
+    // Needed for the "إضافة ملاحظة سلوكية" dialog's term picker - only
+    // fetched when the viewer can actually create a behavior record.
+    canLogInitiative && permissions.includes("terms.view")
+      ? listTerms({ per_page: 50 })
+          .then((r) => r.items)
+          .catch(() => [])
+      : Promise.resolve([]),
+  ]);
 
   const quranPathLabels: Record<string, string> = Object.fromEntries(
     quranPaths.map((p) => [p.key, p.name]),
@@ -148,7 +148,7 @@ export default async function StudentDetailPage({
       rows: [
         { label: "الاسم الكامل", value: student.full_name },
         { label: "الحالة", value: student.is_active ? "نشط" : "موقوف" },
-        { label: "رقم الهوية", value: student.national_id ?? "—" },
+        { label: "رقم الهوية", value: student.national_id ?? "-" },
         { label: "تاريخ الميلاد", value: formatDate(student.birth_date) },
         { label: "الجنس", value: student.gender === "male" ? "ذكر" : "أنثى" },
         {
@@ -160,14 +160,14 @@ export default async function StudentDetailPage({
           value: quranPathLabels[student.quran_path] ?? student.quran_path,
         },
         { label: "تاريخ الإضافة", value: formatDate(student.created_at) },
-        { label: "ملاحظات طبية", value: student.medical_notes ?? "—" },
-        { label: "الحلقة القرآنية", value: student.quran_circle_name ?? "—" },
-        { label: "المجموعة التربوية", value: student.group_name ?? "—" },
-        { label: "العنوان", value: student.address ?? "—" },
-        { label: "المدرسة", value: student.school ?? "—" },
-        { label: "هاتف الأم", value: student.mother_phone ?? "—" },
-        { label: "هاتف الأب", value: student.father_phone ?? "—" },
-        { label: "التأمين الصحي", value: student.health_insurance ?? "—" },
+        { label: "ملاحظات طبية", value: student.medical_notes ?? "-" },
+        { label: "الحلقة القرآنية", value: student.quran_circle_name ?? "-" },
+        { label: "المجموعة التربوية", value: student.group_name ?? "-" },
+        { label: "العنوان", value: student.address ?? "-" },
+        { label: "المدرسة", value: student.school ?? "-" },
+        { label: "هاتف الأم", value: student.mother_phone ?? "-" },
+        { label: "هاتف الأب", value: student.father_phone ?? "-" },
+        { label: "التأمين الصحي", value: student.health_insurance ?? "-" },
       ],
     },
   ];
@@ -182,24 +182,24 @@ export default async function StudentDetailPage({
             value:
               student.subscription_fee != null
                 ? String(student.subscription_fee)
-                : "—",
+                : "-",
           },
           {
             label: "المبلغ المدفوع",
             value:
-              student.amount_paid != null ? String(student.amount_paid) : "—",
+              student.amount_paid != null ? String(student.amount_paid) : "-",
           },
-          { label: "اسم الخصم", value: student.discount_name ?? "—" },
+          { label: "اسم الخصم", value: student.discount_name ?? "-" },
           {
             label: "قيمة الخصم",
             value:
               student.discount_value != null
                 ? String(student.discount_value)
-                : "—",
+                : "-",
           },
           {
             label: "المتبقي",
-            value: student.net_due != null ? String(student.net_due) : "—",
+            value: student.net_due != null ? String(student.net_due) : "-",
           },
         ]
       : [{ label: "الحالة", value: student.is_paid ? "مدفوع" : "غير مدفوع" }],
@@ -209,13 +209,13 @@ export default async function StudentDetailPage({
     exportSections.push({
       title: "ولي الأمر",
       rows: [
-        { label: "الاسم", value: student.parent.name ?? "—" },
-        { label: "الهاتف", value: student.parent.phone ?? "—" },
+        { label: "الاسم", value: student.parent.name ?? "-" },
+        { label: "الهاتف", value: student.parent.phone ?? "-" },
         {
           label: "البريد الإلكتروني",
-          value: student.parent.user?.email ?? "—",
+          value: student.parent.user?.email ?? "-",
         },
-        { label: "جوال الطوارئ", value: student.parent.emergency_phone ?? "—" },
+        { label: "جوال الطوارئ", value: student.parent.emergency_phone ?? "-" },
         { label: "صلة القرابة", value: student.parent.relationship },
       ],
     });
@@ -226,12 +226,12 @@ export default async function StudentDetailPage({
       title: "حساب الدخول",
       rows: [
         { label: "البريد الإلكتروني", value: student.user.email },
-        { label: "الجوال", value: student.user.phone ?? "—" },
+        { label: "الجوال", value: student.user.phone ?? "-" },
         { label: "الحالة", value: student.user.is_active ? "نشط" : "موقوف" },
         {
           label: "الأدوار",
           value:
-            student.user.roles.map((r) => roleLabels[r] ?? r).join("، ") || "—",
+            student.user.roles.map((r) => roleLabels[r] ?? r).join("، ") || "-",
         },
       ],
     });
@@ -243,10 +243,10 @@ export default async function StudentDetailPage({
       rows: [
         {
           label: "الحلقة القرآنية",
-          value: quranProfile.quran_circle?.name ?? "—",
+          value: quranProfile.quran_circle?.name ?? "-",
         },
         { label: "الجزء الحالي", value: String(quranProfile.current_juz) },
-        { label: "السورة الحالية", value: quranProfile.current_surah ?? "—" },
+        { label: "السورة الحالية", value: quranProfile.current_surah ?? "-" },
         {
           label: "الورد اليومي المستهدف",
           value: `${quranProfile.target_daily_pages} صفحة`,
@@ -346,7 +346,7 @@ export default async function StudentDetailPage({
         },
         ...sports.evaluations.map((evaluation, index) => ({
           label: `تقييم ${index + 1}`,
-          value: `اللياقة: ${evaluation.fitness_score ?? "—"} — المهارة: ${evaluation.skill_score ?? "—"} — الروح الرياضية: ${evaluation.sportsmanship_score ?? "—"} — المعدل: ${evaluation.average_score}`,
+          value: `اللياقة: ${evaluation.fitness_score ?? "-"} - المهارة: ${evaluation.skill_score ?? "-"} - الروح الرياضية: ${evaluation.sportsmanship_score ?? "-"} - المعدل: ${evaluation.average_score}`,
         })),
       ],
     });
@@ -392,7 +392,7 @@ export default async function StudentDetailPage({
           بيانات الطالب
         </h3>
         <dl className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          <Field label="رقم الهوية" value={student.national_id ?? "—"} />
+          <Field label="رقم الهوية" value={student.national_id ?? "-"} />
           <Field label="تاريخ الميلاد" value={formatDate(student.birth_date)} />
           <Field
             label="الجنس"
@@ -409,12 +409,9 @@ export default async function StudentDetailPage({
           <Field label="تاريخ الإضافة" value={formatDate(student.created_at)} />
           <Field
             label="الحلقة القرآنية"
-            value={student.quran_circle_name ?? "—"}
+            value={student.quran_circle_name ?? "-"}
           />
-          <Field
-            label="المجموعة التربوية"
-            value={student.group_name ?? "—"}
-          />
+          <Field label="المجموعة التربوية" value={student.group_name ?? "-"} />
         </dl>
         {student.medical_notes ? (
           <div className="mt-4">
@@ -438,13 +435,13 @@ export default async function StudentDetailPage({
             بيانات إضافية
           </h3>
           <dl className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            <Field label="العنوان" value={student.address ?? "—"} />
-            <Field label="المدرسة" value={student.school ?? "—"} />
-            <Field label="هاتف الأم" value={student.mother_phone ?? "—"} />
-            <Field label="هاتف الأب" value={student.father_phone ?? "—"} />
+            <Field label="العنوان" value={student.address ?? "-"} />
+            <Field label="المدرسة" value={student.school ?? "-"} />
+            <Field label="هاتف الأم" value={student.mother_phone ?? "-"} />
+            <Field label="هاتف الأب" value={student.father_phone ?? "-"} />
             <Field
               label="التأمين الصحي"
-              value={student.health_insurance ?? "—"}
+              value={student.health_insurance ?? "-"}
             />
           </dl>
         </div>
@@ -464,27 +461,27 @@ export default async function StudentDetailPage({
               value={
                 student.subscription_fee != null
                   ? String(student.subscription_fee)
-                  : "—"
+                  : "-"
               }
             />
             <Field
               label="المبلغ المدفوع"
               value={
-                student.amount_paid != null ? String(student.amount_paid) : "—"
+                student.amount_paid != null ? String(student.amount_paid) : "-"
               }
             />
-            <Field label="اسم الخصم" value={student.discount_name ?? "—"} />
+            <Field label="اسم الخصم" value={student.discount_name ?? "-"} />
             <Field
               label="قيمة الخصم"
               value={
                 student.discount_value != null
                   ? String(student.discount_value)
-                  : "—"
+                  : "-"
               }
             />
             <Field
               label="المتبقي"
-              value={student.net_due != null ? String(student.net_due) : "—"}
+              value={student.net_due != null ? String(student.net_due) : "-"}
             />
           </dl>
         ) : (
@@ -507,22 +504,22 @@ export default async function StudentDetailPage({
         <div className="rounded-2xl border border-border bg-card p-6 shadow-sm">
           <h3 className="mb-4 text-lg font-bold text-foreground">ولي الأمر</h3>
           <dl className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            <Field label="الاسم" value={student.parent.name ?? "—"} />
-            <Field label="الهاتف" value={student.parent.phone ?? "—"} />
+            <Field label="الاسم" value={student.parent.name ?? "-"} />
+            <Field label="الهاتف" value={student.parent.phone ?? "-"} />
             <Field
               label="البريد الإلكتروني"
-              value={student.parent.user?.email ?? "—"}
+              value={student.parent.user?.email ?? "-"}
             />
             <Field
               label="جوال الطوارئ"
-              value={student.parent.emergency_phone ?? "—"}
+              value={student.parent.emergency_phone ?? "-"}
             />
             <Field label="صلة القرابة" value={student.parent.relationship} />
           </dl>
         </div>
       ) : null}
 
-      {/* Requires users.view (already enforced by the page guard above) — this is the reason the detail page needs both permissions. */}
+      {/* Requires users.view (already enforced by the page guard above) - this is the reason the detail page needs both permissions. */}
       {student.user ? (
         <div className="rounded-2xl border border-border bg-card p-6 shadow-sm">
           <h3 className="mb-4 text-lg font-bold text-foreground">
@@ -530,7 +527,7 @@ export default async function StudentDetailPage({
           </h3>
           <dl className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
             <Field label="البريد الإلكتروني" value={student.user.email} />
-            <Field label="الجوال" value={student.user.phone ?? "—"} />
+            <Field label="الجوال" value={student.user.phone ?? "-"} />
             <Field
               label="الحالة"
               value={student.user.is_active ? "نشط" : "موقوف"}
@@ -539,7 +536,7 @@ export default async function StudentDetailPage({
               label="الأدوار"
               value={
                 student.user.roles.map((r) => roleLabels[r] ?? r).join("، ") ||
-                "—"
+                "-"
               }
             />
           </dl>
@@ -554,7 +551,7 @@ export default async function StudentDetailPage({
           <dl className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
             <Field
               label="الحلقة القرآنية"
-              value={quranProfile.quran_circle?.name ?? "—"}
+              value={quranProfile.quran_circle?.name ?? "-"}
             />
             <Field
               label="الجزء الحالي"
@@ -562,7 +559,7 @@ export default async function StudentDetailPage({
             />
             <Field
               label="السورة الحالية"
-              value={quranProfile.current_surah ?? "—"}
+              value={quranProfile.current_surah ?? "-"}
             />
             <Field
               label="الورد اليومي المستهدف"
@@ -681,10 +678,10 @@ export default async function StudentDetailPage({
                   className="rounded-xl border border-border p-4 text-sm"
                 >
                   <div className="flex flex-wrap gap-4">
-                    <span>اللياقة: {evaluation.fitness_score ?? "—"}</span>
-                    <span>المهارة: {evaluation.skill_score ?? "—"}</span>
+                    <span>اللياقة: {evaluation.fitness_score ?? "-"}</span>
+                    <span>المهارة: {evaluation.skill_score ?? "-"}</span>
                     <span>
-                      الروح الرياضية: {evaluation.sportsmanship_score ?? "—"}
+                      الروح الرياضية: {evaluation.sportsmanship_score ?? "-"}
                     </span>
                     <span>المعدل: {evaluation.average_score}</span>
                   </div>

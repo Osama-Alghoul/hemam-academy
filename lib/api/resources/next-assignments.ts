@@ -1,6 +1,11 @@
 "use server";
 
-import { apiFetch, apiFetchPaginated, buildQuery, performAction } from "../http";
+import {
+  apiFetch,
+  apiFetchPaginated,
+  buildQuery,
+  performAction,
+} from "../http";
 import type { ActionResponse, PaginatedResult } from "../types";
 
 export type NextAssignmentType = "new_memorization" | "review" | "combined";
@@ -58,7 +63,7 @@ export interface StoreNextAssignmentRequest {
 
 export type UpdateNextAssignmentRequest = Partial<StoreNextAssignmentRequest>;
 
-/** GET /next-assignments — needs quran_circles.view. */
+/** GET /next-assignments - needs quran_circles.view. */
 export async function listNextAssignments(
   filters?: NextAssignmentFilters,
 ): Promise<PaginatedResult<NextAssignmentResource>> {
@@ -67,11 +72,13 @@ export async function listNextAssignments(
   );
 }
 
-export async function getNextAssignment(id: number): Promise<NextAssignmentResource> {
+export async function getNextAssignment(
+  id: number,
+): Promise<NextAssignmentResource> {
   return apiFetch<NextAssignmentResource>(`/next-assignments/${id}`);
 }
 
-/** POST /next-assignments — needs quran_student_profile.edit. Most fields default sensibly on the BE if omitted (current term, student's own circle, logged-in teacher, tomorrow). */
+/** POST /next-assignments - needs quran_student_profile.edit. Most fields default sensibly on the BE if omitted (current term, student's own circle, logged-in teacher, tomorrow). */
 export async function createNextAssignment(
   input: StoreNextAssignmentRequest,
 ): Promise<ActionResponse<NextAssignmentResource>> {
@@ -91,6 +98,8 @@ export async function updateNextAssignment(
   });
 }
 
-export async function deleteNextAssignment(id: number): Promise<ActionResponse> {
+export async function deleteNextAssignment(
+  id: number,
+): Promise<ActionResponse> {
   return performAction(`/next-assignments/${id}`, { method: "DELETE" });
 }

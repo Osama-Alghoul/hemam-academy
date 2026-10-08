@@ -1,7 +1,12 @@
 "use server";
 
 import type { UserResource } from "@/lib/auth";
-import { apiFetch, apiFetchPaginated, buildQuery, performAction } from "../http";
+import {
+  apiFetch,
+  apiFetchPaginated,
+  buildQuery,
+  performAction,
+} from "../http";
 import type { ActionResponse, PaginatedResult } from "../types";
 import type { StudentResource } from "./students";
 
@@ -9,7 +14,7 @@ export type ParentRelationship = "father" | "mother" | "guardian";
 
 export interface ParentResource {
   id: number;
-  // Standalone identity fields — the BE prefers the linked user's own
+  // Standalone identity fields - the BE prefers the linked user's own
   // name/phone once an account exists, falling back to these (set at
   // profile-creation time, e.g. via bulk student import) otherwise.
   name: string | null;
@@ -18,7 +23,7 @@ export interface ParentResource {
   address: string | null;
   emergency_phone: string | null;
   relationship: ParentRelationship;
-  // true when user_id is set — a profile can now exist without a login
+  // true when user_id is set - a profile can now exist without a login
   // account (e.g. imported alongside a student) until one is explicitly
   // created via createParentAccount()/bulkCreateParentAccounts().
   has_account: boolean;
@@ -29,7 +34,7 @@ export interface ParentResource {
 
 export interface ParentFilters {
   // The BE's actual query param is "search" (matches name/phone/national_id/
-  // email) — this used to be mis-typed as "name" here, which the BE has
+  // email) - this used to be mis-typed as "name" here, which the BE has
   // never read, so the filter silently did nothing wherever it was passed.
   search?: string;
   national_id?: string;
@@ -95,7 +100,7 @@ export async function deleteParent(id: number): Promise<ActionResponse> {
 export interface CreatedAccount {
   name: string;
   email: string;
-  /** Plaintext — only ever present in this one response, never retrievable again. */
+  /** Plaintext - only ever present in this one response, never retrievable again. */
   password: string;
 }
 
@@ -108,7 +113,7 @@ export interface ParentBulkCreateAccountsResult {
   accounts: CreateParentAccountResult[];
 }
 
-/** POST /parents/{id}/create-account — needs users.create. 422s if the
+/** POST /parents/{id}/create-account - needs users.create. 422s if the
  * parent already has an account. Returns the plaintext password once. */
 export async function createParentAccount(
   id: number,
@@ -119,7 +124,7 @@ export async function createParentAccount(
   );
 }
 
-/** POST /parents/bulk-create-accounts — needs users.create. Omit `ids` to
+/** POST /parents/bulk-create-accounts - needs users.create. Omit `ids` to
  * create accounts for every parent that doesn't have one yet. */
 export async function bulkCreateParentAccounts(
   ids?: number[],
@@ -136,11 +141,11 @@ export async function getMyChildren(): Promise<StudentResource[]> {
 }
 
 // GET /parent/children/{student}/behavior returns the raw BehaviorIncident
-// (+ raw BehaviorAction[] under "actions") models — ParentController::
+// (+ raw BehaviorAction[] under "actions") models - ParentController::
 // childBehavior() doesn't pass them through BehaviorIncidentResource like
 // every other behavior endpoint does, so this is intentionally a smaller,
 // separate shape from BehaviorIncidentResource (no nested student/
-// academic_term/reported_by_user objects — the caller already knows which
+// academic_term/reported_by_user objects - the caller already knows which
 // child this is).
 export interface ChildBehaviorAction {
   id: number;
@@ -170,14 +175,18 @@ export interface ChildBehaviorIncident {
 }
 
 /** For a logged-in parent user (or super_admin/general_manager/
- * female_general_manager): a specific child's behavior incidents — needs
+ * female_general_manager): a specific child's behavior incidents - needs
  * parent.children.view, and the BE enforces the child actually belongs to
  * this parent (403 otherwise). */
-export async function getChildBehavior(studentId: number): Promise<ChildBehaviorIncident[]> {
-  return apiFetch<ChildBehaviorIncident[]>(`/parent/children/${studentId}/behavior`);
+export async function getChildBehavior(
+  studentId: number,
+): Promise<ChildBehaviorIncident[]> {
+  return apiFetch<ChildBehaviorIncident[]>(
+    `/parent/children/${studentId}/behavior`,
+  );
 }
 
-// GET /parent/children/{student}/session-notes — the teacher's per-session
+// GET /parent/children/{student}/session-notes - the teacher's per-session
 // "ماذا أخذ الطلاب اليوم" write-up (WorkshopPreparation.parent_summary /
 // QuranPreparation.parent_summary), for every session of this child's
 // group/circle where the teacher actually wrote one. A hand-built response
@@ -203,5 +212,7 @@ export interface ChildSessionNote {
 export async function getChildSessionNotes(
   studentId: number,
 ): Promise<ChildSessionNote[]> {
-  return apiFetch<ChildSessionNote[]>(`/parent/children/${studentId}/session-notes`);
+  return apiFetch<ChildSessionNote[]>(
+    `/parent/children/${studentId}/session-notes`,
+  );
 }

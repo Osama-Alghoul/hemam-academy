@@ -58,7 +58,7 @@ import { RepublishAnnouncementDialog } from "./republish-announcement-dialog";
 const PER_PAGE = 10;
 
 function formatDate(value: string | null): string {
-  return value ? new Date(value).toLocaleDateString("ar") : "—";
+  return value ? new Date(value).toLocaleDateString("ar") : "-";
 }
 
 export function AnnouncementsManagement() {
@@ -69,13 +69,14 @@ export function AnnouncementsManagement() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const [statusFilter, setStatusFilter] = useState<"all" | "active" | "expired">(
-    "all",
-  );
+  const [statusFilter, setStatusFilter] = useState<
+    "all" | "active" | "expired"
+  >("all");
   const [page, setPage] = useState(1);
 
-  const [deleteTarget, setDeleteTarget] =
-    useState<AnnouncementResource | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<AnnouncementResource | null>(
+    null,
+  );
   const [isDeleting, setIsDeleting] = useState(false);
   const [republishTargetId, setRepublishTargetId] = useState<number | null>(
     null,
@@ -205,12 +206,14 @@ export function AnnouncementsManagement() {
                     {announcement.title}
                   </TableCell>
                   <TableCell>
-                    {announcement.created_by_user?.name ?? "—"}
+                    {announcement.created_by_user?.name ?? "-"}
                   </TableCell>
                   <TableCell>{formatDate(announcement.created_at)}</TableCell>
                   <TableCell>{formatDate(announcement.expires_at)}</TableCell>
                   <TableCell>
-                    <Badge variant={announcement.is_expired ? "outline" : "default"}>
+                    <Badge
+                      variant={announcement.is_expired ? "outline" : "default"}
+                    >
                       {announcement.is_expired ? "منتهي" : "ساري"}
                     </Badge>
                   </TableCell>
@@ -252,7 +255,7 @@ export function AnnouncementsManagement() {
       {meta && meta.lastPage > 1 ? (
         <div className="flex items-center justify-between text-sm text-muted-foreground">
           <p>
-            {meta.total} إعلان — صفحة {meta.currentPage} من {meta.lastPage}
+            {meta.total} إعلان - صفحة {meta.currentPage} من {meta.lastPage}
           </p>
           <div className="flex items-center gap-2">
             <Button

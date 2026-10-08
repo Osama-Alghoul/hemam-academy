@@ -49,7 +49,7 @@ type DialogState = { mode: "create" | "edit"; path?: QuranPathResource } | null;
 
 export function QuranPathsTab() {
   const { user } = useUser();
-  // "إضافة مسار" and the row actions menu used to render unconditionally —
+  // "إضافة مسار" and the row actions menu used to render unconditionally -
   // any quran_paths.view holder without .create/.edit/.delete could see and
   // open them, then get a 403 on submit. Gate each on its own BE permission.
   const permissions = user?.permissions ?? [];
@@ -132,11 +132,13 @@ export function QuranPathsTab() {
             {loading ? (
               Array.from({ length: 3 }).map((_, i) => (
                 <TableRow key={i}>
-                  {Array.from({ length: hasRowActions ? 4 : 3 }).map((__, j) => (
-                    <TableCell key={j}>
-                      <Skeleton className="h-4 w-full max-w-28" />
-                    </TableCell>
-                  ))}
+                  {Array.from({ length: hasRowActions ? 4 : 3 }).map(
+                    (__, j) => (
+                      <TableCell key={j}>
+                        <Skeleton className="h-4 w-full max-w-28" />
+                      </TableCell>
+                    ),
+                  )}
                 </TableRow>
               ))
             ) : error ? (
@@ -173,7 +175,7 @@ export function QuranPathsTab() {
                     {path.name}
                   </TableCell>
                   <TableCell>{path.key}</TableCell>
-                  <TableCell>{path.weekly_target_pages ?? "—"}</TableCell>
+                  <TableCell>{path.weekly_target_pages ?? "-"}</TableCell>
                   {hasRowActions ? (
                     <TableCell className="text-left">
                       <DropdownMenu>

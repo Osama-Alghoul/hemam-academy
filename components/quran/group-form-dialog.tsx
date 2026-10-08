@@ -18,7 +18,13 @@ import {
 } from "@/lib/api/resources/terms";
 import { listUsers } from "@/lib/api/resources/users";
 import type { UserResource } from "@/lib/auth";
+import {
+  defaultGender,
+  restrictGenderLabels,
+  staffFitsGender,
+} from "@/lib/gender";
 import { dayOfWeekLabels } from "@/lib/schedule";
+import { useUser } from "@/components/user-context";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -81,14 +87,17 @@ const schema = z.object({
 
 type FormValues = z.infer<typeof schema>;
 
-function buildDefaultValues(group?: GroupResource): FormValues {
+function buildDefaultValues(
+  group?: GroupResource,
+  user?: UserResource | null,
+): FormValues {
   return {
     academic_term_id: group?.academic_term_id
       ? String(group.academic_term_id)
       : "",
     supervisor_id: group?.supervisor_id ? String(group.supervisor_id) : "",
     name: group?.name ?? "",
-    gender: group?.gender ?? "mixed",
+    gender: group?.gender ?? defaultGender(user, "mixed"),
     description: group?.description ?? "",
     max_capacity: group?.max_capacity ? String(group.max_capacity) : "",
     default_day_of_week: (group?.default_day_of_week ??
@@ -114,6 +123,7 @@ export function GroupFormDialog({
   onSuccess,
 }: GroupFormDialogProps) {
   const [isPending, startTransition] = useTransition();
+  const { user } = useUser();
   const [terms, setTerms] = useState<AcademicTermResource[]>([]);
   const [supervisors, setSupervisors] = useState<UserResource[]>([]);
 
@@ -133,17 +143,32 @@ export function GroupFormDialog({
     handleSubmit,
     setError,
     reset,
+    watch,
     formState: { errors },
   } = useForm<FormValues>({
     resolver: zodResolver(schema),
-    defaultValues: buildDefaultValues(group),
+    defaultValues: buildDefaultValues(group, user),
   });
 
   useEffect(() => {
     if (open) {
-      reset(buildDefaultValues(group));
+      reset(buildDefaultValues(group, user));
     }
-  }, [open, group, reset]);
+  }, [open, group, user, reset]);
+
+  // Male/female separation (lib/gender.ts): only the viewer's own gender
+  // (+ mixed), and only staff who fit the selected gender.
+  const genderValue = watch("gender");
+  const genderOptions = restrictGenderLabels(
+    genderLabels,
+    user,
+    group?.gender,
+  );
+  const fittingSupervisors = supervisors.filter(
+    (u) =>
+      staffFitsGender(u.gender, genderValue) ||
+      u.id === group?.supervisor_id,
+  );
 
   function onSubmit(values: FormValues) {
     startTransition(async () => {
@@ -271,7 +296,7 @@ export function GroupFormDialog({
                   render={({ field }) => (
                     <Select
                       items={Object.fromEntries(
-                        supervisors.map((s) => [String(s.id), s.name]),
+                        fittingSupervisors.map((s) => [String(s.id), s.name]),
                       )}
                       value={field.value}
                       onValueChange={(v) => field.onChange(v ?? "")}
@@ -280,7 +305,7 @@ export function GroupFormDialog({
                         <SelectValue placeholder="بدون موجّه" />
                       </SelectTrigger>
                       <SelectContent>
-                        {supervisors.map((s) => (
+                        {fittingSupervisors.map((s) => (
                           <SelectItem key={s.id} value={String(s.id)}>
                             {s.name}
                           </SelectItem>
@@ -289,18 +314,21 @@ export function GroupFormDialog({
                     </Select>
                   )}
                 />
+                <FieldError
+                  errors={errors.supervisor_id ? [errors.supervisor_id] : undefined}
+                />
               </Field>
             </div>
 
             <div className="grid grid-cols-2 gap-3">
-              <Field>
+              <Field data-invalid={!!errors.gender}>
                 <FieldLabel>الجنس</FieldLabel>
                 <Controller
                   control={control}
                   name="gender"
                   render={({ field }) => (
                     <Select
-                      items={genderLabels}
+                      items={genderOptions}
                       value={field.value}
                       onValueChange={(v) => field.onChange(v)}
                     >
@@ -308,7 +336,7 @@ export function GroupFormDialog({
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
-                        {Object.entries(genderLabels).map(([value, label]) => (
+                        {Object.entries(genderOptions).map(([value, label]) => (
                           <SelectItem key={value} value={value}>
                             {label}
                           </SelectItem>
@@ -316,6 +344,9 @@ export function GroupFormDialog({
                       </SelectContent>
                     </Select>
                   )}
+                />
+                <FieldError
+                  errors={errors.gender ? [errors.gender] : undefined}
                 />
               </Field>
               <Field data-invalid={!!errors.max_capacity}>

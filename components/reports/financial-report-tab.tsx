@@ -42,7 +42,7 @@ function buildFinancialSheets(report: FinancialReport): XlsSheet[] {
           s.educational_stage,
           n(s.subscription_fee),
           n(s.amount_paid),
-          s.discount_name ?? "—",
+          s.discount_name ?? "-",
           n(s.discount_value),
           n(s.outstanding),
           s.is_paid ? "مدفوع" : "غير مدفوع",
@@ -67,7 +67,9 @@ export function FinancialReportTab({ canExport }: FinancialReportTabProps) {
     getFinancialReport()
       .then(setReport)
       .catch((err: unknown) => {
-        setError(err instanceof Error ? err.message : "تعذر تحميل التقرير المالي.");
+        setError(
+          err instanceof Error ? err.message : "تعذر تحميل التقرير المالي.",
+        );
       })
       .finally(() => setLoading(false));
   }, []);
@@ -158,7 +160,10 @@ export function FinancialReportTab({ canExport }: FinancialReportTabProps) {
               <TableBody>
                 {report.students.length === 0 ? (
                   <TableRow>
-                    <TableCell colSpan={6} className="py-10 text-center text-sm text-muted-foreground">
+                    <TableCell
+                      colSpan={6}
+                      className="py-10 text-center text-sm text-muted-foreground"
+                    >
                       لا يوجد طلاب.
                     </TableCell>
                   </TableRow>
@@ -173,7 +178,7 @@ export function FinancialReportTab({ canExport }: FinancialReportTabProps) {
                       <TableCell>
                         {s.discount_name
                           ? `${s.discount_name} (${n(s.discount_value)})`
-                          : "—"}
+                          : "-"}
                       </TableCell>
                       <TableCell>{n(s.outstanding)}</TableCell>
                       <TableCell>

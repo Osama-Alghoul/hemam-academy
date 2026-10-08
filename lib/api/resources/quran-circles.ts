@@ -1,7 +1,13 @@
 "use server";
 
 import type { UserResource } from "@/lib/auth";
-import { ApiError, apiFetch, apiFetchPaginated, buildQuery, performAction } from "../http";
+import {
+  ApiError,
+  apiFetch,
+  apiFetchPaginated,
+  buildQuery,
+  performAction,
+} from "../http";
 import type { ActionResponse, PaginatedResult } from "../types";
 import type { StudentResource, QuranStudentProfileResource } from "./students";
 import type { AcademicTermResource } from "./terms";
@@ -29,7 +35,7 @@ export interface QuranCircleResource {
   quran_path: string;
   description: string | null;
   max_capacity: number;
-  // Every circle currently meets on Friday in practice — this just
+  // Every circle currently meets on Friday in practice - this just
   // formalizes it as a real, per-circle, admin-overridable setting.
   // Defaults to "friday" on the BE for rows that never set it explicitly.
   default_day_of_week: QuranCircleDayOfWeek;
@@ -81,7 +87,9 @@ export interface UpdateQuranCircleRequest {
 export async function listQuranCircles(
   filters?: QuranCircleFilters,
 ): Promise<PaginatedResult<QuranCircleResource>> {
-  return apiFetchPaginated<QuranCircleResource>(`/quran-circles${buildQuery(filters)}`);
+  return apiFetchPaginated<QuranCircleResource>(
+    `/quran-circles${buildQuery(filters)}`,
+  );
 }
 
 /** For a logged-in Quran teacher: the circle they lead. */
@@ -89,7 +97,7 @@ export async function getMyQuranCircle(): Promise<QuranCircleResource> {
   return apiFetch<QuranCircleResource>("/quran-circles/my");
 }
 
-// A thrown ApiError doesn't survive the Server Action RPC boundary — it
+// A thrown ApiError doesn't survive the Server Action RPC boundary - it
 // arrives client-side as a plain Error with only .message preserved, so a
 // client component can't do `err instanceof ApiError && err.status === 404`
 // (and importing ApiError itself into a client bundle pulls in
@@ -100,7 +108,7 @@ export type MyQuranCircleResult =
   | { found: true; circle: QuranCircleResource }
   | { found: false };
 
-/** Client-safe version of getMyQuranCircle() — resolves {found:false} instead of throwing on 404 ("not assigned"). */
+/** Client-safe version of getMyQuranCircle() - resolves {found:false} instead of throwing on 404 ("not assigned"). */
 export async function getMyQuranCircleSafe(): Promise<MyQuranCircleResult> {
   try {
     const circle = await getMyQuranCircle();
@@ -169,6 +177,6 @@ export async function removeStudentFromQuranCircle(
 }
 
 // A student's Quran memorization profile (GET/PUT /students/{student}/quran-profile)
-// lives in ./students.ts (getStudentQuranProfile / updateStudentQuranProfile) —
+// lives in ./students.ts (getStudentQuranProfile / updateStudentQuranProfile) -
 // it's keyed by student, not by circle, even though the API groups it under the
 // QuranCircle controller.

@@ -1,6 +1,11 @@
 "use server";
 
-import { apiFetch, apiFetchPaginated, buildQuery, performAction } from "../http";
+import {
+  apiFetch,
+  apiFetchPaginated,
+  buildQuery,
+  performAction,
+} from "../http";
 import type { ActionResponse, PaginatedResult } from "../types";
 
 export type TermStatus = "draft" | "active" | "completed";
@@ -12,9 +17,9 @@ export interface AcademicTermResource {
   start_date: string | null;
   end_date: string | null;
   total_sessions: number;
-  // Only arrives when the viewer holds financial.view (super_admin) — the
+  // Only arrives when the viewer holds financial.view (super_admin) - the
   // admin-set default subscription fee for this term. Absent for everyone
-  // else, not null — don't treat a missing key as "no fee configured".
+  // else, not null - don't treat a missing key as "no fee configured".
   default_subscription_fee?: number | null;
   is_current: boolean;
   status: TermStatus;
@@ -53,7 +58,9 @@ export interface UpdateTermRequest {
 export async function listTerms(
   filters?: TermFilters,
 ): Promise<PaginatedResult<AcademicTermResource>> {
-  return apiFetchPaginated<AcademicTermResource>(`/terms${buildQuery(filters)}`);
+  return apiFetchPaginated<AcademicTermResource>(
+    `/terms${buildQuery(filters)}`,
+  );
 }
 
 export async function getCurrentTerm(): Promise<AcademicTermResource> {
@@ -87,7 +94,9 @@ export async function deleteTerm(id: number): Promise<ActionResponse> {
   return performAction(`/terms/${id}`, { method: "DELETE" });
 }
 
-export async function setCurrentTerm(id: number): Promise<ActionResponse<AcademicTermResource>> {
+export async function setCurrentTerm(
+  id: number,
+): Promise<ActionResponse<AcademicTermResource>> {
   return performAction<AcademicTermResource>(`/terms/${id}/set-current`, {
     method: "POST",
   });

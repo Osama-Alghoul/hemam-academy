@@ -119,16 +119,16 @@ function PreparationDetailDialog({
                 {field.label}
               </p>
               <p className="mt-1 whitespace-pre-wrap text-sm text-foreground">
-                {field.value?.trim() ? field.value : "—"}
+                {field.value?.trim() ? field.value : "-"}
               </p>
             </div>
           ))}
           <div className="rounded-xl border border-primary/30 bg-primary/5 p-3">
-            <p className="text-xs font-semibold text-primary">
-              ملخص للأهالي
-            </p>
+            <p className="text-xs font-semibold text-primary">ملخص للأهالي</p>
             <p className="mt-1 whitespace-pre-wrap text-sm text-foreground">
-              {parentSummary?.trim() ? parentSummary : "لم يكتب المعلم ملخصاً للأهالي لهذه الجلسة."}
+              {parentSummary?.trim()
+                ? parentSummary
+                : "لم يكتب المعلم ملخصاً للأهالي لهذه الجلسة."}
             </p>
           </div>
         </div>
@@ -144,7 +144,9 @@ export interface DailyReportTabProps {
 }
 
 function buildEducationalSheets(report: DailyEducationalReport): XlsSheet[] {
-  const sheets: XlsSheet[] = [attendanceSummarySheet(report.attendance_summary)];
+  const sheets: XlsSheet[] = [
+    attendanceSummarySheet(report.attendance_summary),
+  ];
   const absent = absentStudentsSheet(report.attendance_summary);
   if (absent) {
     sheets.push(absent);
@@ -171,16 +173,16 @@ function buildEducationalSheets(report: DailyEducationalReport): XlsSheet[] {
       ],
       ...report.workshop_preparations.map((p) => [
         p.workshop_name,
-        p.group_name ?? "—",
-        p.topic ?? "—",
+        p.group_name ?? "-",
+        p.topic ?? "-",
         workshopStatusLabels[p.status] ?? p.status,
-        p.prepared_by?.name ?? "—",
-        p.reviewed_by?.name ?? "—",
-        p.preparation_stage ?? "—",
-        p.deepening_stage ?? "—",
-        p.application_stage ?? "—",
-        p.notes ?? "—",
-        p.parent_summary ?? "—",
+        p.prepared_by?.name ?? "-",
+        p.reviewed_by?.name ?? "-",
+        p.preparation_stage ?? "-",
+        p.deepening_stage ?? "-",
+        p.application_stage ?? "-",
+        p.notes ?? "-",
+        p.parent_summary ?? "-",
       ]),
     ],
   });
@@ -190,12 +192,12 @@ function buildEducationalSheets(report: DailyEducationalReport): XlsSheet[] {
       ["الطالب", "المجموعة", "العنوان", "النوع", "الشدة", "الحالة", "الوصف"],
       ...report.behavior_incidents.map((i) => [
         i.student_name ?? `#${i.student_id}`,
-        i.group_name ?? "—",
+        i.group_name ?? "-",
         i.title,
         incidentTypeLabels[i.type] ?? i.type,
         incidentSeverityLabels[i.severity] ?? i.severity,
         i.status,
-        i.description ?? "—",
+        i.description ?? "-",
       ]),
     ],
   });
@@ -203,7 +205,9 @@ function buildEducationalSheets(report: DailyEducationalReport): XlsSheet[] {
 }
 
 function buildSportsSheets(report: DailySportsReport): XlsSheet[] {
-  const sheets: XlsSheet[] = [attendanceSummarySheet(report.attendance_summary)];
+  const sheets: XlsSheet[] = [
+    attendanceSummarySheet(report.attendance_summary),
+  ];
   const absent = absentStudentsSheet(report.attendance_summary);
   if (absent) {
     sheets.push(absent);
@@ -224,9 +228,9 @@ function buildSportsSheets(report: DailySportsReport): XlsSheet[] {
       ],
       ...report.activities.map((a) => [
         a.title,
-        a.activity_type || "—",
-        a.location ?? "—",
-        a.coach?.name ?? "—",
+        a.activity_type || "-",
+        a.location ?? "-",
+        a.coach?.name ?? "-",
         a.status,
         a.evaluations_summary.evaluations_count,
         a.evaluations_summary.average_fitness_score,
@@ -239,7 +243,9 @@ function buildSportsSheets(report: DailySportsReport): XlsSheet[] {
 }
 
 function buildQuranSheets(report: DailyQuranReport): XlsSheet[] {
-  const sheets: XlsSheet[] = [attendanceSummarySheet(report.attendance_summary)];
+  const sheets: XlsSheet[] = [
+    attendanceSummarySheet(report.attendance_summary),
+  ];
   const absent = absentStudentsSheet(report.attendance_summary);
   if (absent) {
     sheets.push(absent);
@@ -247,15 +253,23 @@ function buildQuranSheets(report: DailyQuranReport): XlsSheet[] {
   sheets.push({
     name: "سجلات الحفظ",
     rows: [
-      ["الطالب", "الحلقة", "السورة", "من آية", "إلى آية", "عدد الصفحات", "المعلم"],
+      [
+        "الطالب",
+        "الحلقة",
+        "السورة",
+        "من آية",
+        "إلى آية",
+        "عدد الصفحات",
+        "المعلم",
+      ],
       ...report.memorization_records.map((m) => [
         m.student_name ?? `#${m.student_id}`,
-        m.circle_name ?? "—",
+        m.circle_name ?? "-",
         m.surah_number,
         m.from_verse,
         m.to_verse,
         m.pages_count,
-        m.teacher_name ?? "—",
+        m.teacher_name ?? "-",
       ]),
     ],
   });
@@ -275,16 +289,16 @@ function buildQuranSheets(report: DailyQuranReport): XlsSheet[] {
         "ملخص للأهالي",
       ],
       ...report.preparations.map((p) => [
-        p.circle_name ?? "—",
-        p.topic ?? "—",
+        p.circle_name ?? "-",
+        p.topic ?? "-",
         workshopStatusLabels[p.status] ?? p.status,
-        p.prepared_by ?? "—",
-        p.reviewed_by ?? "—",
-        p.taqeen_verses ?? "—",
-        p.tadabbur_notes ?? "—",
-        p.majlis_quran ?? "—",
-        p.notes ?? "—",
-        p.parent_summary ?? "—",
+        p.prepared_by ?? "-",
+        p.reviewed_by ?? "-",
+        p.taqeen_verses ?? "-",
+        p.tadabbur_notes ?? "-",
+        p.majlis_quran ?? "-",
+        p.notes ?? "-",
+        p.parent_summary ?? "-",
       ]),
     ],
   });
@@ -303,7 +317,9 @@ export function DailyReportTab({
   const [groups, setGroups] = useState<GroupResource[]>([]);
   const [circles, setCircles] = useState<QuranCircleResource[]>([]);
 
-  const [educational, setEducational] = useState<DailyEducationalReport | null>(null);
+  const [educational, setEducational] = useState<DailyEducationalReport | null>(
+    null,
+  );
   const [sports, setSports] = useState<DailySportsReport | null>(null);
   const [quran, setQuran] = useState<DailyQuranReport | null>(null);
   const [loading, setLoading] = useState(true);
@@ -339,7 +355,8 @@ export function DailyReportTab({
           ? getDailySportsReport({ date }).then(setSports)
           : getDailyQuranReport({
               date,
-              quran_circle_id: circleId !== "all" ? Number(circleId) : undefined,
+              quran_circle_id:
+                circleId !== "all" ? Number(circleId) : undefined,
             }).then(setQuran);
 
     request
@@ -449,7 +466,10 @@ export function DailyReportTab({
           {error}
         </p>
       ) : domain === "educational" && educational ? (
-        <EducationalDailyBody report={educational} canFilterByGroup={canFilterByGroup} />
+        <EducationalDailyBody
+          report={educational}
+          canFilterByGroup={canFilterByGroup}
+        />
       ) : domain === "sports" && sports ? (
         <SportsDailyBody report={sports} />
       ) : domain === "quran" && quran ? (
@@ -510,16 +530,16 @@ function EducationalDailyBody({
                         {p.group_name}
                       </button>
                     ) : (
-                      (p.group_name ?? "—")
+                      (p.group_name ?? "-")
                     )}
                   </TableCell>
-                  <TableCell>{p.topic ?? "—"}</TableCell>
+                  <TableCell>{p.topic ?? "-"}</TableCell>
                   <TableCell>
                     <Badge variant="outline">
                       {workshopStatusLabels[p.status] ?? p.status}
                     </Badge>
                   </TableCell>
-                  <TableCell>{p.prepared_by?.name ?? "—"}</TableCell>
+                  <TableCell>{p.prepared_by?.name ?? "-"}</TableCell>
                   <TableCell className="text-left">
                     <Button
                       variant="ghost"
@@ -540,7 +560,7 @@ function EducationalDailyBody({
       {detailPrep ? (
         <PreparationDetailDialog
           title={detailPrep.workshop_name}
-          subtitle={`${detailPrep.group_name ?? "—"} — ${detailPrep.topic ?? "—"}`}
+          subtitle={`${detailPrep.group_name ?? "-"} - ${detailPrep.topic ?? "-"}`}
           fields={[
             { label: "مرحلة التحضير", value: detailPrep.preparation_stage },
             { label: "مرحلة التعميق", value: detailPrep.deepening_stage },
@@ -566,17 +586,24 @@ function EducationalDailyBody({
             {report.behavior_incidents.map((incident) => (
               <div key={incident.id} className="space-y-1 p-4 text-sm">
                 <div className="flex flex-wrap items-center gap-2">
-                  <p className="font-semibold text-foreground">{incident.title}</p>
-                  <Badge variant={incident.type === "positive" ? "default" : "destructive"}>
+                  <p className="font-semibold text-foreground">
+                    {incident.title}
+                  </p>
+                  <Badge
+                    variant={
+                      incident.type === "positive" ? "default" : "destructive"
+                    }
+                  >
                     {incidentTypeLabels[incident.type] ?? incident.type}
                   </Badge>
                   <Badge variant="outline">
-                    {incidentSeverityLabels[incident.severity] ?? incident.severity}
+                    {incidentSeverityLabels[incident.severity] ??
+                      incident.severity}
                   </Badge>
                 </div>
                 <p className="text-muted-foreground">
                   {incident.student_name ?? `#${incident.student_id}`}
-                  {incident.group_name ? ` — ${incident.group_name}` : ""}
+                  {incident.group_name ? ` - ${incident.group_name}` : ""}
                 </p>
                 {incident.description ? <p>{incident.description}</p> : null}
               </div>
@@ -607,11 +634,15 @@ function SportsDailyBody({ report }: { report: DailySportsReport }) {
               <div key={activity.id} className="space-y-3 p-4 text-sm">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
-                    <p className="font-semibold text-foreground">{activity.title}</p>
+                    <p className="font-semibold text-foreground">
+                      {activity.title}
+                    </p>
                     <p className="text-xs text-muted-foreground">
-                      {activity.activity_type || "—"}
-                      {activity.location ? ` — ${activity.location}` : ""}
-                      {activity.coach ? ` — المدرّب: ${activity.coach.name}` : ""}
+                      {activity.activity_type || "-"}
+                      {activity.location ? ` - ${activity.location}` : ""}
+                      {activity.coach
+                        ? ` - المدرّب: ${activity.coach.name}`
+                        : ""}
                     </p>
                   </div>
                   <Badge variant="outline">{activity.status}</Badge>
@@ -619,19 +650,27 @@ function SportsDailyBody({ report }: { report: DailySportsReport }) {
                 <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
                   <ReportStatCard
                     label="عدد التقييمات"
-                    value={String(n(activity.evaluations_summary?.evaluations_count))}
+                    value={String(
+                      n(activity.evaluations_summary?.evaluations_count),
+                    )}
                   />
                   <ReportStatCard
                     label="متوسط اللياقة"
-                    value={String(n(activity.evaluations_summary?.average_fitness_score))}
+                    value={String(
+                      n(activity.evaluations_summary?.average_fitness_score),
+                    )}
                   />
                   <ReportStatCard
                     label="متوسط المهارة"
-                    value={String(n(activity.evaluations_summary?.average_skill_score))}
+                    value={String(
+                      n(activity.evaluations_summary?.average_skill_score),
+                    )}
                   />
                   <ReportStatCard
                     label="متوسط الروح الرياضية"
-                    value={String(n(activity.evaluations_summary?.average_sportsmanship))}
+                    value={String(
+                      n(activity.evaluations_summary?.average_sportsmanship),
+                    )}
                   />
                 </div>
               </div>
@@ -684,7 +723,7 @@ function QuranDailyBody({
                 <TableHead>الطالب</TableHead>
                 <TableHead>الحلقة</TableHead>
                 <TableHead>السورة</TableHead>
-                <TableHead>من — إلى</TableHead>
+                <TableHead>من - إلى</TableHead>
                 <TableHead>عدد الصفحات</TableHead>
                 <TableHead>المعلم</TableHead>
               </TableRow>
@@ -695,13 +734,13 @@ function QuranDailyBody({
                   <TableCell className="font-medium text-foreground">
                     {m.student_name ?? `#${m.student_id}`}
                   </TableCell>
-                  <TableCell>{m.circle_name ?? "—"}</TableCell>
+                  <TableCell>{m.circle_name ?? "-"}</TableCell>
                   <TableCell>{m.surah_number}</TableCell>
                   <TableCell>
-                    {m.from_verse} — {m.to_verse}
+                    {m.from_verse} - {m.to_verse}
                   </TableCell>
                   <TableCell>{m.pages_count}</TableCell>
-                  <TableCell>{m.teacher_name ?? "—"}</TableCell>
+                  <TableCell>{m.teacher_name ?? "-"}</TableCell>
                 </TableRow>
               ))}
             </TableBody>
@@ -736,21 +775,23 @@ function QuranDailyBody({
                       <button
                         type="button"
                         className="hover:text-primary hover:underline"
-                        onClick={() => router.push(`/quran/circles/${p.quran_circle_id}`)}
+                        onClick={() =>
+                          router.push(`/quran/circles/${p.quran_circle_id}`)
+                        }
                       >
                         {p.circle_name}
                       </button>
                     ) : (
-                      (p.circle_name ?? "—")
+                      (p.circle_name ?? "-")
                     )}
                   </TableCell>
-                  <TableCell>{p.topic ?? "—"}</TableCell>
+                  <TableCell>{p.topic ?? "-"}</TableCell>
                   <TableCell>
                     <Badge variant="outline">
                       {workshopStatusLabels[p.status] ?? p.status}
                     </Badge>
                   </TableCell>
-                  <TableCell>{p.prepared_by ?? "—"}</TableCell>
+                  <TableCell>{p.prepared_by ?? "-"}</TableCell>
                   <TableCell className="text-left">
                     <Button
                       variant="ghost"
@@ -771,7 +812,7 @@ function QuranDailyBody({
       {detailPrep ? (
         <PreparationDetailDialog
           title={detailPrep.circle_name ?? "الحلقة"}
-          subtitle={detailPrep.topic ?? "—"}
+          subtitle={detailPrep.topic ?? "-"}
           fields={[
             { label: "آيات التلقين", value: detailPrep.taqeen_verses },
             { label: "الوقفات التدبرية", value: detailPrep.tadabbur_notes },

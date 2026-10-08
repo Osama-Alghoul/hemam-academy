@@ -110,7 +110,7 @@ export function BehaviorActionsDialog({
                   <p className="mt-1 text-xs text-muted-foreground">
                     {action.action_date}
                     {action.taken_by_user
-                      ? ` — ${action.taken_by_user.name}`
+                      ? ` - ${action.taken_by_user.name}`
                       : ""}
                   </p>
                   {action.notes ? (

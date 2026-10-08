@@ -1,5 +1,5 @@
 /**
- * Static reference for the 114 Quran surahs — names indexed by their surah
+ * Static reference for the 114 Quran surahs - names indexed by their surah
  * number (1-114), matching the numbering used by the BE's memorization plan
  * and memorization record APIs (start_surah/end_surah/surah_number fields).
  * Shared across the app so any screen can format a surah number as its
@@ -131,13 +131,13 @@ const surahNameByNumber: Record<number, string> = Object.fromEntries(
   QURAN_SURAHS.map((s) => [s.number, s.name]),
 );
 
-/** Total pages in the standard Madani-print mushaf — used to place a surah/page on a 1-604 scale. */
+/** Total pages in the standard Madani-print mushaf - used to place a surah/page on a 1-604 scale. */
 export const MUSHAF_TOTAL_PAGES = 604;
 
 /** Looks up a surah's Arabic name by its number (1-114). Falls back to the raw number if unknown/missing. */
 export function getSurahName(surahNumber: number | null | undefined): string {
   if (surahNumber == null) {
-    return "—";
+    return "-";
   }
   return surahNameByNumber[surahNumber] ?? `سورة رقم ${surahNumber}`;
 }
@@ -148,8 +148,8 @@ export function formatQuranPosition(
   page?: number | null,
 ): string {
   const surah = getSurahName(surahNumber);
-  if (surah === "—") {
-    return "—";
+  if (surah === "-") {
+    return "-";
   }
   return page != null ? `سورة ${surah} (صفحة ${page})` : `سورة ${surah}`;
 }

@@ -257,16 +257,16 @@ export function WorkshopsTab() {
                   <TableCell className="whitespace-normal font-semibold text-foreground">
                     {workshop.name}
                   </TableCell>
-                  <TableCell>{workshop.topic ?? "—"}</TableCell>
+                  <TableCell>{workshop.topic ?? "-"}</TableCell>
                   <TableCell>
                     {workshop.target_stage_label ?? workshop.target_stage}
                   </TableCell>
                   <TableCell>
                     {workshop.start_time
                       ? `${workshop.start_time}${workshop.end_time ? ` - ${workshop.end_time}` : ""}`
-                      : "—"}
+                      : "-"}
                   </TableCell>
-                  <TableCell>{workshop.group_name ?? "—"}</TableCell>
+                  <TableCell>{workshop.group_name ?? "-"}</TableCell>
                   <TableCell>
                     <Badge variant={workshop.is_active ? "default" : "outline"}>
                       {workshop.is_active ? "مفعّلة" : "معطّلة"}
@@ -312,7 +312,7 @@ export function WorkshopsTab() {
       {meta && meta.lastPage > 1 ? (
         <div className="flex items-center justify-between text-sm text-muted-foreground">
           <p>
-            {meta.total} دورة — صفحة {meta.currentPage} من {meta.lastPage}
+            {meta.total} دورة - صفحة {meta.currentPage} من {meta.lastPage}
           </p>
           <div className="flex items-center gap-2">
             <Button

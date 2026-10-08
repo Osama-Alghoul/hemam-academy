@@ -3,6 +3,10 @@ export interface UserResource {
   name: string;
   email: string;
   phone: string | null;
+  // Drives the male/female separation (see lib/gender.ts). Null for
+  // super_admin and parent accounts; optional because older `user_data`
+  // cookies predate the field.
+  gender?: "male" | "female" | null;
   avatar: string | null;
   is_active: boolean;
   // Confirmed live (spec mistypes these as `object`/untyped array):
@@ -10,7 +14,7 @@ export interface UserResource {
   // permissions: ["system.admin", "users.manage", ...].
   roles: string[];
   permissions: string[];
-  // The circle/group this user leads (teacher/group_guide), if any — or,
+  // The circle/group this user leads (teacher/group_guide), if any - or,
   // for a student-role user, `student_profile` carries their *own*
   // circle/group (a student doesn't lead one). Optional: UserResource is
   // shared by every endpoint that serializes a user (login, nested
@@ -56,7 +60,10 @@ export interface LoginResponse {
 }
 
 export function getApiBaseUrl(): string {
-  const envUrl = process.env.BASE_URL || process.env.NEXT_PUBLIC_BASE_URL || "https://academy-api.rowwadhimam.org";
+  const envUrl =
+    process.env.BASE_URL ||
+    process.env.NEXT_PUBLIC_BASE_URL ||
+    "https://academy-api.rowwadhimam.org";
   const trimmed = envUrl.replace(/\/+$/, "");
   // Ensure /api/v1 is appended if not present
   if (!trimmed.includes("/api/v1")) {

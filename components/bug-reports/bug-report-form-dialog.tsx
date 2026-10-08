@@ -24,7 +24,7 @@ export interface BugReportFormDialogProps {
 }
 
 /**
- * Reachable from the top nav for every logged-in user, regardless of role —
+ * Reachable from the top nav for every logged-in user, regardless of role -
  * POST /bug-reports needs no special BE permission, just authentication.
  */
 export function BugReportFormDialog({
@@ -112,7 +112,10 @@ export function BugReportFormDialog({
           </Field>
           <Field>
             <FieldLabel>الصفحة (اختياري)</FieldLabel>
-            <Input value={pageUrl} onChange={(e) => setPageUrl(e.target.value)} />
+            <Input
+              value={pageUrl}
+              onChange={(e) => setPageUrl(e.target.value)}
+            />
           </Field>
         </FieldGroup>
 

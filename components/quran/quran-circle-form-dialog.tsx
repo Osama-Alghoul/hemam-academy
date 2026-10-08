@@ -23,6 +23,12 @@ import {
 } from "@/lib/api/resources/terms";
 import { listUsers } from "@/lib/api/resources/users";
 import type { UserResource } from "@/lib/auth";
+import {
+  defaultGender,
+  restrictGenderLabels,
+  staffFitsGender,
+} from "@/lib/gender";
+import { useUser } from "@/components/user-context";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -96,14 +102,17 @@ const schema = z.object({
 
 type FormValues = z.infer<typeof schema>;
 
-function buildDefaultValues(circle?: QuranCircleResource): FormValues {
+function buildDefaultValues(
+  circle?: QuranCircleResource,
+  user?: UserResource | null,
+): FormValues {
   return {
     academic_term_id: circle?.academic_term_id
       ? String(circle.academic_term_id)
       : "",
     teacher_id: circle?.teacher_id ? String(circle.teacher_id) : "",
     name: circle?.name ?? "",
-    gender: circle?.gender ?? "male",
+    gender: circle?.gender ?? defaultGender(user, "male"),
     quran_path: circle?.quran_path ?? "",
     description: circle?.description ?? "",
     max_capacity: circle?.max_capacity ? String(circle.max_capacity) : "",
@@ -129,6 +138,7 @@ export function QuranCircleFormDialog({
   onSuccess,
 }: QuranCircleFormDialogProps) {
   const [isPending, startTransition] = useTransition();
+  const { user } = useUser();
   const [terms, setTerms] = useState<AcademicTermResource[]>([]);
   const [paths, setPaths] = useState<QuranPathResource[]>([]);
   const [teachers, setTeachers] = useState<UserResource[]>([]);
@@ -152,17 +162,32 @@ export function QuranCircleFormDialog({
     handleSubmit,
     setError,
     reset,
+    watch,
     formState: { errors },
   } = useForm<FormValues>({
     resolver: zodResolver(schema),
-    defaultValues: buildDefaultValues(circle),
+    defaultValues: buildDefaultValues(circle, user),
   });
 
   useEffect(() => {
     if (open) {
-      reset(buildDefaultValues(circle));
+      reset(buildDefaultValues(circle, user));
     }
-  }, [open, circle, reset]);
+  }, [open, circle, user, reset]);
+
+  // Male/female separation (lib/gender.ts): only the viewer's own gender
+  // (+ mixed), and only staff who fit the selected gender.
+  const genderValue = watch("gender");
+  const genderOptions = restrictGenderLabels(
+    genderLabels,
+    user,
+    circle?.gender,
+  );
+  const fittingTeachers = teachers.filter(
+    (u) =>
+      staffFitsGender(u.gender, genderValue) ||
+      u.id === circle?.teacher_id,
+  );
 
   function onSubmit(values: FormValues) {
     startTransition(async () => {
@@ -292,7 +317,7 @@ export function QuranCircleFormDialog({
                   render={({ field }) => (
                     <Select
                       items={Object.fromEntries(
-                        teachers.map((t) => [String(t.id), t.name]),
+                        fittingTeachers.map((t) => [String(t.id), t.name]),
                       )}
                       value={field.value}
                       onValueChange={(v) => field.onChange(v ?? "")}
@@ -301,7 +326,7 @@ export function QuranCircleFormDialog({
                         <SelectValue placeholder="بدون معلم" />
                       </SelectTrigger>
                       <SelectContent>
-                        {teachers.map((t) => (
+                        {fittingTeachers.map((t) => (
                           <SelectItem key={t.id} value={String(t.id)}>
                             {t.name}
                           </SelectItem>
@@ -310,18 +335,21 @@ export function QuranCircleFormDialog({
                     </Select>
                   )}
                 />
+                <FieldError
+                  errors={errors.teacher_id ? [errors.teacher_id] : undefined}
+                />
               </Field>
             </div>
 
             <div className="grid grid-cols-2 gap-3">
-              <Field>
+              <Field data-invalid={!!errors.gender}>
                 <FieldLabel>الجنس</FieldLabel>
                 <Controller
                   control={control}
                   name="gender"
                   render={({ field }) => (
                     <Select
-                      items={genderLabels}
+                      items={genderOptions}
                       value={field.value}
                       onValueChange={(v) => field.onChange(v)}
                     >
@@ -329,7 +357,7 @@ export function QuranCircleFormDialog({
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
-                        {Object.entries(genderLabels).map(([value, label]) => (
+                        {Object.entries(genderOptions).map(([value, label]) => (
                           <SelectItem key={value} value={value}>
                             {label}
                           </SelectItem>
@@ -337,6 +365,9 @@ export function QuranCircleFormDialog({
                       </SelectContent>
                     </Select>
                   )}
+                />
+                <FieldError
+                  errors={errors.gender ? [errors.gender] : undefined}
                 />
               </Field>
               <Field data-invalid={!!errors.max_capacity}>

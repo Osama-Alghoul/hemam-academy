@@ -41,7 +41,7 @@ export interface MemorizationRecordsListProps {
   hideStudentColumn?: boolean;
   /**
    * When given (and hideStudentColumn isn't set), shows a "اختر طالب" filter
-   * above the table — the BE only supports an exact student_id filter on
+   * above the table - the BE only supports an exact student_id filter on
    * this endpoint, no free-text name search, so this is a picker rather
    * than a search box.
    */
@@ -229,7 +229,7 @@ export function MemorizationRecordsList({
         {meta && meta.lastPage > 1 ? (
           <div className="flex items-center justify-between border-t border-border p-4 text-sm text-muted-foreground">
             <p>
-              {meta.total} سجل — صفحة {meta.currentPage} من {meta.lastPage}
+              {meta.total} سجل - صفحة {meta.currentPage} من {meta.lastPage}
             </p>
             <div className="flex items-center gap-2">
               <Button

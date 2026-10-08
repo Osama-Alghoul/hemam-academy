@@ -21,6 +21,8 @@ import {
   listQuranPaths,
   type QuranPathResource,
 } from "@/lib/api/resources/quran-paths";
+import type { UserResource } from "@/lib/auth";
+import { defaultGender, restrictGenderLabels } from "@/lib/gender";
 import { useUser } from "@/components/user-context";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -41,13 +43,18 @@ import {
   DialogTitle,
   DialogDescription,
 } from "@/components/ui/dialog";
-import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
+import {
+  Field,
+  FieldError,
+  FieldGroup,
+  FieldLabel,
+} from "@/components/ui/field";
 import { toast } from "@/components/ui/toast";
 
 function buildSchema(mode: "create" | "edit") {
   return z
     .object({
-      // Optional — not every student has a guardian on file. "none" is the
+      // Optional - not every student has a guardian on file. "none" is the
       // sentinel value for the "بدون ولي أمر" option (Select items need a
       // non-empty value), mapped back to null on submit.
       parent_profile_id: z.string().optional(),
@@ -73,7 +80,10 @@ function buildSchema(mode: "create" | "edit") {
     })
     .superRefine((values, ctx) => {
       if (mode === "create" && values.create_user) {
-        if (!values.email || !z.string().email().safeParse(values.email).success) {
+        if (
+          !values.email ||
+          !z.string().email().safeParse(values.email).success
+        ) {
           ctx.addIssue({
             code: "custom",
             path: ["email"],
@@ -93,7 +103,10 @@ function buildSchema(mode: "create" | "edit") {
 
 type StudentFormValues = z.infer<ReturnType<typeof buildSchema>>;
 
-function buildDefaultValues(student?: StudentResource): StudentFormValues {
+function buildDefaultValues(
+  student?: StudentResource,
+  user?: UserResource | null,
+): StudentFormValues {
   return {
     parent_profile_id: student?.parent_profile_id
       ? String(student.parent_profile_id)
@@ -102,7 +115,7 @@ function buildDefaultValues(student?: StudentResource): StudentFormValues {
     last_name: student?.last_name ?? "",
     national_id: student?.national_id ?? "",
     birth_date: student?.birth_date ?? "",
-    gender: student?.gender ?? "male",
+    gender: student?.gender ?? defaultGender(user, "male"),
     quran_path: student?.quran_path ?? "",
     educational_stage: student?.educational_stage ?? "",
     medical_notes: student?.medical_notes ?? "",
@@ -144,16 +157,17 @@ export function StudentFormDialog({
   const [isPending, startTransition] = useTransition();
   const schema = useMemo(() => buildSchema(mode), [mode]);
   const { user } = useUser();
-  const canViewFinancial = user?.permissions.includes("financial.view") ?? false;
+  const canViewFinancial =
+    user?.permissions.includes("financial.view") ?? false;
 
   // Educational stages moved from a fixed 3-value enum to a BE-managed
-  // dynamic list (young_leader/al_rowad/tawaq/safir_al_safwa today) — fetch
+  // dynamic list (young_leader/al_rowad/tawaq/safir_al_safwa today) - fetch
   // live instead of hardcoding, same convention as quran_path/terms/etc.
   const [stages, setStages] = useState<EducationalStageResource[]>([]);
-  // Same story for quran paths — used to be a fixed 2-value enum
+  // Same story for quran paths - used to be a fixed 2-value enum
   // (general/special), the BE now manages these dynamically too (4 today:
   // general/special/full_quran/15_juz, more can be added via GET/POST
-  // /quran-paths) — fetch live instead of hardcoding.
+  // /quran-paths) - fetch live instead of hardcoding.
   const [paths, setPaths] = useState<QuranPathResource[]>([]);
 
   useEffect(() => {
@@ -170,16 +184,13 @@ export function StudentFormDialog({
 
   // Fall back to the current student's own code/label when it isn't in the
   // fetched active list (a legacy code like "primary", or a stage since
-  // deactivated) — otherwise the Select would silently show the raw code
+  // deactivated) - otherwise the Select would silently show the raw code
   // instead of an Arabic label.
   const stageItems = useMemo(() => {
     const items: Record<string, string> = Object.fromEntries(
       stages.map((s) => [s.code ?? String(s.id), s.name]),
     );
-    if (
-      student?.educational_stage &&
-      !(student.educational_stage in items)
-    ) {
+    if (student?.educational_stage && !(student.educational_stage in items)) {
       items[student.educational_stage] =
         student.educational_stage_label ?? student.educational_stage;
     }
@@ -206,20 +217,28 @@ export function StudentFormDialog({
     formState: { errors },
   } = useForm<StudentFormValues>({
     resolver: zodResolver(schema),
-    defaultValues: buildDefaultValues(student),
+    defaultValues: buildDefaultValues(student, user),
   });
 
   // This dialog's own React instance can outlive a single open/close cycle
   // (the "create" key the caller passes stays the same across every
-  // create-mode open, so no remount happens between them) — without this,
+  // create-mode open, so no remount happens between them) - without this,
   // whatever was last typed stays in the fields on reopen. Reset to the
   // correct defaults every time the dialog opens instead of relying on
   // mount-time defaultValues alone.
   useEffect(() => {
     if (open) {
-      reset(buildDefaultValues(student));
+      reset(buildDefaultValues(student, user));
     }
-  }, [open, student, reset]);
+  }, [open, student, user, reset]);
+
+  // Male/female separation (lib/gender.ts): a restricted viewer only adds
+  // students of their own gender.
+  const genderOptions = restrictGenderLabels(
+    genderLabels,
+    user,
+    student?.gender,
+  );
 
   const createUserAccount = watch("create_user");
 
@@ -258,7 +277,11 @@ export function StudentFormDialog({
               health_insurance: values.health_insurance || null,
               ...financialFields,
               ...(values.create_user
-                ? { create_user: true, email: values.email, password: values.password }
+                ? {
+                    create_user: true,
+                    email: values.email,
+                    password: values.password,
+                  }
                 : {}),
             } satisfies StoreStudentRequest)
           : await updateStudent(student!.id, {
@@ -304,12 +327,17 @@ export function StudentFormDialog({
         if (result.errors) {
           for (const [field, messages] of Object.entries(result.errors)) {
             if ((knownFields as string[]).includes(field)) {
-              setError(field as keyof StudentFormValues, { message: messages[0] });
+              setError(field as keyof StudentFormValues, {
+                message: messages[0],
+              });
             }
           }
         }
         toast.add({
-          title: mode === "create" ? "تعذر إضافة الطالب" : "تعذر تحديث بيانات الطالب",
+          title:
+            mode === "create"
+              ? "تعذر إضافة الطالب"
+              : "تعذر تحديث بيانات الطالب",
           description: result.message,
           type: "error",
         });
@@ -317,7 +345,8 @@ export function StudentFormDialog({
       }
 
       toast.add({
-        title: mode === "create" ? "تمت إضافة الطالب" : "تم تحديث بيانات الطالب",
+        title:
+          mode === "create" ? "تمت إضافة الطالب" : "تم تحديث بيانات الطالب",
         description: result.message,
         type: "success",
       });
@@ -330,12 +359,14 @@ export function StudentFormDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle>{mode === "create" ? "إضافة طالب" : "تعديل بيانات الطالب"}</DialogTitle>
+          <DialogTitle>
+            {mode === "create" ? "إضافة طالب" : "تعديل بيانات الطالب"}
+          </DialogTitle>
           <DialogDescription>
             {mode === "create"
               ? "أدخل بيانات الطالب وحدد ولي أمره."
-              : "حدّث بيانات الطالب."}
-            {" "}الحقول المميّزة بـ * مطلوبة، والباقي اختياري ويمكن تركه فارغًا.
+              : "حدّث بيانات الطالب."}{" "}
+            الحقول المميّزة بـ * مطلوبة، والباقي اختياري ويمكن تركه فارغًا.
           </DialogDescription>
         </DialogHeader>
 
@@ -377,28 +408,40 @@ export function StudentFormDialog({
                 )}
               />
               <FieldError
-                errors={errors.parent_profile_id ? [errors.parent_profile_id] : undefined}
+                errors={
+                  errors.parent_profile_id
+                    ? [errors.parent_profile_id]
+                    : undefined
+                }
               />
             </Field>
 
             <div className="grid grid-cols-2 gap-3">
               <Field data-invalid={!!errors.first_name}>
-                <FieldLabel htmlFor="student-first-name">الاسم الأول *</FieldLabel>
+                <FieldLabel htmlFor="student-first-name">
+                  الاسم الأول *
+                </FieldLabel>
                 <Input
                   id="student-first-name"
                   aria-invalid={!!errors.first_name}
                   {...register("first_name")}
                 />
-                <FieldError errors={errors.first_name ? [errors.first_name] : undefined} />
+                <FieldError
+                  errors={errors.first_name ? [errors.first_name] : undefined}
+                />
               </Field>
               <Field data-invalid={!!errors.last_name}>
-                <FieldLabel htmlFor="student-last-name">اسم العائلة *</FieldLabel>
+                <FieldLabel htmlFor="student-last-name">
+                  اسم العائلة *
+                </FieldLabel>
                 <Input
                   id="student-last-name"
                   aria-invalid={!!errors.last_name}
                   {...register("last_name")}
                 />
-                <FieldError errors={errors.last_name ? [errors.last_name] : undefined} />
+                <FieldError
+                  errors={errors.last_name ? [errors.last_name] : undefined}
+                />
               </Field>
             </div>
 
@@ -412,7 +455,9 @@ export function StudentFormDialog({
                   aria-invalid={!!errors.national_id}
                   {...register("national_id")}
                 />
-                <FieldError errors={errors.national_id ? [errors.national_id] : undefined} />
+                <FieldError
+                  errors={errors.national_id ? [errors.national_id] : undefined}
+                />
               </Field>
               <Field data-invalid={!!errors.birth_date}>
                 <FieldLabel htmlFor="student-birth-date">
@@ -424,7 +469,9 @@ export function StudentFormDialog({
                   aria-invalid={!!errors.birth_date}
                   {...register("birth_date")}
                 />
-                <FieldError errors={errors.birth_date ? [errors.birth_date] : undefined} />
+                <FieldError
+                  errors={errors.birth_date ? [errors.birth_date] : undefined}
+                />
               </Field>
             </div>
 
@@ -435,12 +482,16 @@ export function StudentFormDialog({
                   control={control}
                   name="gender"
                   render={({ field }) => (
-                    <Select items={genderLabels} value={field.value} onValueChange={field.onChange}>
+                    <Select
+                      items={genderOptions}
+                      value={field.value}
+                      onValueChange={field.onChange}
+                    >
                       <SelectTrigger className="w-full">
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
-                        {Object.entries(genderLabels).map(([value, label]) => (
+                        {Object.entries(genderOptions).map(([value, label]) => (
                           <SelectItem key={value} value={value}>
                             {label}
                           </SelectItem>
@@ -449,7 +500,9 @@ export function StudentFormDialog({
                     </Select>
                   )}
                 />
-                <FieldError errors={errors.gender ? [errors.gender] : undefined} />
+                <FieldError
+                  errors={errors.gender ? [errors.gender] : undefined}
+                />
               </Field>
               <Field data-invalid={!!errors.quran_path}>
                 <FieldLabel>المسار القرآني</FieldLabel>
@@ -457,7 +510,11 @@ export function StudentFormDialog({
                   control={control}
                   name="quran_path"
                   render={({ field }) => (
-                    <Select items={pathItems} value={field.value} onValueChange={field.onChange}>
+                    <Select
+                      items={pathItems}
+                      value={field.value}
+                      onValueChange={field.onChange}
+                    >
                       <SelectTrigger className="w-full">
                         <SelectValue placeholder="اختر المسار القرآني" />
                       </SelectTrigger>
@@ -471,7 +528,9 @@ export function StudentFormDialog({
                     </Select>
                   )}
                 />
-                <FieldError errors={errors.quran_path ? [errors.quran_path] : undefined} />
+                <FieldError
+                  errors={errors.quran_path ? [errors.quran_path] : undefined}
+                />
               </Field>
               <Field data-invalid={!!errors.educational_stage}>
                 <FieldLabel>الفئة</FieldLabel>
@@ -479,7 +538,11 @@ export function StudentFormDialog({
                   control={control}
                   name="educational_stage"
                   render={({ field }) => (
-                    <Select items={stageItems} value={field.value} onValueChange={field.onChange}>
+                    <Select
+                      items={stageItems}
+                      value={field.value}
+                      onValueChange={field.onChange}
+                    >
                       <SelectTrigger className="w-full">
                         <SelectValue placeholder="اختر الفئة" />
                       </SelectTrigger>
@@ -495,7 +558,9 @@ export function StudentFormDialog({
                 />
                 <FieldError
                   errors={
-                    errors.educational_stage ? [errors.educational_stage] : undefined
+                    errors.educational_stage
+                      ? [errors.educational_stage]
+                      : undefined
                   }
                 />
               </Field>
@@ -505,8 +570,16 @@ export function StudentFormDialog({
               <FieldLabel htmlFor="student-medical-notes">
                 ملاحظات طبية (اختياري)
               </FieldLabel>
-              <Textarea id="student-medical-notes" rows={2} {...register("medical_notes")} />
-              <FieldError errors={errors.medical_notes ? [errors.medical_notes] : undefined} />
+              <Textarea
+                id="student-medical-notes"
+                rows={2}
+                {...register("medical_notes")}
+              />
+              <FieldError
+                errors={
+                  errors.medical_notes ? [errors.medical_notes] : undefined
+                }
+              />
             </Field>
 
             <div className="space-y-3 rounded-lg border border-border p-3">
@@ -521,7 +594,9 @@ export function StudentFormDialog({
                     aria-invalid={!!errors.address}
                     {...register("address")}
                   />
-                  <FieldError errors={errors.address ? [errors.address] : undefined} />
+                  <FieldError
+                    errors={errors.address ? [errors.address] : undefined}
+                  />
                 </Field>
                 <Field data-invalid={!!errors.school}>
                   <FieldLabel htmlFor="student-school">المدرسة</FieldLabel>
@@ -530,30 +605,40 @@ export function StudentFormDialog({
                     aria-invalid={!!errors.school}
                     {...register("school")}
                   />
-                  <FieldError errors={errors.school ? [errors.school] : undefined} />
+                  <FieldError
+                    errors={errors.school ? [errors.school] : undefined}
+                  />
                 </Field>
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <Field data-invalid={!!errors.mother_phone}>
-                  <FieldLabel htmlFor="student-mother-phone">هاتف الأم</FieldLabel>
+                  <FieldLabel htmlFor="student-mother-phone">
+                    هاتف الأم
+                  </FieldLabel>
                   <Input
                     id="student-mother-phone"
                     aria-invalid={!!errors.mother_phone}
                     {...register("mother_phone")}
                   />
                   <FieldError
-                    errors={errors.mother_phone ? [errors.mother_phone] : undefined}
+                    errors={
+                      errors.mother_phone ? [errors.mother_phone] : undefined
+                    }
                   />
                 </Field>
                 <Field data-invalid={!!errors.father_phone}>
-                  <FieldLabel htmlFor="student-father-phone">هاتف الأب</FieldLabel>
+                  <FieldLabel htmlFor="student-father-phone">
+                    هاتف الأب
+                  </FieldLabel>
                   <Input
                     id="student-father-phone"
                     aria-invalid={!!errors.father_phone}
                     {...register("father_phone")}
                   />
                   <FieldError
-                    errors={errors.father_phone ? [errors.father_phone] : undefined}
+                    errors={
+                      errors.father_phone ? [errors.father_phone] : undefined
+                    }
                   />
                 </Field>
               </div>
@@ -575,7 +660,9 @@ export function StudentFormDialog({
                 />
                 <FieldError
                   errors={
-                    errors.health_insurance ? [errors.health_insurance] : undefined
+                    errors.health_insurance
+                      ? [errors.health_insurance]
+                      : undefined
                   }
                 />
               </Field>
@@ -599,7 +686,9 @@ export function StudentFormDialog({
                     {...register("amount_paid")}
                   />
                   <FieldError
-                    errors={errors.amount_paid ? [errors.amount_paid] : undefined}
+                    errors={
+                      errors.amount_paid ? [errors.amount_paid] : undefined
+                    }
                   />
                 </Field>
                 <div className="grid grid-cols-2 gap-3">
@@ -615,7 +704,9 @@ export function StudentFormDialog({
                     />
                     <FieldError
                       errors={
-                        errors.discount_name ? [errors.discount_name] : undefined
+                        errors.discount_name
+                          ? [errors.discount_name]
+                          : undefined
                       }
                     />
                   </Field>
@@ -661,17 +752,23 @@ export function StudentFormDialog({
                 {createUserAccount ? (
                   <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
                     <Field data-invalid={!!errors.email}>
-                      <FieldLabel htmlFor="student-email">البريد الإلكتروني</FieldLabel>
+                      <FieldLabel htmlFor="student-email">
+                        البريد الإلكتروني
+                      </FieldLabel>
                       <Input
                         id="student-email"
                         type="email"
                         aria-invalid={!!errors.email}
                         {...register("email")}
                       />
-                      <FieldError errors={errors.email ? [errors.email] : undefined} />
+                      <FieldError
+                        errors={errors.email ? [errors.email] : undefined}
+                      />
                     </Field>
                     <Field data-invalid={!!errors.password}>
-                      <FieldLabel htmlFor="student-password">كلمة المرور</FieldLabel>
+                      <FieldLabel htmlFor="student-password">
+                        كلمة المرور
+                      </FieldLabel>
                       <Input
                         id="student-password"
                         type="password"
@@ -679,7 +776,9 @@ export function StudentFormDialog({
                         aria-invalid={!!errors.password}
                         {...register("password")}
                       />
-                      <FieldError errors={errors.password ? [errors.password] : undefined} />
+                      <FieldError
+                        errors={errors.password ? [errors.password] : undefined}
+                      />
                     </Field>
                   </div>
                 ) : null}
@@ -688,7 +787,11 @@ export function StudentFormDialog({
           </FieldGroup>
 
           <DialogFooter className="mt-2">
-            <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => onOpenChange(false)}
+            >
               إلغاء
             </Button>
             <Button type="submit" disabled={isPending}>

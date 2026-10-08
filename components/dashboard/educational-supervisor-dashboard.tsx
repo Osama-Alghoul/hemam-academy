@@ -37,9 +37,9 @@ const sportsStatusLabels: Record<string, string> = {
 };
 
 /**
- * Educational Supervisor home dashboard — 4 sections per spec:
+ * Educational Supervisor home dashboard - 4 sections per spec:
  * 1. متابعة سير اليوم التربوي (per-group today's completion).
- * 2. مراجعة واعتماد التحضير التربوي (pending count + link — full review
+ * 2. مراجعة واعتماد التحضير التربوي (pending count + link - full review
  *    queue already lives at /workshops, not duplicated here).
  * 3. سجل السلوك والانضباط (recent incidents count + link to /attendance).
  * 4. تقييم موجهي المجموعات ومسؤولي الأنشطة (new StaffEvaluation feature).
@@ -62,7 +62,9 @@ export function EducationalSupervisorDashboard() {
       .then(setOverview)
       .catch((err: unknown) => {
         setError(
-          err instanceof Error ? err.message : "تعذر تحميل متابعة اليوم التربوي.",
+          err instanceof Error
+            ? err.message
+            : "تعذر تحميل متابعة اليوم التربوي.",
         );
       })
       .finally(() => setLoading(false));
@@ -151,21 +153,21 @@ export function EducationalSupervisorDashboard() {
                   <p className="mt-1 flex items-center gap-1 text-xs text-muted-foreground">
                     <Users className="size-3.5" />
                     {group.students_count} طالب
-                    {group.guide_name ? ` — ${group.guide_name}` : ""}
+                    {group.guide_name ? ` - ${group.guide_name}` : ""}
                   </p>
                   <div className="mt-2 flex flex-wrap gap-1.5 text-xs">
                     <span className="rounded-lg bg-muted px-2 py-1 text-muted-foreground">
                       الورشة:{" "}
                       {group.workshop_status
-                        ? workshopStatusLabels[group.workshop_status] ??
-                          group.workshop_status
+                        ? (workshopStatusLabels[group.workshop_status] ??
+                          group.workshop_status)
                         : "لم تُحضَّر"}
                     </span>
                     <span className="rounded-lg bg-muted px-2 py-1 text-muted-foreground">
                       النشاط الرياضي:{" "}
                       {group.sports_activity_status
-                        ? sportsStatusLabels[group.sports_activity_status] ??
-                          group.sports_activity_status
+                        ? (sportsStatusLabels[group.sports_activity_status] ??
+                          group.sports_activity_status)
                         : "لا يوجد"}
                     </span>
                     <span className="rounded-lg bg-muted px-2 py-1 text-muted-foreground">
@@ -196,10 +198,10 @@ export function EducationalSupervisorDashboard() {
             <CheckCircle2 className="size-5 text-primary" />
           </div>
           <p className="mt-2 text-2xl font-bold text-primary">
-            {pendingWorkshops ?? "—"}
+            {pendingWorkshops ?? "-"}
           </p>
           <p className="text-xs text-muted-foreground">
-            تحضير بانتظار المراجعة — عرض القائمة الكاملة في صفحة الورش
+            تحضير بانتظار المراجعة - عرض القائمة الكاملة في صفحة الورش
           </p>
         </Link>
 
@@ -214,10 +216,10 @@ export function EducationalSupervisorDashboard() {
             <MessageSquareWarning className="size-5 text-primary" />
           </div>
           <p className="mt-2 text-2xl font-bold text-primary">
-            {recentIncidents ?? "—"}
+            {recentIncidents ?? "-"}
           </p>
           <p className="text-xs text-muted-foreground">
-            إجمالي الحالات السلوكية المرصودة — عرض السجل الكامل في صفحة الحضور
+            إجمالي الحالات السلوكية المرصودة - عرض السجل الكامل في صفحة الحضور
           </p>
         </Link>
       </section>

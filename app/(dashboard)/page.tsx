@@ -22,7 +22,7 @@ export default async function Page() {
   const roles = user?.roles ?? [];
 
   // dashboard.admin matches GET /dashboard/admin's own documented permission
-  // exactly (super_admin, general_manager) — students.manage now only holds
+  // exactly (super_admin, general_manager) - students.manage now only holds
   // for super_admin, which silently dropped general_manager to the generic
   // dashboard.
   if (permissions.includes("dashboard.admin")) {
@@ -59,7 +59,7 @@ export default async function Page() {
 
   // Role-based, not permission-based: super_admin also holds
   // parent.children.view (it holds every permission in the live matrix),
-  // which would otherwise misroute it here — but this branch only runs for
+  // which would otherwise misroute it here - but this branch only runs for
   // roles without dashboard.admin anyway, so super_admin never reaches it.
   const isParent = roles.includes("parent");
   const isQuranTeacher = roles.includes("quran_teacher");
@@ -68,19 +68,32 @@ export default async function Page() {
   const isEducationalSupervisor = roles.includes("educational_supervisor");
   const isQuranSupervisor = roles.includes("quran_supervisor");
 
-  const subtitle = isParent
-    ? "تابع بيانات ونتائج أبنائك."
-    : isQuranTeacher
-      ? "تابع طلاب حلقتك وتقدمهم في الحفظ."
-      : isGroupGuide
-        ? "تابع مجموعتك وسجّل حضورها وحالتها السلوكية."
-        : isSportsOfficer
-          ? "تابع أنشطتك الرياضية اليوم وسجّل حضورها وتقييماتها."
-          : isEducationalSupervisor
-            ? "تابع سير اليوم التربوي واعتمد التحضير وقيّم الكادر."
-            : isQuranSupervisor
-              ? "تابع سير المسارين القرآنية واعتمد التحضير وقيّم المربين."
+  // Roles are additive (e.g. a quran_supervisor can also be granted
+  // quran_teacher), so every matching role's dashboard is stacked rather
+  // than picking just one. Oversight dashboards come first since they're
+  // the account's main job. Field dashboards (teacher/guide/sports) render
+  // only when they have something to show if anything else is on the page,
+  // so a role that was granted without a real circle/group/activity behind
+  // it doesn't add an empty "لا يوجد اي نشاط اليوم" block.
+  const hasAlwaysOnDashboard =
+    isEducationalSupervisor || isQuranSupervisor || isParent;
+
+  const subtitle = isEducationalSupervisor
+    ? "تابع سير اليوم التربوي واعتمد التحضير وقيّم الكادر."
+    : isQuranSupervisor
+      ? "تابع سير المسارين القرآنية واعتمد التحضير وقيّم المربين."
+      : isParent
+        ? "تابع بيانات ونتائج أبنائك."
+        : isQuranTeacher
+          ? "تابع طلاب حلقتك وتقدمهم في الحفظ."
+          : isGroupGuide
+            ? "تابع مجموعتك وسجّل حضورها وحالتها السلوكية."
+            : isSportsOfficer
+              ? "تابع أنشطتك الرياضية اليوم وسجّل حضورها وتقييماتها."
               : "مرحبًا بك في أكاديمية الصفوة.";
+
+  const hasRoleDashboard =
+    hasAlwaysOnDashboard || isQuranTeacher || isGroupGuide || isSportsOfficer;
 
   return (
     <main className="mx-auto max-w-375 space-y-7 p-5 md:p-9">
@@ -91,21 +104,19 @@ export default async function Page() {
         </h2>
         <p className="mt-2 text-sm text-muted-foreground">{subtitle}</p>
       </section>
-      {isParent ? (
-        <ParentDashboard />
-      ) : isQuranTeacher ? (
-        <TeacherDashboard />
-      ) : isGroupGuide ? (
-        <GroupGuideDashboard />
-      ) : isSportsOfficer ? (
-        <SportsOfficerDashboard />
-      ) : isEducationalSupervisor ? (
-        <EducationalSupervisorDashboard />
-      ) : isQuranSupervisor ? (
-        <QuranSupervisorDashboard />
-      ) : user ? (
-        <GenericDashboard user={user} />
+      {isEducationalSupervisor ? <EducationalSupervisorDashboard /> : null}
+      {isQuranSupervisor ? <QuranSupervisorDashboard /> : null}
+      {isQuranTeacher ? (
+        <TeacherDashboard hideWhenEmpty={hasAlwaysOnDashboard} />
       ) : null}
+      {isGroupGuide ? (
+        <GroupGuideDashboard hideWhenEmpty={hasAlwaysOnDashboard} />
+      ) : null}
+      {isSportsOfficer ? (
+        <SportsOfficerDashboard hideWhenEmpty={hasAlwaysOnDashboard} />
+      ) : null}
+      {isParent ? <ParentDashboard /> : null}
+      {!hasRoleDashboard && user ? <GenericDashboard user={user} /> : null}
     </main>
   );
 }

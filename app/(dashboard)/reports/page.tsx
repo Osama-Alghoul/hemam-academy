@@ -5,8 +5,8 @@ import { ReportsView } from "@/components/reports/reports-view";
 
 // reports.view itself is near-universal (every role holds it, including
 // student/parent), so it can't be used to gate the export button. Excel
-// export is role-based instead — admin roles (super_admin, general_manager,
-// female_general_manager — same permissions as general_manager, just BE-side
+// export is role-based instead - admin roles (super_admin, general_manager,
+// female_general_manager - same permissions as general_manager, just BE-side
 // gender-scoped data, see lib/rbac-labels.ts) and the two supervisory roles
 // (educational_supervisor, quran_supervisor).
 const EXPORT_ROLES = [

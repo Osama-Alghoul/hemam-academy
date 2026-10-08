@@ -46,15 +46,16 @@ import {
 import { toast } from "@/components/ui/toast";
 import { EducationalStageFormDialog } from "./educational-stage-form-dialog";
 
-type DialogState =
-  | { mode: "create" | "edit"; stage?: EducationalStageResource }
-  | null;
+type DialogState = {
+  mode: "create" | "edit";
+  stage?: EducationalStageResource;
+} | null;
 
 export function EducationalStagesTab() {
   const { user } = useUser();
   // The BE's own controller docblock claims a stale "terms.manage" coarse
   // permission, but the actual route middleware (routes/api.php) gates
-  // create/edit/delete on terms.create/.edit/.delete — the granular scheme
+  // create/edit/delete on terms.create/.edit/.delete - the granular scheme
   // used everywhere else in this app. Trust the enforced permission, not
   // the docblock.
   const permissions = user?.permissions ?? [];
@@ -115,7 +116,8 @@ export function EducationalStagesTab() {
         <div>
           <h3 className="text-lg font-bold text-foreground">الفئات الدراسية</h3>
           <p className="text-sm text-muted-foreground">
-            الفئات المتاحة عند إضافة الطلاب (مثل: القائد الصغير، الرواد، تواق، سفير الصفوة).
+            الفئات المتاحة عند إضافة الطلاب (مثل: القائد الصغير، الرواد، تواق،
+            سفير الصفوة).
           </p>
         </div>
         {canCreateStage ? (
@@ -144,11 +146,13 @@ export function EducationalStagesTab() {
             {loading ? (
               Array.from({ length: 4 }).map((_, i) => (
                 <TableRow key={i}>
-                  {Array.from({ length: hasRowActions ? 6 : 5 }).map((__, j) => (
-                    <TableCell key={j}>
-                      <Skeleton className="h-4 w-full max-w-28" />
-                    </TableCell>
-                  ))}
+                  {Array.from({ length: hasRowActions ? 6 : 5 }).map(
+                    (__, j) => (
+                      <TableCell key={j}>
+                        <Skeleton className="h-4 w-full max-w-28" />
+                      </TableCell>
+                    ),
+                  )}
                 </TableRow>
               ))
             ) : error ? (
@@ -184,11 +188,11 @@ export function EducationalStagesTab() {
                   <TableCell className="whitespace-normal font-semibold text-foreground">
                     {stage.name}
                   </TableCell>
-                  <TableCell>{stage.code ?? "—"}</TableCell>
+                  <TableCell>{stage.code ?? "-"}</TableCell>
                   <TableCell>
                     {stage.min_age != null || stage.max_age != null
-                      ? `${stage.min_age ?? "—"} - ${stage.max_age ?? "—"}`
-                      : "—"}
+                      ? `${stage.min_age ?? "-"} - ${stage.max_age ?? "-"}`
+                      : "-"}
                   </TableCell>
                   <TableCell>{stage.allowed_gender_label}</TableCell>
                   <TableCell>

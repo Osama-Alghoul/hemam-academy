@@ -14,7 +14,9 @@ export default async function SportsActivitiesPage() {
   return (
     <main className="mx-auto max-w-375 space-y-7 p-5 md:p-9">
       <section>
-        <p className="mb-2 text-sm font-semibold text-accent">إدارة الأكاديمية</p>
+        <p className="mb-2 text-sm font-semibold text-accent">
+          إدارة الأكاديمية
+        </p>
         <h2 className="text-3xl font-bold tracking-tight text-primary md:text-4xl">
           الأنشطة الرياضية
         </h2>
@@ -23,7 +25,7 @@ export default async function SportsActivitiesPage() {
         </p>
       </section>
       {/* SportsActivityFormDialog (create + edit) requires picking an
-          academic_term_id, sourced from GET /terms which needs terms.view —
+          academic_term_id, sourced from GET /terms which needs terms.view -
           sports_officer holds sports.create/.edit but not terms.view
           (confirmed live), so the dialog's term Select would have no
           options. Require terms.view too instead of exposing a broken

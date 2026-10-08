@@ -86,7 +86,7 @@ export function WorkshopFormDialog({
   onSuccess,
 }: WorkshopFormDialogProps) {
   const [isPending, startTransition] = useTransition();
-  // Same dynamic list /terms manages for students' own educational_stage —
+  // Same dynamic list /terms manages for students' own educational_stage -
   // fetch live instead of hardcoding the old 3-value primary/middle/
   // secondary set.
   const [stages, setStages] = useState<EducationalStageResource[]>([]);
@@ -104,14 +104,16 @@ export function WorkshopFormDialog({
       .catch(() => setGroups([]));
   }, [open]);
 
-  // "all" is always offered (a workshop can target every stage at once) —
+  // "all" is always offered (a workshop can target every stage at once) -
   // plus a fallback for the workshop's own current value if it isn't in the
   // fetched active list (a legacy code like "primary", or a stage since
   // deactivated), so the Select never silently shows a raw code.
   const stageItems = useMemo(() => {
     const items: Record<string, string> = {
       all: "كل الفئات",
-      ...Object.fromEntries(stages.map((s) => [s.code ?? String(s.id), s.name])),
+      ...Object.fromEntries(
+        stages.map((s) => [s.code ?? String(s.id), s.name]),
+      ),
     };
     if (workshop?.target_stage && !(workshop.target_stage in items)) {
       items[workshop.target_stage] =

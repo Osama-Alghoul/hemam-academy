@@ -47,7 +47,7 @@ export default async function WorkshopDetailPage({
   }
 
   const user = await getCurrentUser();
-  // GET /workshops/{id} needs workshops.view — see lib/route-permissions.ts.
+  // GET /workshops/{id} needs workshops.view - see lib/route-permissions.ts.
   if (!user || !getRouteGuard(`/workshops/${id}`)!(user)) {
     redirect("/");
   }
@@ -62,11 +62,13 @@ export default async function WorkshopDetailPage({
     throw err;
   }
 
-  // GET /workshop-preparations needs workshop_preparations.view — a
+  // GET /workshop-preparations needs workshop_preparations.view - a
   // narrower permission than workshops.view, so this section only fetches
   // (and renders) for viewers who actually hold it.
   const permissions = user.permissions ?? [];
-  const canViewPreparations = permissions.includes("workshop_preparations.view");
+  const canViewPreparations = permissions.includes(
+    "workshop_preparations.view",
+  );
   const preparations: WorkshopPreparationResource[] = canViewPreparations
     ? await listWorkshopPreparations({ workshop_id: id, per_page: 50 })
         .then((r) => r.items)
@@ -95,9 +97,11 @@ export default async function WorkshopDetailPage({
       </section>
 
       <div className="rounded-2xl border border-border bg-card p-6 shadow-sm">
-        <h3 className="mb-4 text-lg font-bold text-foreground">بيانات الدورة</h3>
+        <h3 className="mb-4 text-lg font-bold text-foreground">
+          بيانات الدورة
+        </h3>
         <dl className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          <Field label="الموضوع" value={workshop.topic ?? "—"} />
+          <Field label="الموضوع" value={workshop.topic ?? "-"} />
           <Field
             label="الفئة المستهدفة"
             value={workshop.target_stage_label ?? workshop.target_stage}
@@ -107,24 +111,25 @@ export default async function WorkshopDetailPage({
             value={
               workshop.start_time
                 ? `${workshop.start_time}${workshop.end_time ? ` - ${workshop.end_time}` : ""}`
-                : "—"
+                : "-"
             }
           />
-          <Field label="المجموعة" value={workshop.group_name ?? "عام (بلا مجموعة محددة)"} />
+          <Field
+            label="المجموعة"
+            value={workshop.group_name ?? "عام (بلا مجموعة محددة)"}
+          />
           <Field
             label="تاريخ الإنشاء"
             value={
               workshop.created_at
                 ? new Date(workshop.created_at).toLocaleDateString("ar")
-                : "—"
+                : "-"
             }
           />
         </dl>
         {workshop.description ? (
           <div className="mt-4">
-            <p className="text-xs font-semibold text-muted-foreground">
-              الوصف
-            </p>
+            <p className="text-xs font-semibold text-muted-foreground">الوصف</p>
             <p className="mt-1 text-sm text-foreground">
               {workshop.description}
             </p>
@@ -172,7 +177,9 @@ export default async function WorkshopDetailPage({
                     </TableCell>
                     <TableCell>
                       <Badge
-                        variant={prep.status === "approved" ? "default" : "outline"}
+                        variant={
+                          prep.status === "approved" ? "default" : "outline"
+                        }
                       >
                         {statusLabels[prep.status] ?? prep.status}
                       </Badge>
