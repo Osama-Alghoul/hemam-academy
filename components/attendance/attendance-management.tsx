@@ -30,6 +30,20 @@ export function AttendanceManagement() {
   const canSeeBehaviorTab = permissions.includes("behavior.view");
   const defaultTab = canSeeAttendanceTab ? "attendance" : "behavior";
 
+  // The overview sub-tabs list educational groups or Quran circles, so each
+  // is only shown to viewers who can see that kind of entity at all: a
+  // quran_supervisor/quran_teacher holds no groups.view (their "المجموعات"
+  // was always empty), an educational_supervisor holds no
+  // quran_circles.view. Roles are additive, so an account holding both
+  // kinds of permission still gets both sub-tabs.
+  const canSeeGroups = permissions.includes("groups.view");
+  const canSeeCircles = permissions.includes("quran_circles.view");
+  const attendanceSubTab = canSeeGroups
+    ? "groups"
+    : canSeeCircles
+      ? "circles"
+      : "records";
+
   return (
     <Tabs defaultValue={defaultTab}>
       <TabsList>
@@ -43,18 +57,26 @@ export function AttendanceManagement() {
       {canSeeAttendanceTab ? (
         <TabsContent value="attendance" className="mt-5">
           {canSeeAttendanceOverview ? (
-            <Tabs defaultValue="groups">
+            <Tabs defaultValue={attendanceSubTab}>
               <TabsList variant="line">
-                <TabsTrigger value="groups">المجموعات</TabsTrigger>
-                <TabsTrigger value="circles">الحلقات القرآنية</TabsTrigger>
+                {canSeeGroups ? (
+                  <TabsTrigger value="groups">المجموعات</TabsTrigger>
+                ) : null}
+                {canSeeCircles ? (
+                  <TabsTrigger value="circles">الحلقات القرآنية</TabsTrigger>
+                ) : null}
                 <TabsTrigger value="records">كل السجلات</TabsTrigger>
               </TabsList>
-              <TabsContent value="groups" className="mt-5">
-                <AttendanceGroupsView />
-              </TabsContent>
-              <TabsContent value="circles" className="mt-5">
-                <AttendanceCirclesView />
-              </TabsContent>
+              {canSeeGroups ? (
+                <TabsContent value="groups" className="mt-5">
+                  <AttendanceGroupsView />
+                </TabsContent>
+              ) : null}
+              {canSeeCircles ? (
+                <TabsContent value="circles" className="mt-5">
+                  <AttendanceCirclesView />
+                </TabsContent>
+              ) : null}
               <TabsContent value="records" className="mt-5">
                 <AttendanceTab />
               </TabsContent>
@@ -66,7 +88,7 @@ export function AttendanceManagement() {
       ) : null}
       {canSeeBehaviorTab ? (
         <TabsContent value="behavior" className="mt-5">
-          {canSeeBehaviorOverview ? (
+          {canSeeBehaviorOverview && canSeeGroups ? (
             <Tabs defaultValue="overview">
               <TabsList variant="line">
                 <TabsTrigger value="overview">المجموعات</TabsTrigger>

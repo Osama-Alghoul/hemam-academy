@@ -140,7 +140,13 @@ export function QuranSupervisorDashboard() {
                     <p className="font-semibold text-foreground">
                       {circle.circle_name}
                     </p>
-                    {circle.is_lagging ? (
+                    {/* No meeting time: nothing to judge the week
+                        against, so no status badge at all. Meeting later
+                        this week: 0 pages so far is expected, not late. */}
+                    {circle.schedule_known ===
+                    false ? null : circle.session_held === false ? (
+                      <Badge variant="outline">لم يُعقد اللقاء بعد</Badge>
+                    ) : circle.is_lagging ? (
                       <Badge variant="destructive">
                         <AlertTriangle className="size-3.5" />
                         متأخرة
@@ -161,6 +167,11 @@ export function QuranSupervisorDashboard() {
                     {circle.students_on_pace} من {circle.students_with_target}{" "}
                     ضمن الوتيرة الأسبوعية
                   </p>
+                  {circle.schedule_known === false ? (
+                    <p className="mt-1 text-xs text-muted-foreground">
+                      لم يُحدد وقت اللقاء
+                    </p>
+                  ) : null}
                 </Link>
               ))}
             </div>

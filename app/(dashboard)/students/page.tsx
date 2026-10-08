@@ -3,6 +3,7 @@ import Link from "next/link";
 import { FileClock } from "lucide-react";
 import { getCurrentUser } from "@/app/actions/auth";
 import { getRouteGuard } from "@/lib/route-permissions";
+import { hasStaffRole, isScopedToOwnQuranCircle } from "@/lib/roles";
 import { Button } from "@/components/ui/button";
 import { StudentsManagement } from "@/components/students/students-management";
 import { MyChildren } from "@/components/students/my-children";
@@ -21,12 +22,19 @@ export default async function StudentsPage() {
   // parent.children.view (it holds every permission in the live matrix), so
   // checking the permission here would wrongly route real staff accounts
   // into the parent-only "my children" view instead of the students list.
+  //
+  // Roles are additive (lib/roles.ts): each applicable view is shown, and a
+  // narrow role never hides a broader one. A quran_teacher who is also a
+  // quran_supervisor gets the full list (the BE returns every student for
+  // them), not the own-circle view.
   const isParent = roles.includes("parent");
-  const isQuranTeacher = roles.includes("quran_teacher");
+  const isStaff = hasStaffRole(roles);
+  const isQuranTeacher = isScopedToOwnQuranCircle(roles);
   const canView = permissions.includes("students.view");
   const canViewLogs = permissions.includes("student_logs.view");
 
-  const subtitle = isParent
+  const subtitle =
+    isParent && !isStaff
     ? "تابع بيانات ونتائج أبنائك."
     : isQuranTeacher
       ? "تابع طلاب حلقتك وتقدمهم في الحفظ."
@@ -58,11 +66,9 @@ export default async function StudentsPage() {
         </div>
         <p className="mt-2 text-sm text-muted-foreground">{subtitle}</p>
       </section>
-      {isParent ? (
-        <MyChildren />
-      ) : isQuranTeacher ? (
-        <MyCircleStudents />
-      ) : canView ? (
+      {isParent ? <MyChildren /> : null}
+      {isStaff && isQuranTeacher ? <MyCircleStudents /> : null}
+      {isStaff && !isQuranTeacher && canView ? (
         <StudentsManagement
           canCreate={permissions.includes("students.create")}
           canEdit={permissions.includes("students.edit")}

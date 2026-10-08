@@ -1,9 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { AlertCircle, BookOpen } from "lucide-react";
+import { AlertCircle, BookOpen, CalendarX2 } from "lucide-react";
 import {
-  getMyQuranCircle,
+  getMyQuranCircleSafe,
   type QuranCircleResource,
 } from "@/lib/api/resources/quran-circles";
 import { Badge } from "@/components/ui/badge";
@@ -20,14 +20,22 @@ import {
 
 export function MyCircleStudents() {
   const [circle, setCircle] = useState<QuranCircleResource | null>(null);
+  const [notAssigned, setNotAssigned] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
 
   function load() {
     setLoading(true);
     setError(null);
-    getMyQuranCircle()
-      .then(setCircle)
+    setNotAssigned(false);
+    getMyQuranCircleSafe()
+      .then((result) => {
+        if (result.found) {
+          setCircle(result.circle);
+        } else {
+          setNotAssigned(true);
+        }
+      })
       .catch((err: unknown) => {
         setError(
           err instanceof Error ? err.message : "تعذر تحميل بيانات الحلقة.",
@@ -55,6 +63,15 @@ export function MyCircleStudents() {
         <Button variant="outline" size="sm" className="mt-4" onClick={load}>
           إعادة المحاولة
         </Button>
+      </div>
+    );
+  }
+
+  if (notAssigned) {
+    return (
+      <div className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-border bg-card p-10 text-center text-sm text-muted-foreground">
+        <CalendarX2 className="size-6" />
+        لا توجد حلقة قرآنية مسندة إليك بعد.
       </div>
     );
   }

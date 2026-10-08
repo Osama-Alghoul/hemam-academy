@@ -40,7 +40,15 @@ export interface QuranWeeklyPaceCircle {
   students_with_target: number;
   students_on_pace: number;
   pace_rate: number | null;
+  /** Only true once this week's session has happened (session_held). */
   is_lagging: boolean;
+  // Whether the circle has a meeting day + time configured. Without one the
+  // BE can't tell if this week's session happened yet, so it never flags
+  // the circle as lagging. Optional: older API deploys don't send these.
+  schedule_known?: boolean;
+  session_held?: boolean;
+  /** "YYYY-MM-DD HH:mm" of this week's meeting, null when unknown. */
+  meeting_at?: string | null;
   lagging_students: QuranLaggingStudent[];
 }
 

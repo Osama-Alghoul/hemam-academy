@@ -1,3 +1,5 @@
+import { isScopedToOwnQuranCircle } from "@/lib/roles";
+
 /**
  * Single source of truth for "which dashboard route needs which BE
  * permission", derived from the live permission matrix at
@@ -55,8 +57,11 @@ export const routeGuards: Record<string, (user: PermissionUser) => boolean> = {
   // "تسجيل تسميع"/"التحضير القرآني" quick actions + التحضير list there),
   // not this general browse view. Role check (not permission check) on
   // purpose - see CLAUDE.md's note on role-vs-permission branching bugs.
+  // Only a quran_teacher *without* an oversight role is kept out: roles are
+  // additive, so a quran_supervisor who also teaches still browses every
+  // circle (lib/roles.ts, same rule as the BE).
   quran: (user) =>
-    !user.roles?.includes("quran_teacher") &&
+    !isScopedToOwnQuranCircle(user.roles) &&
     hasAny(user, ["quran_circles.view", "quran_paths.view"]),
   // Standalone top-level section - the Groups tab that used to live inside
   // /quran was moved here.

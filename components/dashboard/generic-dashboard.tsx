@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { ChevronLeft, ShieldCheck } from "lucide-react";
 import type { UserResource } from "@/lib/auth";
-import { roleLabels } from "@/lib/rbac-labels";
+import { formatRoles } from "@/lib/roles";
 import { navLinks } from "@/components/layout/navLinks";
 import { getRouteGuard } from "@/lib/route-permissions";
 
@@ -19,9 +19,7 @@ export interface GenericDashboardProps {
  * /quran-circles/my, /sports-activities/my.
  */
 export function GenericDashboard({ user }: GenericDashboardProps) {
-  const roleLabel = user.roles[0]
-    ? (roleLabels[user.roles[0]] ?? user.roles[0])
-    : null;
+  const roleLabel = user.roles.length ? formatRoles(user.roles) : null;
 
   // navLinks keys map 1:1 onto route paths (see permission-context.tsx),
   // except "dashboard" itself, which has no dedicated route to link to here.

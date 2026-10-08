@@ -132,8 +132,12 @@ export function SportsActivityFormDialog({
   const [groups, setGroups] = useState<GroupResource[]>([]);
   const { user } = useUser();
   // sports_officer isn't a coach-picker role - every activity they add is
-  // theirs, unlike an admin/supervisor who assigns any sports_officer.
-  const isSportsOfficer = user?.roles.includes("sports_officer") ?? false;
+  // theirs, unlike an admin/supervisor who assigns any sports_officer. Roles
+  // are additive: an officer who also holds a role that can list users
+  // (users.view) keeps the full picker instead of being locked to themself.
+  const isSportsOfficer =
+    (user?.roles.includes("sports_officer") ?? false) &&
+    !(user?.permissions.includes("users.view") ?? false);
   const canPickGroup = user?.permissions.includes("groups.view") ?? false;
 
   useEffect(() => {

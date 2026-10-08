@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { logoutAction } from "@/app/actions/auth";
 import { getBugReportsPendingCount } from "@/lib/api/resources/bug-reports";
-import { roleLabels } from "@/lib/rbac-labels";
+import { formatRoles } from "@/lib/roles";
 import type { PermissionKey } from "./permission-context";
 import { usePermission } from "./permission-context";
 import { useUser } from "./user-context";
@@ -45,9 +45,8 @@ export const AcademyAside = ({
   const { user } = useUser();
   const pathname = usePathname();
   const visibleNav = navLinks.filter((item) => can(item.key));
-  const roleLabel = user?.roles?.[0]
-    ? (roleLabels[user.roles[0]] ?? user.roles[0])
-    : null;
+  // Every role the account holds - roles are additive (see lib/roles.ts).
+  const roleLabel = user?.roles?.length ? formatRoles(user.roles) : null;
 
   // Badge on "الشكاوى وبلاغات الأخطاء" - only fetched for viewers who can
   // actually see that section (bug_reports.view). One-shot on mount, not
