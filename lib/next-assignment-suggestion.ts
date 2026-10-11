@@ -22,6 +22,8 @@ export interface RecitedPortion {
   /** What the teacher entered as عدد الأوجه, if anything. */
   pagesCount?: number | null;
   masteryLevel: MasteryLevel;
+  /** The تسميع itself ran backwards across surahs (e.g. الناس → النبأ). */
+  descending?: boolean;
 }
 
 export interface PlanHint {
@@ -77,11 +79,13 @@ export function suggestNextAssignment(
 
   // Direction through the Mushaf: a plan from a later surah to an earlier
   // one (e.g. starting at جزء عمّ) moves backwards surah by surah. Inside a
-  // surah it's always forward.
+  // surah it's always forward. Without a plan, a تسميع that itself ran
+  // backwards across surahs keeps going that way.
   const descending =
-    !!plan?.start_surah &&
-    !!plan.end_surah &&
-    plan.start_surah > plan.end_surah;
+    (!!plan?.start_surah &&
+      !!plan.end_surah &&
+      plan.start_surah > plan.end_surah) ||
+    (!plan && !!recited.descending);
 
   let surah = recited.surah;
   let fromVerse = recited.toVerse + 1;

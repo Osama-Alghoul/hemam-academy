@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/app/actions/auth";
 import { getRouteGuard } from "@/lib/route-permissions";
 import { ReportsView } from "@/components/reports/reports-view";
+import { hasStaffRole } from "@/lib/roles";
 
 // reports.view itself is near-universal (every role holds it, including
 // student/parent), so it can't be used to gate the export button. Excel
@@ -46,6 +47,11 @@ export default async function ReportsPage() {
         canPickTerm={permissions.includes("terms.view")}
         canExport={canExport}
         canViewFinancial={permissions.includes("financial.view")}
+        canViewRepeatedAbsences={hasStaffRole(roles)}
+        canOpenStudentProfile={
+          permissions.includes("students.view") &&
+          permissions.includes("users.view")
+        }
       />
     </main>
   );

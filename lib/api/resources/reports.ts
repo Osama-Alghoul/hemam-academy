@@ -353,3 +353,58 @@ export async function getTermSummaryReport(
 export async function getFinancialReport(): Promise<FinancialReport> {
   return apiFetch<FinancialReport>("/reports/financial");
 }
+
+export type AbsenceAttendanceType = "educational" | "quran" | "sports";
+
+export interface RepeatedAbsenceEntry {
+  date: string | null;
+  type: AbsenceAttendanceType;
+  group_name: string | null;
+  circle_name: string | null;
+  notes: string | null;
+}
+
+export interface RepeatedAbsenceStudent {
+  student_id: number;
+  student_name: string | null;
+  absences_count: number;
+  last_absence_date: string | null;
+  absences: RepeatedAbsenceEntry[];
+  group_name: string | null;
+  circle_name: string | null;
+  parent_name: string | null;
+  parent_phone: string | null;
+  father_phone: string | null;
+  mother_phone: string | null;
+}
+
+export interface RepeatedAbsencesReport {
+  start_date: string;
+  end_date: string;
+  min_absences: number;
+  type: AbsenceAttendanceType | null;
+  students_count: number;
+  students: RepeatedAbsenceStudent[];
+}
+
+export interface RepeatedAbsencesFilters {
+  min_absences?: number;
+  start_date?: string;
+  end_date?: string;
+  type?: AbsenceAttendanceType;
+  group_id?: number;
+  quran_circle_id?: number;
+}
+
+/**
+ * GET /reports/repeated-absences - students absent (unexcused) at least
+ * `min_absences` times (default 2) in the period (default: current term so
+ * far), with parent contacts. Scoped BE-side to the viewer's own students.
+ */
+export async function getRepeatedAbsencesReport(
+  filters?: RepeatedAbsencesFilters,
+): Promise<RepeatedAbsencesReport> {
+  return apiFetch<RepeatedAbsencesReport>(
+    `/reports/repeated-absences${buildQuery(filters)}`,
+  );
+}

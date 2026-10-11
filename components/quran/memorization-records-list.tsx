@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { AlertCircle, BookOpen, ChevronLeft, ChevronRight } from "lucide-react";
 import type { PaginationMeta } from "@/lib/api/types";
 import { pastLastPage } from "@/lib/pagination";
+import { formatRecordPortion } from "@/lib/recitation-range";
 import {
   listMemorizationRecords,
   type MemorizationRecordFilters,
@@ -203,8 +204,7 @@ export function MemorizationRecordsList({
                     </TableCell>
                   )}
                   <TableCell>
-                    سورة رقم {record.surah_number} ({record.from_verse}-
-                    {record.to_verse})
+                    {formatRecordPortion(record)}
                   </TableCell>
                   <TableCell>{record.recitation_type_label}</TableCell>
                   <TableCell>{record.score}/10</TableCell>

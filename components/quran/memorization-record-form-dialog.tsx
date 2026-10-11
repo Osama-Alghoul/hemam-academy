@@ -26,6 +26,11 @@ import {
 } from "@/lib/api/resources/next-assignments";
 import type { QuranCircleDayOfWeek } from "@/lib/api/resources/quran-circles";
 import { suggestNextAssignment } from "@/lib/next-assignment-suggestion";
+import {
+  expandRecitationRange,
+  formatSegments,
+  segmentsPages,
+} from "@/lib/recitation-range";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -172,7 +177,10 @@ export function MemorizationRecordFormDialog({
   const [studentId, setStudentId] = useState("");
   const [recitationType, setRecitationType] =
     useState<RecitationType>("new_memorization");
+  // A تسميع may span several surahs: من سورة/آية إلى سورة/آية. When both
+  // surahs are the same it's the single-surah case.
   const [surahNumber, setSurahNumber] = useState("");
+  const [toSurahNumber, setToSurahNumber] = useState("");
   const [fromVerse, setFromVerse] = useState("1");
   const [toVerse, setToVerse] = useState("1");
   const [pagesCount, setPagesCount] = useState("");
@@ -285,6 +293,7 @@ export function MemorizationRecordFormDialog({
     setStudentId(presetStudentId ? String(presetStudentId) : "");
     setRecitationType("new_memorization");
     setSurahNumber("");
+    setToSurahNumber("");
     setFromVerse("1");
     setToVerse("1");
     setPagesCount("");
@@ -311,6 +320,35 @@ export function MemorizationRecordFormDialog({
   }, [open, presetStudentId]);
 
   const selectedSurah = surahs.find((s) => String(s.number) === surahNumber);
+  const selectedToSurah = surahs.find(
+    (s) => String(s.number) === toSurahNumber,
+  );
+  const isMultiSurah =
+    !!surahNumber && !!toSurahNumber && surahNumber !== toSurahNumber;
+  const rangeSegments =
+    surahNumber && toSurahNumber && Number(fromVerse) > 0 && Number(toVerse) > 0
+      ? expandRecitationRange(
+          Number(surahNumber),
+          Number(fromVerse),
+          Number(toSurahNumber),
+          Number(toVerse),
+        )
+      : [];
+  const estimatedPages =
+    rangeSegments.length > 0
+      ? Math.max(0.5, Math.round(segmentsPages(rangeSegments) * 2) / 2)
+      : null;
+  const surahItems = Object.fromEntries(
+    surahs.map((s) => [
+      String(s.number),
+      `${s.name_ar} (${s.total_verses} آية)`,
+    ]),
+  );
+  const surahOptions = surahs.map((s) => (
+    <SelectItem key={s.number} value={String(s.number)}>
+      {s.name_ar} ({s.total_verses} آية)
+    </SelectItem>
+  ));
   const naSelectedSurah = surahs.find(
     (s) => String(s.number) === naSurahNumber,
   );
@@ -330,10 +368,32 @@ export function MemorizationRecordFormDialog({
       toast.add({ title: "اختر السورة", type: "error" });
       return;
     }
+    if (!toSurahNumber) {
+      toast.add({ title: "اختر سورة النهاية", type: "error" });
+      return;
+    }
     if (!fromVerse || !toVerse) {
       toast.add({ title: "حدد آيات المقطع", type: "error" });
       return;
     }
+    if (
+      (selectedSurah && Number(fromVerse) > selectedSurah.total_verses) ||
+      (selectedToSurah && Number(toVerse) > selectedToSurah.total_verses)
+    ) {
+      toast.add({ title: "رقم الآية أكبر من عدد آيات السورة", type: "error" });
+      return;
+    }
+    if (!isMultiSurah && Number(fromVerse) > Number(toVerse)) {
+      toast.add({ title: "آية البداية بعد آية النهاية", type: "error" });
+      return;
+    }
+    const segments = rangeSegments;
+    if (segments.length === 0) {
+      toast.add({ title: "حدد آيات المقطع", type: "error" });
+      return;
+    }
+    const lastSegment = segments[segments.length - 1];
+    const totalPages = pagesCount ? Number(pagesCount) : estimatedPages;
 
     startTransition(async () => {
       const audioFile = audioBlob
@@ -351,10 +411,16 @@ export function MemorizationRecordFormDialog({
           student_id: Number(studentId),
           quran_circle_id: quranCircleId,
           recitation_type: recitationType,
-          surah_number: Number(surahNumber),
-          from_verse: Number(fromVerse),
-          to_verse: Number(toVerse),
-          pages_count: pagesCount ? Number(pagesCount) : undefined,
+          // Multi-surah: the BE fills surah_number/from/to from the first
+          // segment, so the record still lists under its starting surah.
+          ...(isMultiSurah
+            ? { segments }
+            : {
+                surah_number: Number(surahNumber),
+                from_verse: Number(fromVerse),
+                to_verse: Number(toVerse),
+              }),
+          pages_count: totalPages ?? undefined,
           major_errors: majorErrors,
           minor_errors: minorErrors,
           score,
@@ -389,13 +455,17 @@ export function MemorizationRecordFormDialog({
       // portion. The plan is best-effort: a 404 just means no plan is set up
       // yet, and the suggestion then sizes itself from this تسميع instead.
       const savedId = Number(studentId);
+      // The next portion continues after where this تسميع ended (its last
+      // segment); its size comes from the whole تسميع.
       const recited = {
         recitationType,
-        surah: Number(surahNumber),
-        fromVerse: Number(fromVerse),
-        toVerse: Number(toVerse),
-        pagesCount: pagesCount ? Number(pagesCount) : null,
+        surah: lastSegment.surah_number,
+        fromVerse: lastSegment.from_verse,
+        toVerse: lastSegment.to_verse,
+        pagesCount: totalPages,
         masteryLevel,
+        descending:
+          isMultiSurah && Number(surahNumber) > Number(toSurahNumber),
       };
       setSavedStudentId(savedId);
       setNaDueDate(
@@ -669,68 +739,72 @@ export function MemorizationRecordFormDialog({
                   </Field>
                 </div>
 
-                <Field>
-                  <FieldLabel>السورة</FieldLabel>
-                  <Select
-                    items={Object.fromEntries(
-                      surahs.map((s) => [
-                        String(s.number),
-                        `${s.name_ar} (${s.total_verses} آية)`,
-                      ]),
-                    )}
-                    value={surahNumber}
-                    onValueChange={(v) => {
-                      setSurahNumber(v ?? "");
-                      setFromVerse("1");
-                      const s = surahs.find((x) => String(x.number) === v);
-                      setToVerse(s ? String(s.total_verses) : "1");
-                    }}
-                  >
-                    <SelectTrigger className="w-full">
-                      <SelectValue placeholder="اختر السورة" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {surahs.map((s) => (
-                        <SelectItem key={s.number} value={String(s.number)}>
-                          {s.name_ar} ({s.total_verses} آية)
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </Field>
-
-                <div className="grid grid-cols-3 gap-3">
+                <div className="grid grid-cols-[1fr_7rem] gap-3">
+                  <Field>
+                    <FieldLabel>من سورة</FieldLabel>
+                    <Select
+                      items={surahItems}
+                      value={surahNumber}
+                      onValueChange={(v) => {
+                        const s = surahs.find((x) => String(x.number) === v);
+                        setSurahNumber(v ?? "");
+                        setFromVerse("1");
+                        // Defaults to a single-surah تسميع; the teacher widens
+                        // it by picking a different end surah.
+                        setToSurahNumber(v ?? "");
+                        setToVerse(s ? String(s.total_verses) : "1");
+                      }}
+                    >
+                      <SelectTrigger className="w-full">
+                        <SelectValue placeholder="اختر السورة" />
+                      </SelectTrigger>
+                      <SelectContent>{surahOptions}</SelectContent>
+                    </Select>
+                  </Field>
                   <Field>
                     <FieldLabel>من آية</FieldLabel>
                     <Input
                       type="number"
                       min={1}
+                      max={selectedSurah?.total_verses}
                       value={fromVerse}
                       onChange={(e) => setFromVerse(e.target.value)}
                     />
+                  </Field>
+                </div>
+
+                <div className="grid grid-cols-[1fr_7rem] gap-3">
+                  <Field>
+                    <FieldLabel>إلى سورة</FieldLabel>
+                    <Select
+                      items={surahItems}
+                      value={toSurahNumber}
+                      disabled={!surahNumber}
+                      onValueChange={(v) => {
+                        const s = surahs.find((x) => String(x.number) === v);
+                        setToSurahNumber(v ?? "");
+                        setToVerse(s ? String(s.total_verses) : "1");
+                      }}
+                    >
+                      <SelectTrigger className="w-full">
+                        <SelectValue placeholder="نفس السورة" />
+                      </SelectTrigger>
+                      <SelectContent>{surahOptions}</SelectContent>
+                    </Select>
                   </Field>
                   <Field>
                     <FieldLabel>إلى آية</FieldLabel>
                     <Input
                       type="number"
                       min={1}
+                      max={selectedToSurah?.total_verses}
                       value={toVerse}
                       onChange={(e) => setToVerse(e.target.value)}
                     />
                   </Field>
-                  <Field>
-                    <FieldLabel>عدد الأوجه (تقديري)</FieldLabel>
-                    <Input
-                      type="number"
-                      min={0}
-                      step={0.5}
-                      placeholder="0.5"
-                      value={pagesCount}
-                      onChange={(e) => setPagesCount(e.target.value)}
-                    />
-                  </Field>
                 </div>
-                {selectedSurah ? (
+
+                {selectedSurah && !isMultiSurah ? (
                   <Button
                     type="button"
                     variant="outline"
@@ -744,6 +818,33 @@ export function MemorizationRecordFormDialog({
                     السورة كاملة ({selectedSurah.total_verses} آية)
                   </Button>
                 ) : null}
+                {isMultiSurah && rangeSegments.length > 0 ? (
+                  <div className="-mt-2 rounded-xl border border-primary/20 bg-primary/5 p-3 text-sm text-foreground">
+                    <p className="mb-1 font-semibold text-primary">
+                      يشمل التسميع {rangeSegments.length} سور:
+                    </p>
+                    <p className="leading-relaxed">
+                      {formatSegments(rangeSegments)}
+                    </p>
+                  </div>
+                ) : null}
+
+                <Field>
+                  <FieldLabel>عدد الأوجه (تقديري)</FieldLabel>
+                  <Input
+                    type="number"
+                    min={0}
+                    step={0.5}
+                    className="w-40"
+                    placeholder={
+                      estimatedPages !== null
+                        ? `تلقائي: ${estimatedPages}`
+                        : "0.5"
+                    }
+                    value={pagesCount}
+                    onChange={(e) => setPagesCount(e.target.value)}
+                  />
+                </Field>
                 <Field>
                   <FieldLabel>تسجيل صوتي لتلاوة الطالب (اختياري)</FieldLabel>
                   {recordingState === "idle" ? (
