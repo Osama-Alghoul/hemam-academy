@@ -129,7 +129,20 @@ export async function deleteGroup(id: number): Promise<ActionResponse> {
 export async function getGroupStudents(
   groupId: number,
 ): Promise<StudentResource[]> {
-  return apiFetch<StudentResource[]>(`/groups/${groupId}/students`);
+  // The BE hardcodes paginate(15) here and ignores per_page, so walk every
+  // page - callers (detail page, attendance roster) need the whole group.
+  const students: StudentResource[] = [];
+  let page = 1;
+  let lastPage: number;
+  do {
+    const result = await apiFetchPaginated<StudentResource>(
+      `/groups/${groupId}/students${buildQuery({ page })}`,
+    );
+    students.push(...result.items);
+    lastPage = result.meta.lastPage;
+    page++;
+  } while (page <= lastPage);
+  return students;
 }
 
 export async function assignStudentsToGroup(
