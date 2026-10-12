@@ -29,6 +29,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import type { XlsSheet } from "@/lib/export-xls";
+import { whatsappLink } from "@/lib/phone";
 import { ExportReportButton } from "./export-report-button";
 
 const typeLabels: Record<"all" | AbsenceAttendanceType, string> = {
@@ -50,7 +51,7 @@ function contactPhone(s: RepeatedAbsenceStudent): string | null {
   return s.parent_phone || s.father_phone || s.mother_phone || null;
 }
 
-function whatsappUrl(s: RepeatedAbsenceStudent, phone: string): string {
+function whatsappUrl(s: RepeatedAbsenceStudent, phone: string): string | null {
   const dates = s.absences
     .map((a) => a.date)
     .filter(Boolean)
@@ -60,7 +61,7 @@ function whatsappUrl(s: RepeatedAbsenceStudent, phone: string): string {
     `نود إعلامكم بأن الطالب/ة ${s.student_name ?? ""} تغيّب ${s.absences_count} مرات` +
     (dates ? ` (${dates})` : "") +
     `.\nنرجو التواصل معنا للاطمئنان ومتابعة الأمر. أكاديمية الصفوة.`;
-  return `https://wa.me/${phone.replace(/[^0-9]/g, "")}?text=${encodeURIComponent(text)}`;
+  return whatsappLink(phone, text);
 }
 
 function buildSheets(report: RepeatedAbsencesReport): XlsSheet[] {
@@ -298,7 +299,7 @@ export function RepeatedAbsencesTab({
                               nativeButton={false}
                               render={
                                 <a
-                                  href={whatsappUrl(s, phone)}
+                                  href={whatsappUrl(s, phone) ?? undefined}
                                   target="_blank"
                                   rel="noopener noreferrer"
                                 />

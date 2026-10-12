@@ -1,12 +1,20 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { AlertCircle, BookOpen, ChevronLeft, ChevronRight } from "lucide-react";
+import {
+  AlertCircle,
+  BookOpen,
+  ChevronLeft,
+  ChevronRight,
+  Share2,
+} from "lucide-react";
 import type { PaginationMeta } from "@/lib/api/types";
 import { pastLastPage } from "@/lib/pagination";
+import { whatsappLink } from "@/lib/phone";
 import { formatRecordPortion } from "@/lib/recitation-range";
 import {
   listMemorizationRecords,
+  shareMemorizationReport,
   type MemorizationRecordFilters,
   type MemorizationRecordResource,
 } from "@/lib/api/resources/memorization-records";
@@ -28,6 +36,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { toast } from "@/components/ui/toast";
 
 const PER_PAGE = 10;
 
@@ -60,7 +69,7 @@ export function MemorizationRecordsList({
   const [error, setError] = useState<string | null>(null);
   const [page, setPage] = useState(1);
   const [studentFilter, setStudentFilter] = useState("all");
-  // const [sharingId, setSharingId] = useState<number | null>(null);
+  const [sharingId, setSharingId] = useState<number | null>(null);
 
   function fetchRecords() {
     setLoading(true);
@@ -93,31 +102,37 @@ export function MemorizationRecordsList({
   const showStudentFilter =
     !hideStudentColumn && students !== undefined && students.length > 0;
 
-  // async function handleShare(record: MemorizationRecordResource) {
-  //   setSharingId(record.id);
-  //   try {
-  //     const report = await shareMemorizationReport(record.id);
-  //     if (!report.parent_phone) {
-  //       toast.add({
-  //         title: "لا يوجد رقم هاتف لولي الأمر",
-  //         description: "لم يتم تسجيل رقم هاتف لولي أمر هذا الطالب.",
-  //         type: "error",
-  //       });
-  //       return;
-  //     }
-  //     window.open(report.whatsapp_url, "_blank", "noopener,noreferrer");
-  //   } catch (err: unknown) {
-  //     toast.add({
-  //       title: "تعذر إنشاء تقرير المشاركة",
-  //       description: err instanceof Error ? err.message : undefined,
-  //       type: "error",
-  //     });
-  //   } finally {
-  //     setSharingId(null);
-  //   }
-  // }
+  async function handleShare(record: MemorizationRecordResource) {
+    setSharingId(record.id);
+    try {
+      const report = await shareMemorizationReport(record.id);
+      // Rebuilt from the phone + text rather than trusting report.whatsapp_url:
+      // the BE only strips non-digits, so a locally-entered number
+      // ("05xxxxxxxx") produced a link with no country code.
+      const url = report.parent_phone
+        ? whatsappLink(report.parent_phone, report.formatted_whatsapp_text)
+        : null;
+      if (!url) {
+        toast.add({
+          title: "لا يوجد رقم هاتف لولي الأمر",
+          description: "لم يتم تسجيل رقم هاتف لولي أمر هذا الطالب.",
+          type: "error",
+        });
+        return;
+      }
+      window.open(url, "_blank", "noopener,noreferrer");
+    } catch (err: unknown) {
+      toast.add({
+        title: "تعذر إنشاء تقرير المشاركة",
+        description: err instanceof Error ? err.message : undefined,
+        type: "error",
+      });
+    } finally {
+      setSharingId(null);
+    }
+  }
 
-  const columnCount = hideStudentColumn ? 5 : 6;
+  const columnCount = hideStudentColumn ? 6 : 7;
 
   return (
     <div className="space-y-3">
@@ -159,7 +174,7 @@ export function MemorizationRecordsList({
               <TableHead>الدرجة</TableHead>
               <TableHead>التقييم</TableHead>
               <TableHead>التاريخ</TableHead>
-              {/* <TableHead className="text-left">مشاركة</TableHead> */}
+              <TableHead className="text-left">مشاركة</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -220,6 +235,17 @@ export function MemorizationRecordsList({
                     </Badge>
                   </TableCell>
                   <TableCell>{record.date}</TableCell>
+                  <TableCell className="text-left">
+                    <Button
+                      variant="ghost"
+                      size="icon-sm"
+                      aria-label="مشاركة عبر واتساب"
+                      disabled={sharingId === record.id}
+                      onClick={() => handleShare(record)}
+                    >
+                      <Share2 className="size-4" />
+                    </Button>
+                  </TableCell>
                 </TableRow>
               ))
             )}
