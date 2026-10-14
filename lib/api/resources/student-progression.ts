@@ -101,6 +101,17 @@ export async function getStudentProgression(
   );
 }
 
+/** GET /students/progression-summaries?student_ids=1,2,3 - needs students.view.
+ * Up to 100 ids per call; students outside the viewer's scope are silently
+ * left out of the result. */
+export async function getStudentProgressions(
+  studentIds: number[],
+): Promise<StudentProgressionSummary[]> {
+  return apiFetch<StudentProgressionSummary[]>(
+    `/students/progression-summaries?student_ids=${studentIds.join(",")}`,
+  );
+}
+
 /** POST /students/{id}/initiatives - needs behavior.create. Returns the recalculated summary. */
 export async function logStudentInitiative(
   studentId: number,

@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import {
   AlertCircle,
   ChevronLeft,
@@ -21,6 +22,10 @@ import {
 } from "@/lib/api/resources/educational-stages";
 import { listQuranCircles } from "@/lib/api/resources/quran-circles";
 import { listGroups } from "@/lib/api/resources/groups";
+import {
+  getStudentProgressions,
+  type StudentProgressionSummary,
+} from "@/lib/api/resources/student-progression";
 import { useUser } from "@/components/user-context";
 import { hasOversightRole } from "@/lib/roles";
 import { Button } from "@/components/ui/button";
@@ -45,7 +50,7 @@ import {
 import { AddPointsDialog, type PointsStudent } from "./add-points-dialog";
 
 const PER_PAGE = 20;
-const COLUMN_COUNT = 6;
+const COLUMN_COUNT = 10;
 
 /** "circle:<id>" / "group:<id>" -> picker label "<teacher> - <circle/group>". */
 type TeacherOption = { value: string; label: string };
@@ -68,7 +73,12 @@ function teacherFilter(value: string) {
  * narrow to one teacher's circle or group.
  */
 export function PointsManagement() {
+  const router = useRouter();
   const { user } = useUser();
+  // /students/[id] is guarded on students.view + users.view together.
+  const canOpenProfile =
+    (user?.permissions.includes("students.view") ?? false) &&
+    (user?.permissions.includes("users.view") ?? false);
   const isOversight = hasOversightRole(user?.roles);
   const canViewCircles =
     user?.permissions.includes("quran_circles.view") ?? false;
@@ -88,6 +98,42 @@ export function PointsManagement() {
 
   const [selectedIds, setSelectedIds] = useState<Set<number>>(new Set());
   const [targets, setTargets] = useState<PointsStudent[]>([]);
+  // Per-student progression, keyed by id. undefined = still loading,
+  // null = failed or not returned. One bulk request per page.
+  const [progressions, setProgressions] = useState<
+    Record<number, StudentProgressionSummary | null>
+  >({});
+
+  const loadProgressions = useCallback((ids: number[]) => {
+    setProgressions((prev) => {
+      const next = { ...prev };
+      ids.forEach((id) => delete next[id]);
+      return next;
+    });
+    if (ids.length === 0) {
+      return;
+    }
+    getStudentProgressions(ids)
+      .then((summaries) => {
+        const byId = new Map(summaries.map((s) => [s.student_id, s]));
+        setProgressions((prev) => {
+          const next = { ...prev };
+          ids.forEach((id) => {
+            next[id] = byId.get(id) ?? null;
+          });
+          return next;
+        });
+      })
+      .catch(() =>
+        setProgressions((prev) => {
+          const next = { ...prev };
+          ids.forEach((id) => {
+            next[id] = null;
+          });
+          return next;
+        }),
+      );
+  }, []);
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -155,6 +201,7 @@ export function PointsManagement() {
         }
         setStudents(result.items);
         setMeta(result.meta);
+        loadProgressions(result.items.map((s) => s.id));
       })
       .catch((err: unknown) => {
         setError(
@@ -162,7 +209,7 @@ export function PointsManagement() {
         );
       })
       .finally(() => setLoading(false));
-  }, [search, stageFilter, teacherFilterValue, page]);
+  }, [search, stageFilter, teacherFilterValue, page, loadProgressions]);
 
   useEffect(() => {
     fetchStudents();
@@ -187,6 +234,7 @@ export function PointsManagement() {
   const selectedStudents = students.filter((s) => selectedIds.has(s.id));
 
   function handleAdded(ids: number[]) {
+    loadProgressions(ids);
     setSelectedIds((prev) => {
       const next = new Set(prev);
       ids.forEach((id) => next.delete(id));
@@ -298,6 +346,10 @@ export function PointsManagement() {
               <TableHead>الفئة</TableHead>
               <TableHead>الحلقة القرآنية</TableHead>
               <TableHead>المجموعة التربوية</TableHead>
+              <TableHead className="text-center">المتعلم</TableHead>
+              <TableHead className="text-center">الماهر</TableHead>
+              <TableHead className="text-center">المبادِر</TableHead>
+              <TableHead className="text-center">المجموع</TableHead>
               <TableHead className="text-left">النقاط</TableHead>
             </TableRow>
           </TableHeader>
@@ -335,8 +387,16 @@ export function PointsManagement() {
               </TableRow>
             ) : (
               students.map((student) => (
-                <TableRow key={student.id}>
-                  <TableCell>
+                <TableRow
+                  key={student.id}
+                  className={canOpenProfile ? "cursor-pointer" : undefined}
+                  onClick={
+                    canOpenProfile
+                      ? () => router.push(`/students/${student.id}`)
+                      : undefined
+                  }
+                >
+                  <TableCell onClick={(e) => e.stopPropagation()}>
                     <Checkbox
                       checked={selectedIds.has(student.id)}
                       onCheckedChange={(checked) =>
@@ -355,7 +415,11 @@ export function PointsManagement() {
                   </TableCell>
                   <TableCell>{student.quran_circle_name ?? "-"}</TableCell>
                   <TableCell>{student.group_name ?? "-"}</TableCell>
-                  <TableCell className="text-left">
+                  <PointsCells progression={progressions[student.id]} />
+                  <TableCell
+                    className="text-left"
+                    onClick={(e) => e.stopPropagation()}
+                  >
                     <Button
                       variant="outline"
                       size="sm"
@@ -410,5 +474,50 @@ export function PointsManagement() {
         onAdded={handleAdded}
       />
     </div>
+  );
+}
+
+function AxisCell({ points, level }: { points: number; level: string }) {
+  return (
+    <TableCell className="text-center">
+      <div className="font-semibold tabular-nums text-foreground">{points}</div>
+      <div className="text-xs text-muted-foreground">{level}</div>
+    </TableCell>
+  );
+}
+
+function PointsCells({
+  progression,
+}: {
+  progression: StudentProgressionSummary | null | undefined;
+}) {
+  if (progression === undefined) {
+    return Array.from({ length: 4 }).map((_, i) => (
+      <TableCell key={i} className="text-center">
+        <Skeleton className="mx-auto h-4 w-10" />
+      </TableCell>
+    ));
+  }
+  if (progression === null) {
+    return Array.from({ length: 4 }).map((_, i) => (
+      <TableCell key={i} className="text-center text-muted-foreground">
+        -
+      </TableCell>
+    ));
+  }
+  const { learner_axis, maher_axis, initiator_axis } = progression;
+  const total = learner_axis.points + maher_axis.points + initiator_axis.points;
+  return (
+    <>
+      <AxisCell points={learner_axis.points} level={learner_axis.level_label} />
+      <AxisCell points={maher_axis.points} level={maher_axis.level_label} />
+      <AxisCell
+        points={initiator_axis.points}
+        level={initiator_axis.level_label}
+      />
+      <TableCell className="text-center font-bold tabular-nums text-primary">
+        {total}
+      </TableCell>
+    </>
   );
 }
