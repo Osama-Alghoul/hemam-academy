@@ -103,6 +103,8 @@ export interface StudentFilters {
   quran_path?: string;
   educational_stage?: EducationalStage;
   parent_id?: number;
+  group_id?: number;
+  quran_circle_id?: number;
   per_page?: number;
   page?: number;
 }

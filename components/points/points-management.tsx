@@ -19,6 +19,10 @@ import {
   listEducationalStages,
   type EducationalStageResource,
 } from "@/lib/api/resources/educational-stages";
+import { listQuranCircles } from "@/lib/api/resources/quran-circles";
+import { listGroups } from "@/lib/api/resources/groups";
+import { useUser } from "@/components/user-context";
+import { hasOversightRole } from "@/lib/roles";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -43,12 +47,34 @@ import { AddPointsDialog, type PointsStudent } from "./add-points-dialog";
 const PER_PAGE = 20;
 const COLUMN_COUNT = 6;
 
+/** "circle:<id>" / "group:<id>" -> picker label "<teacher> - <circle/group>". */
+type TeacherOption = { value: string; label: string };
+
+function teacherFilter(value: string) {
+  const [kind, id] = value.split(":");
+  if (kind === "circle") {
+    return { quran_circle_id: Number(id) };
+  }
+  if (kind === "group") {
+    return { group_id: Number(id) };
+  }
+  return {};
+}
+
 /**
  * Manual points page. GET /students is scoped BE-side (AccessScope), so a
  * teacher / guide / sports officer only ever lists, and can only award, their
- * own students.
+ * own students. Oversight roles see everyone and get a teacher picker to
+ * narrow to one teacher's circle or group.
  */
 export function PointsManagement() {
+  const { user } = useUser();
+  const isOversight = hasOversightRole(user?.roles);
+  const canViewCircles =
+    user?.permissions.includes("quran_circles.view") ?? false;
+  const canViewGroups = user?.permissions.includes("groups.view") ?? false;
+  const [teacherOptions, setTeacherOptions] = useState<TeacherOption[]>([]);
+  const [teacherFilterValue, setTeacherFilterValue] = useState("all");
   const [students, setStudents] = useState<StudentResource[]>([]);
   const [meta, setMeta] = useState<PaginationMeta | null>(null);
   const [stages, setStages] = useState<EducationalStageResource[]>([]);
@@ -77,12 +103,47 @@ export function PointsManagement() {
       .catch(() => setStages([]));
   }, []);
 
+  useEffect(() => {
+    if (!isOversight) {
+      return;
+    }
+    Promise.all([
+      canViewCircles
+        ? listQuranCircles({ per_page: 200 })
+            .then((r) =>
+              r.items.map((c) => ({
+                value: `circle:${c.id}`,
+                label: `${c.teacher?.name ?? "بدون معلم"} - حلقة ${c.name}`,
+              })),
+            )
+            .catch(() => [])
+        : Promise.resolve([]),
+      canViewGroups
+        ? listGroups({ per_page: 200 })
+            .then((r) =>
+              r.items.map((g) => ({
+                value: `group:${g.id}`,
+                label: `${g.supervisor?.name ?? "بدون موجه"} - مجموعة ${g.name}`,
+              })),
+            )
+            .catch(() => [])
+        : Promise.resolve([]),
+    ]).then(([circles, groups]) =>
+      setTeacherOptions(
+        [...circles, ...groups].sort((a, b) =>
+          a.label.localeCompare(b.label, "ar"),
+        ),
+      ),
+    );
+  }, [isOversight, canViewCircles, canViewGroups]);
+
   const fetchStudents = useCallback(() => {
     setLoading(true);
     setError(null);
     listStudents({
       search: search || undefined,
       educational_stage: stageFilter !== "all" ? stageFilter : undefined,
+      ...teacherFilter(teacherFilterValue),
       page,
       per_page: PER_PAGE,
     })
@@ -101,7 +162,7 @@ export function PointsManagement() {
         );
       })
       .finally(() => setLoading(false));
-  }, [search, stageFilter, page]);
+  }, [search, stageFilter, teacherFilterValue, page]);
 
   useEffect(() => {
     fetchStudents();
@@ -171,6 +232,33 @@ export function PointsManagement() {
               ))}
             </SelectContent>
           </Select>
+          {isOversight && teacherOptions.length > 0 ? (
+            <Select
+              items={{
+                all: "كل المعلمين",
+                ...Object.fromEntries(
+                  teacherOptions.map((o) => [o.value, o.label]),
+                ),
+              }}
+              value={teacherFilterValue}
+              onValueChange={(value) => {
+                setTeacherFilterValue(value as string);
+                setPage(1);
+              }}
+            >
+              <SelectTrigger className="w-full sm:w-64">
+                <SelectValue placeholder="كل المعلمين" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">كل المعلمين</SelectItem>
+                {teacherOptions.map((o) => (
+                  <SelectItem key={o.value} value={o.value}>
+                    {o.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          ) : null}
         </div>
         <Button
           disabled={selectedStudents.length === 0}

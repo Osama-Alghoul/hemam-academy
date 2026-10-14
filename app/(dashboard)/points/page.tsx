@@ -17,7 +17,7 @@ export default async function PointsPage() {
           النقاط
         </h2>
         <p className="mt-2 text-sm text-muted-foreground">
-          إضافة نقاط للطلاب، لطالب واحد أو لعدة طلاب معًا.
+          يظهر لكل معلم طلابه فقط، ويمكن إضافة النقاط لطالب واحد أو لعدة طلاب معًا.
         </p>
       </section>
       <PointsManagement />
