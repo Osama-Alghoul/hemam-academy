@@ -1,0 +1,326 @@
+"use client";
+
+import { useCallback, useEffect, useState } from "react";
+import {
+  AlertCircle,
+  ChevronLeft,
+  ChevronRight,
+  GraduationCap,
+  Search,
+  Star,
+} from "lucide-react";
+import type { PaginationMeta } from "@/lib/api/types";
+import { pastLastPage } from "@/lib/pagination";
+import {
+  listStudents,
+  type StudentResource,
+} from "@/lib/api/resources/students";
+import {
+  listEducationalStages,
+  type EducationalStageResource,
+} from "@/lib/api/resources/educational-stages";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Skeleton } from "@/components/ui/skeleton";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { AddPointsDialog, type PointsStudent } from "./add-points-dialog";
+
+const PER_PAGE = 20;
+const COLUMN_COUNT = 6;
+
+/**
+ * Manual points page. GET /students is scoped BE-side (AccessScope), so a
+ * teacher / guide / sports officer only ever lists, and can only award, their
+ * own students.
+ */
+export function PointsManagement() {
+  const [students, setStudents] = useState<StudentResource[]>([]);
+  const [meta, setMeta] = useState<PaginationMeta | null>(null);
+  const [stages, setStages] = useState<EducationalStageResource[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  const [searchInput, setSearchInput] = useState("");
+  const [search, setSearch] = useState("");
+  const [stageFilter, setStageFilter] = useState("all");
+  const [page, setPage] = useState(1);
+
+  const [selectedIds, setSelectedIds] = useState<Set<number>>(new Set());
+  const [targets, setTargets] = useState<PointsStudent[]>([]);
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setSearch(searchInput.trim());
+      setPage(1);
+    }, 400);
+    return () => clearTimeout(timer);
+  }, [searchInput]);
+
+  useEffect(() => {
+    listEducationalStages({ is_active: true })
+      .then(setStages)
+      .catch(() => setStages([]));
+  }, []);
+
+  const fetchStudents = useCallback(() => {
+    setLoading(true);
+    setError(null);
+    listStudents({
+      search: search || undefined,
+      educational_stage: stageFilter !== "all" ? stageFilter : undefined,
+      page,
+      per_page: PER_PAGE,
+    })
+      .then((result) => {
+        const stepBackTo = pastLastPage(result.meta, page);
+        if (stepBackTo !== null) {
+          setPage(stepBackTo);
+          return;
+        }
+        setStudents(result.items);
+        setMeta(result.meta);
+      })
+      .catch((err: unknown) => {
+        setError(
+          err instanceof Error ? err.message : "تعذر تحميل قائمة الطلاب.",
+        );
+      })
+      .finally(() => setLoading(false));
+  }, [search, stageFilter, page]);
+
+  useEffect(() => {
+    fetchStudents();
+    // Selection is page/filter-scoped, same as /students.
+    setSelectedIds(new Set());
+  }, [fetchStudents]);
+
+  function toggleSelected(id: number, checked: boolean) {
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      if (checked) {
+        next.add(id);
+      } else {
+        next.delete(id);
+      }
+      return next;
+    });
+  }
+
+  const allSelected =
+    students.length > 0 && students.every((s) => selectedIds.has(s.id));
+  const selectedStudents = students.filter((s) => selectedIds.has(s.id));
+
+  function handleAdded(ids: number[]) {
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      ids.forEach((id) => next.delete(id));
+      return next;
+    });
+  }
+
+  return (
+    <div className="space-y-5">
+      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+        <div className="flex w-full flex-col gap-2 sm:flex-row sm:items-center">
+          <div className="relative w-full sm:max-w-xs">
+            <Search className="pointer-events-none absolute inset-y-0 right-3 my-auto size-4 text-muted-foreground" />
+            <Input
+              value={searchInput}
+              onChange={(e) => setSearchInput(e.target.value)}
+              placeholder="ابحث باسم الطالب..."
+              className="pr-9"
+            />
+          </div>
+          <Select
+            items={{
+              all: "كل الفئات",
+              ...Object.fromEntries(
+                stages.map((s) => [s.code ?? String(s.id), s.name]),
+              ),
+            }}
+            value={stageFilter}
+            onValueChange={(value) => {
+              setStageFilter(value as string);
+              setPage(1);
+            }}
+          >
+            <SelectTrigger className="w-full sm:w-40">
+              <SelectValue placeholder="كل الفئات" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">كل الفئات</SelectItem>
+              {stages.map((s) => (
+                <SelectItem key={s.id} value={s.code ?? String(s.id)}>
+                  {s.name}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+        <Button
+          disabled={selectedStudents.length === 0}
+          onClick={() =>
+            setTargets(
+              selectedStudents.map((s) => ({
+                id: s.id,
+                full_name: s.full_name,
+              })),
+            )
+          }
+        >
+          <Star className="size-4" />
+          إضافة نقاط للمحددين
+          {selectedStudents.length > 0 ? ` (${selectedStudents.length})` : ""}
+        </Button>
+      </div>
+
+      <div className="overflow-hidden rounded-2xl border border-border bg-card shadow-sm">
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead className="w-10">
+                <Checkbox
+                  checked={allSelected}
+                  onCheckedChange={(checked) =>
+                    setSelectedIds(
+                      checked === true
+                        ? new Set(students.map((s) => s.id))
+                        : new Set(),
+                    )
+                  }
+                  aria-label="تحديد الكل"
+                />
+              </TableHead>
+              <TableHead>الطالب</TableHead>
+              <TableHead>الفئة</TableHead>
+              <TableHead>الحلقة القرآنية</TableHead>
+              <TableHead>المجموعة التربوية</TableHead>
+              <TableHead className="text-left">النقاط</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {loading ? (
+              Array.from({ length: 5 }).map((_, i) => (
+                <TableRow key={i}>
+                  {Array.from({ length: COLUMN_COUNT }).map((__, j) => (
+                    <TableCell key={j}>
+                      <Skeleton className="h-4 w-full max-w-32" />
+                    </TableCell>
+                  ))}
+                </TableRow>
+              ))
+            ) : error ? (
+              <TableRow>
+                <TableCell colSpan={COLUMN_COUNT} className="py-10 text-center">
+                  <div className="flex flex-col items-center gap-3 text-sm text-muted-foreground">
+                    <AlertCircle className="size-6 text-destructive" />
+                    {error}
+                    <Button variant="outline" size="sm" onClick={fetchStudents}>
+                      إعادة المحاولة
+                    </Button>
+                  </div>
+                </TableCell>
+              </TableRow>
+            ) : students.length === 0 ? (
+              <TableRow>
+                <TableCell colSpan={COLUMN_COUNT} className="py-10 text-center">
+                  <div className="flex flex-col items-center gap-2 text-sm text-muted-foreground">
+                    <GraduationCap className="size-6" />
+                    لا يوجد طلاب مطابقون.
+                  </div>
+                </TableCell>
+              </TableRow>
+            ) : (
+              students.map((student) => (
+                <TableRow key={student.id}>
+                  <TableCell>
+                    <Checkbox
+                      checked={selectedIds.has(student.id)}
+                      onCheckedChange={(checked) =>
+                        toggleSelected(student.id, checked === true)
+                      }
+                      aria-label={`تحديد ${student.full_name}`}
+                    />
+                  </TableCell>
+                  <TableCell className="font-medium text-foreground">
+                    {student.full_name}
+                  </TableCell>
+                  <TableCell>
+                    {student.educational_stage_label ??
+                      student.educational_stage ??
+                      "-"}
+                  </TableCell>
+                  <TableCell>{student.quran_circle_name ?? "-"}</TableCell>
+                  <TableCell>{student.group_name ?? "-"}</TableCell>
+                  <TableCell className="text-left">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() =>
+                        setTargets([
+                          { id: student.id, full_name: student.full_name },
+                        ])
+                      }
+                    >
+                      <Star className="size-4" />
+                      إضافة نقاط
+                    </Button>
+                  </TableCell>
+                </TableRow>
+              ))
+            )}
+          </TableBody>
+        </Table>
+      </div>
+
+      {meta && meta.lastPage > 1 ? (
+        <div className="flex items-center justify-between text-sm text-muted-foreground">
+          <p>
+            {meta.total} طالب - صفحة {meta.currentPage} من {meta.lastPage}
+          </p>
+          <div className="flex items-center gap-2">
+            <Button
+              variant="outline"
+              size="icon-sm"
+              disabled={meta.currentPage <= 1}
+              onClick={() => setPage((p) => p - 1)}
+              aria-label="الصفحة السابقة"
+            >
+              <ChevronRight className="size-4" />
+            </Button>
+            <Button
+              variant="outline"
+              size="icon-sm"
+              disabled={meta.currentPage >= meta.lastPage}
+              onClick={() => setPage((p) => p + 1)}
+              aria-label="الصفحة التالية"
+            >
+              <ChevronLeft className="size-4" />
+            </Button>
+          </div>
+        </div>
+      ) : null}
+
+      <AddPointsDialog
+        students={targets}
+        onOpenChange={(open) => !open && setTargets([])}
+        onAdded={handleAdded}
+      />
+    </div>
+  );
+}

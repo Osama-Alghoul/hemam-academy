@@ -20,6 +20,7 @@ type PermissionKey =
   | "bug-reports"
   | "curriculum"
   | "groups"
+  | "points"
   | "announcements";
 
 type PermissionContextValue = {

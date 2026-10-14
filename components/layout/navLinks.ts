@@ -11,6 +11,7 @@ import {
   Library,
   Megaphone,
   Settings,
+  Star,
   Trophy,
   UserRound,
   Users,
@@ -25,6 +26,7 @@ export const navLinks: {
 }[] = [
   { key: "dashboard", label: "لوحة التحكم", icon: LayoutDashboard },
   { key: "students", label: "الطلاب", icon: GraduationCap },
+  { key: "points", label: "النقاط", icon: Star },
   { key: "parents", label: "أولياء الأمور", icon: HeartHandshake },
   { key: "teachers", label: "المعلمون", icon: UserRound },
   { key: "attendance", label: "الحضور والغياب", icon: ClipboardCheck },

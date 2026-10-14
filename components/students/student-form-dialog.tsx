@@ -45,6 +45,7 @@ import {
 } from "@/components/ui/dialog";
 import {
   Field,
+  FieldDescription,
   FieldError,
   FieldGroup,
   FieldLabel,
@@ -214,6 +215,7 @@ export function StudentFormDialog({
     setError,
     watch,
     reset,
+    setValue,
     formState: { errors },
   } = useForm<StudentFormValues>({
     resolver: zodResolver(schema),
@@ -241,6 +243,20 @@ export function StudentFormDialog({
   );
 
   const createUserAccount = watch("create_user");
+
+  // A stage whose students all share one path (القائد الصغير → general)
+  // decides quran_path; the picker is locked to it. The BE applies the same
+  // rule, so this only keeps the form honest.
+  const selectedStage = watch("educational_stage");
+  const fixedPath =
+    stages.find((s) => (s.code ?? String(s.id)) === selectedStage)
+      ?.default_quran_path ?? null;
+  const currentPath = watch("quran_path");
+  useEffect(() => {
+    if (fixedPath && currentPath !== fixedPath) {
+      setValue("quran_path", fixedPath, { shouldValidate: true });
+    }
+  }, [fixedPath, currentPath, setValue]);
 
   function onSubmit(values: StudentFormValues) {
     startTransition(async () => {
@@ -514,6 +530,7 @@ export function StudentFormDialog({
                       items={pathItems}
                       value={field.value}
                       onValueChange={field.onChange}
+                      disabled={fixedPath !== null}
                     >
                       <SelectTrigger className="w-full">
                         <SelectValue placeholder="اختر المسار القرآني" />
@@ -528,6 +545,11 @@ export function StudentFormDialog({
                     </Select>
                   )}
                 />
+                {fixedPath ? (
+                  <FieldDescription>
+                    جميع طلاب هذه الفئة على نفس المسار.
+                  </FieldDescription>
+                ) : null}
                 <FieldError
                   errors={errors.quran_path ? [errors.quran_path] : undefined}
                 />

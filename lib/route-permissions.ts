@@ -103,6 +103,12 @@ export const routeGuards: Record<string, (user: PermissionUser) => boolean> = {
   // carousel itself (announcements.view, near-universal) is a dashboard
   // widget, not a route, so it needs no guard entry here.
   announcements: (user) => has(user, "announcements.manage"),
+  // Manual points. student_points.add = staff (add-only, own students, both
+  // enforced BE-side), .adjust = super_admin. The page lists GET /students,
+  // which every holder of either can call (students.view).
+  points: (user) =>
+    hasAny(user, ["student_points.add", "student_points.adjust"]) &&
+    has(user, "students.view"),
 };
 
 // Dynamic routes that don't fit the first-segment lookup above.

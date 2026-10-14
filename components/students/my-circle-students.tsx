@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { AlertCircle, BookOpen, CalendarX2, Star } from "lucide-react";
+import { AlertCircle, BookOpen, CalendarX2 } from "lucide-react";
 import {
   getMyQuranCircleSafe,
   type QuranCircleResource,
@@ -17,18 +17,8 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { useUser } from "@/components/user-context";
-import { QuickAddPointsDialog } from "./quick-add-points-dialog";
 
 export function MyCircleStudents() {
-  const { user } = useUser();
-  const canAddPoints =
-    (user?.permissions.includes("student_points.add") ?? false) ||
-    (user?.permissions.includes("student_points.adjust") ?? false);
-  const [pointsTarget, setPointsTarget] = useState<{
-    id: number;
-    full_name: string;
-  } | null>(null);
   const [circle, setCircle] = useState<QuranCircleResource | null>(null);
   const [notAssigned, setNotAssigned] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -118,16 +108,12 @@ export function MyCircleStudents() {
               <TableHead>إجمالي الحفظ</TableHead>
               <TableHead>الورد اليومي</TableHead>
               <TableHead>ملاحظات</TableHead>
-              {canAddPoints ? <TableHead>النقاط</TableHead> : null}
             </TableRow>
           </TableHeader>
           <TableBody>
             {profiles.length === 0 ? (
               <TableRow>
-                <TableCell
-                  colSpan={canAddPoints ? 6 : 5}
-                  className="py-10 text-center"
-                >
+                <TableCell colSpan={5} className="py-10 text-center">
                   <div className="flex flex-col items-center gap-2 text-sm text-muted-foreground">
                     <BookOpen className="size-6" />
                     لا يوجد طلاب في الحلقة بعد.
@@ -147,35 +133,12 @@ export function MyCircleStudents() {
                   <TableCell className="whitespace-normal text-xs text-muted-foreground">
                     {profile.notes ?? "-"}
                   </TableCell>
-                  {canAddPoints ? (
-                    <TableCell>
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() =>
-                          setPointsTarget({
-                            id: profile.student_id,
-                            full_name:
-                              profile.student?.full_name ??
-                              `طالب #${profile.student_id}`,
-                          })
-                        }
-                      >
-                        <Star className="size-4" />
-                        نقاط
-                      </Button>
-                    </TableCell>
-                  ) : null}
                 </TableRow>
               ))
             )}
           </TableBody>
         </Table>
       </div>
-      <QuickAddPointsDialog
-        student={pointsTarget}
-        onOpenChange={(open) => !open && setPointsTarget(null)}
-      />
     </div>
   );
 }

@@ -15,7 +15,6 @@ import {
   Pencil,
   Plus,
   Search,
-  Star,
   Trash2,
   UploadCloud,
 } from "lucide-react";
@@ -77,7 +76,6 @@ import { StudentFormDialog } from "./student-form-dialog";
 import { BulkImportStudentsDialog } from "./bulk-import-students-dialog";
 import { CreateAccountDialog } from "@/components/shared/create-account-dialog";
 import { BulkCreateAccountsDialog } from "@/components/shared/bulk-create-accounts-dialog";
-import { QuickAddPointsDialog } from "./quick-add-points-dialog";
 import { hasOversightRole } from "@/lib/roles";
 
 const PER_PAGE = 10;
@@ -117,23 +115,14 @@ export function StudentsManagement({
   const canCreateAccounts = user?.permissions.includes("users.create") ?? false;
   const hasRowActions = canEdit || canDelete || canCreateAccounts;
   const canBulkSelect = canDelete || canCreateAccounts;
-  // Quick "إضافة نقاط": student_points.add (staff, add-only, own students -
-  // enforced BE-side) or student_points.adjust (super_admin).
-  const canAddPoints =
-    (user?.permissions.includes("student_points.add") ?? false) ||
-    (user?.permissions.includes("student_points.adjust") ?? false);
   // The BE omits is_paid for teachers / guides / sports officers
   // (AccessScope::canSeePrivateStudentData), so the column would be empty.
   const showPaymentStatus = hasOversightRole(user?.roles);
   const columnCount =
     9 +
     (showPaymentStatus ? 1 : 0) +
-    (canAddPoints ? 1 : 0) +
     (canBulkSelect ? 1 : 0) +
     (hasRowActions ? 1 : 0);
-  const [pointsTarget, setPointsTarget] = useState<StudentResource | null>(
-    null,
-  );
   const [students, setStudents] = useState<StudentResource[]>([]);
   const [meta, setMeta] = useState<PaginationMeta | null>(null);
   const [parents, setParents] = useState<ParentResource[]>([]);
@@ -440,7 +429,6 @@ export function StudentsManagement({
               <TableHead>الحساب</TableHead>
               {showPaymentStatus ? <TableHead>الحالة المالية</TableHead> : null}
               <TableHead>تاريخ الإضافة</TableHead>
-              {canAddPoints ? <TableHead>النقاط</TableHead> : null}
               {hasRowActions ? (
                 <TableHead className="text-right">الإجراءات</TableHead>
               ) : null}
@@ -548,18 +536,6 @@ export function StudentsManagement({
                       ? new Date(student.created_at).toLocaleDateString("ar")
                       : "-"}
                   </TableCell>
-                  {canAddPoints ? (
-                    <TableCell onClick={(e) => e.stopPropagation()}>
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() => setPointsTarget(student)}
-                      >
-                        <Star className="size-4" />
-                        نقاط
-                      </Button>
-                    </TableCell>
-                  ) : null}
                   {hasRowActions ? (
                     <TableCell
                       className="text-left"
@@ -753,10 +729,6 @@ export function StudentsManagement({
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-      <QuickAddPointsDialog
-        student={pointsTarget}
-        onOpenChange={(open) => !open && setPointsTarget(null)}
-      />
     </div>
   );
 }

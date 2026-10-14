@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useTransition } from "react";
+import { useEffect, useMemo, useState, useTransition } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -12,6 +12,10 @@ import {
   type StoreEducationalStageRequest,
   type UpdateEducationalStageRequest,
 } from "@/lib/api/resources/educational-stages";
+import {
+  listQuranPaths,
+  type QuranPathResource,
+} from "@/lib/api/resources/quran-paths";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -31,7 +35,13 @@ import {
   DialogTitle,
   DialogDescription,
 } from "@/components/ui/dialog";
-import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
+import {
+  Field,
+  FieldDescription,
+  FieldError,
+  FieldGroup,
+  FieldLabel,
+} from "@/components/ui/field";
 import { toast } from "@/components/ui/toast";
 
 const allowedGenderLabels: Record<string, string> = {
@@ -55,6 +65,8 @@ const schema = z
       .optional()
       .refine((v) => !v || (/^\d+$/.test(v) && Number(v) >= 1), "يجب أن يكون رقمًا صحيحًا 1 أو أكثر."),
     allowed_gender: z.enum(["all", "male_only", "female_only"]),
+    // "none" = students of this stage pick their own path.
+    default_quran_path: z.string(),
     description: z.string().trim().optional(),
     order: z
       .string()
@@ -86,6 +98,7 @@ function buildDefaultValues(stage?: EducationalStageResource): FormValues {
     min_age: stage?.min_age != null ? String(stage.min_age) : "",
     max_age: stage?.max_age != null ? String(stage.max_age) : "",
     allowed_gender: stage?.allowed_gender ?? "all",
+    default_quran_path: stage?.default_quran_path ?? "none",
     description: stage?.description ?? "",
     order: stage?.order != null ? String(stage.order) : "",
     is_active: stage?.is_active ?? true,
@@ -108,6 +121,28 @@ export function EducationalStageFormDialog({
   onSuccess,
 }: EducationalStageFormDialogProps) {
   const [isPending, startTransition] = useTransition();
+  const [paths, setPaths] = useState<QuranPathResource[]>([]);
+
+  useEffect(() => {
+    if (!open) {
+      return;
+    }
+    listQuranPaths()
+      .then(setPaths)
+      .catch(() => setPaths([]));
+  }, [open]);
+
+  const pathItems = useMemo(() => {
+    const items: Record<string, string> = {
+      none: "بدون (يُختار لكل طالب)",
+      ...Object.fromEntries(paths.map((p) => [p.key, p.name])),
+    };
+    const current = stage?.default_quran_path;
+    if (current && !(current in items)) {
+      items[current] = current;
+    }
+    return items;
+  }, [paths, stage]);
 
   const {
     register,
@@ -135,6 +170,10 @@ export function EducationalStageFormDialog({
         min_age: values.min_age ? Number(values.min_age) : null,
         max_age: values.max_age ? Number(values.max_age) : null,
         allowed_gender: values.allowed_gender,
+        default_quran_path:
+          values.default_quran_path === "none"
+            ? null
+            : values.default_quran_path,
         description: values.description || null,
         order: values.order ? Number(values.order) : null,
         is_active: values.is_active,
@@ -157,6 +196,7 @@ export function EducationalStageFormDialog({
           "min_age",
           "max_age",
           "allowed_gender",
+          "default_quran_path",
           "description",
           "order",
         ];
@@ -276,6 +316,42 @@ export function EducationalStageFormDialog({
                 <FieldError errors={errors.order ? [errors.order] : undefined} />
               </Field>
             </div>
+
+            <Field data-invalid={!!errors.default_quran_path}>
+              <FieldLabel>المسار القرآني الثابت (اختياري)</FieldLabel>
+              <Controller
+                control={control}
+                name="default_quran_path"
+                render={({ field }) => (
+                  <Select
+                    items={pathItems}
+                    value={field.value}
+                    onValueChange={field.onChange}
+                  >
+                    <SelectTrigger className="w-full">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {Object.entries(pathItems).map(([value, label]) => (
+                        <SelectItem key={value} value={value}>
+                          {label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                )}
+              />
+              <FieldDescription>
+                عند تحديده يُسجَّل جميع طلاب الفئة على هذا المسار تلقائيًا، ولا يُطلب في نموذج الطالب أو ملف الاستيراد.
+              </FieldDescription>
+              <FieldError
+                errors={
+                  errors.default_quran_path
+                    ? [errors.default_quran_path]
+                    : undefined
+                }
+              />
+            </Field>
 
             <Field>
               <FieldLabel htmlFor="stage-description">الوصف (اختياري)</FieldLabel>

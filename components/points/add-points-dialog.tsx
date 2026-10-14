@@ -37,20 +37,29 @@ const suggestedReasons = [
   "التزام وانضباط",
 ];
 
-export interface QuickAddPointsDialogProps {
-  student: { id: number; full_name: string } | null;
+export interface PointsStudent {
+  id: number;
+  full_name: string;
+}
+
+export interface AddPointsDialogProps {
+  /** Students to award; an empty list closes the dialog. */
+  students: PointsStudent[];
   onOpenChange: (open: boolean) => void;
+  /** Called after a save with the ids that got their points. */
+  onAdded?: (studentIds: number[]) => void;
 }
 
 /**
- * One-tap "إضافة نقاط" from the students list. Add-only on purpose: the BE
- * refuses a negative value for anyone without student_points.adjust, and
+ * "إضافة نقاط" for one student or several at once. Add-only on purpose: the
+ * BE refuses a negative value for anyone without student_points.adjust, and
  * deducting stays in the admin's PointAdjustmentDialog on the profile.
  */
-export function QuickAddPointsDialog({
-  student,
+export function AddPointsDialog({
+  students,
   onOpenChange,
-}: QuickAddPointsDialogProps) {
+  onAdded,
+}: AddPointsDialogProps) {
   const [isPending, startTransition] = useTransition();
   const [axis, setAxis] = useState<ProgressionAxis>("learner");
   const [points, setPoints] = useState("10");
@@ -74,7 +83,7 @@ export function QuickAddPointsDialog({
   }
 
   function handleSubmit() {
-    if (!student) {
+    if (students.length === 0) {
       return;
     }
     const nextErrors: typeof errors = {};
@@ -90,35 +99,56 @@ export function QuickAddPointsDialog({
     }
 
     const amount = Number(points);
+    const input = { axis, points: amount, reason: reason.trim() };
     startTransition(async () => {
-      const result = await addPointAdjustment(student.id, {
-        axis,
-        points: amount,
-        reason: reason.trim(),
-      });
-      if (!result.success) {
+      // One request per student; the BE has no bulk endpoint.
+      const results = await Promise.all(
+        students.map((s) => addPointAdjustment(s.id, input)),
+      );
+      const added = students.filter((_, i) => results[i].success);
+      const failed = results.filter((r) => !r.success);
+
+      if (added.length > 0) {
         toast.add({
-          title: "تعذر إضافة النقاط",
-          description: result.message,
+          title: `تمت إضافة ${amount} نقطة`,
+          description:
+            added.length === 1
+              ? `${added[0].full_name} - محور ${axisLabels[axis]}`
+              : `${added.length} طلاب - محور ${axisLabels[axis]}`,
+          type: "success",
+        });
+        onAdded?.(added.map((s) => s.id));
+      }
+      if (failed.length > 0) {
+        toast.add({
+          title:
+            failed.length === students.length
+              ? "تعذر إضافة النقاط"
+              : `تعذرت الإضافة لـ ${failed.length} من الطلاب`,
+          description: failed[0].message,
           type: "error",
         });
-        return;
+        // Nothing saved: keep the form open to retry. A partial save
+        // closes it, so a retry can't award the saved students twice; the
+        // caller keeps only the failed ones selected (onAdded).
+        if (added.length === 0) {
+          return;
+        }
       }
-      toast.add({
-        title: `تمت إضافة ${amount} نقطة`,
-        description: `${student.full_name} - محور ${axisLabels[axis]}`,
-        type: "success",
-      });
       handleOpenChange(false);
     });
   }
 
   return (
-    <Dialog open={student !== null} onOpenChange={handleOpenChange}>
+    <Dialog open={students.length > 0} onOpenChange={handleOpenChange}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle>إضافة نقاط</DialogTitle>
-          <DialogDescription>{student?.full_name}</DialogDescription>
+          <DialogDescription>
+            {students.length === 1
+              ? students[0].full_name
+              : `${students.length} طلاب محددين`}
+          </DialogDescription>
         </DialogHeader>
 
         <div className="space-y-4">
@@ -140,7 +170,9 @@ export function QuickAddPointsDialog({
           </Field>
 
           <Field data-invalid={!!errors.points}>
-            <FieldLabel htmlFor="quick-points">عدد النقاط</FieldLabel>
+            <FieldLabel htmlFor="add-points-amount">
+              عدد النقاط{students.length > 1 ? " لكل طالب" : ""}
+            </FieldLabel>
             <div className="flex flex-wrap items-center gap-2">
               {quickAmounts.map((amount) => (
                 <Button
@@ -154,7 +186,7 @@ export function QuickAddPointsDialog({
                 </Button>
               ))}
               <Input
-                id="quick-points"
+                id="add-points-amount"
                 type="number"
                 min={1}
                 inputMode="numeric"
@@ -170,7 +202,7 @@ export function QuickAddPointsDialog({
           </Field>
 
           <Field data-invalid={!!errors.reason}>
-            <FieldLabel htmlFor="quick-reason">السبب</FieldLabel>
+            <FieldLabel htmlFor="add-points-reason">السبب</FieldLabel>
             <div className="flex flex-wrap gap-1.5">
               {suggestedReasons.map((text) => (
                 <button
@@ -189,7 +221,7 @@ export function QuickAddPointsDialog({
               ))}
             </div>
             <Textarea
-              id="quick-reason"
+              id="add-points-reason"
               rows={2}
               value={reason}
               onChange={(e) => setReason(e.target.value)}
