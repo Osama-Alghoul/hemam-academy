@@ -27,7 +27,7 @@ export function QuranManagement() {
       : "preparations";
 
   return (
-    <Tabs defaultValue={defaultTab}>
+    <Tabs syncKey="tab" defaultValue={defaultTab}>
       <TabsList>
         {canSeeCircles ? (
           <TabsTrigger value="circles">الحلقات القرآنية</TabsTrigger>

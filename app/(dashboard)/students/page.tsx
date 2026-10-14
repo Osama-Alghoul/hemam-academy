@@ -29,7 +29,13 @@ export default async function StudentsPage() {
   // them), not the own-circle view.
   const isParent = roles.includes("parent");
   const isStaff = hasStaffRole(roles);
-  const isQuranTeacher = isScopedToOwnQuranCircle(roles);
+  // The own-circle view (with Quran progress) only fits an account whose
+  // only scoped role is quran_teacher. A teacher who is also a group_guide /
+  // sports_officer gets the plain list instead, which the BE (AccessScope)
+  // limits to the students of all their roles combined.
+  const isQuranTeacher =
+    isScopedToOwnQuranCircle(roles) &&
+    !roles.some((role) => ["group_guide", "sports_officer"].includes(role));
   const canView = permissions.includes("students.view");
   const canViewLogs = permissions.includes("student_logs.view");
 

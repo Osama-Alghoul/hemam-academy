@@ -66,6 +66,7 @@ import {
 import { toast } from "@/components/ui/toast";
 import { StudentRosterDialog } from "@/components/shared/student-roster-dialog";
 import { QuranCircleFormDialog } from "./quran-circle-form-dialog";
+import { hasOversightRole } from "@/lib/roles";
 
 const PER_PAGE = 10;
 
@@ -91,12 +92,17 @@ export function QuranCirclesTab() {
   // "إضافة حلقة" and the row actions menu used to render unconditionally -
   // quran_teacher (quran_circles.view only) could see and open all of them,
   // then get a 403 on submit. Gate each on its own BE permission instead.
-  const canCreateCircle = permissions.includes("quran_circles.create");
-  const canEditCircle = permissions.includes("quran_circles.edit");
-  const canDeleteCircle = permissions.includes("quran_circles.delete");
-  const canAssignStudents = permissions.includes(
-    "quran_circles.assign_students",
-  );
+  // Managing circles is also oversight-only BE-side (AccessScope), whatever
+  // the permission matrix says: a quran_teacher only views their own.
+  const isOversight = hasOversightRole(user?.roles);
+  const canCreateCircle =
+    isOversight && permissions.includes("quran_circles.create");
+  const canEditCircle =
+    isOversight && permissions.includes("quran_circles.edit");
+  const canDeleteCircle =
+    isOversight && permissions.includes("quran_circles.delete");
+  const canAssignStudents =
+    isOversight && permissions.includes("quran_circles.assign_students");
   const hasRowActions = canEditCircle || canAssignStudents || canDeleteCircle;
 
   const [circles, setCircles] = useState<QuranCircleResource[]>([]);

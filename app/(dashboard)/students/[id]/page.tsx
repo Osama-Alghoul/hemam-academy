@@ -82,6 +82,11 @@ export default async function StudentDetailPage({
   const canEditBehavior = permissions.includes("behavior.edit");
   const canDeleteBehavior = permissions.includes("behavior.delete");
   const canViewFinancial = permissions.includes("financial.view");
+  // Phone numbers, health insurance and payment status are omitted by the BE
+  // for teachers / guides / sports officers (AccessScope::
+  // canSeePrivateStudentData) - is_paid is always sent otherwise, so its
+  // presence tells us which view this is.
+  const showPrivate = student.is_paid !== undefined;
   const canAdjustPoints = permissions.includes("student_points.adjust");
   const canEdit = permissions.includes("students.edit");
   // parents.view is narrower than students.edit - quran_supervisor holds
@@ -165,57 +170,75 @@ export default async function StudentDetailPage({
         { label: "المجموعة التربوية", value: student.group_name ?? "-" },
         { label: "العنوان", value: student.address ?? "-" },
         { label: "المدرسة", value: student.school ?? "-" },
-        { label: "هاتف الأم", value: student.mother_phone ?? "-" },
-        { label: "هاتف الأب", value: student.father_phone ?? "-" },
-        { label: "التأمين الصحي", value: student.health_insurance ?? "-" },
+        ...(showPrivate
+          ? [
+              { label: "هاتف الأم", value: student.mother_phone ?? "-" },
+              { label: "هاتف الأب", value: student.father_phone ?? "-" },
+              {
+                label: "التأمين الصحي",
+                value: student.health_insurance ?? "-",
+              },
+            ]
+          : []),
       ],
     },
   ];
 
-  exportSections.push({
-    title: "الحالة المالية",
-    rows: canViewFinancial
-      ? [
-          { label: "الحالة", value: student.is_paid ? "مدفوع" : "غير مدفوع" },
-          {
-            label: "الاشتراك",
-            value:
-              student.subscription_fee != null
-                ? String(student.subscription_fee)
-                : "-",
-          },
-          {
-            label: "المبلغ المدفوع",
-            value:
-              student.amount_paid != null ? String(student.amount_paid) : "-",
-          },
-          { label: "اسم الخصم", value: student.discount_name ?? "-" },
-          {
-            label: "قيمة الخصم",
-            value:
-              student.discount_value != null
-                ? String(student.discount_value)
-                : "-",
-          },
-          {
-            label: "المتبقي",
-            value: student.net_due != null ? String(student.net_due) : "-",
-          },
-        ]
-      : [{ label: "الحالة", value: student.is_paid ? "مدفوع" : "غير مدفوع" }],
-  });
+  if (showPrivate) {
+    exportSections.push({
+      title: "الحالة المالية",
+      rows: canViewFinancial
+        ? [
+            { label: "الحالة", value: student.is_paid ? "مدفوع" : "غير مدفوع" },
+            {
+              label: "الاشتراك",
+              value:
+                student.subscription_fee != null
+                  ? String(student.subscription_fee)
+                  : "-",
+            },
+            {
+              label: "المبلغ المدفوع",
+              value:
+                student.amount_paid != null ? String(student.amount_paid) : "-",
+            },
+            { label: "اسم الخصم", value: student.discount_name ?? "-" },
+            {
+              label: "قيمة الخصم",
+              value:
+                student.discount_value != null
+                  ? String(student.discount_value)
+                  : "-",
+            },
+            {
+              label: "المتبقي",
+              value: student.net_due != null ? String(student.net_due) : "-",
+            },
+          ]
+        : [{ label: "الحالة", value: student.is_paid ? "مدفوع" : "غير مدفوع" }],
+    });
+  }
 
   if (student.parent) {
     exportSections.push({
       title: "ولي الأمر",
       rows: [
         { label: "الاسم", value: student.parent.name ?? "-" },
-        { label: "الهاتف", value: student.parent.phone ?? "-" },
+        ...(showPrivate
+          ? [{ label: "الهاتف", value: student.parent.phone ?? "-" }]
+          : []),
         {
           label: "البريد الإلكتروني",
           value: student.parent.user?.email ?? "-",
         },
-        { label: "جوال الطوارئ", value: student.parent.emergency_phone ?? "-" },
+        ...(showPrivate
+          ? [
+              {
+                label: "جوال الطوارئ",
+                value: student.parent.emergency_phone ?? "-",
+              },
+            ]
+          : []),
         { label: "صلة القرابة", value: student.parent.relationship },
       ],
     });
@@ -226,7 +249,9 @@ export default async function StudentDetailPage({
       title: "حساب الدخول",
       rows: [
         { label: "البريد الإلكتروني", value: student.user.email },
-        { label: "الجوال", value: student.user.phone ?? "-" },
+        ...(showPrivate
+          ? [{ label: "الجوال", value: student.user.phone ?? "-" }]
+          : []),
         { label: "الحالة", value: student.user.is_active ? "نشط" : "موقوف" },
         {
           label: "الأدوار",
@@ -427,9 +452,10 @@ export default async function StudentDetailPage({
 
       {student.address ||
       student.school ||
-      student.mother_phone ||
-      student.father_phone ||
-      student.health_insurance ? (
+      (showPrivate &&
+        (student.mother_phone ||
+          student.father_phone ||
+          student.health_insurance)) ? (
         <div className="rounded-2xl border border-border bg-card p-6 shadow-sm">
           <h3 className="mb-4 text-lg font-bold text-foreground">
             بيانات إضافية
@@ -437,59 +463,69 @@ export default async function StudentDetailPage({
           <dl className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
             <Field label="العنوان" value={student.address ?? "-"} />
             <Field label="المدرسة" value={student.school ?? "-"} />
-            <Field label="هاتف الأم" value={student.mother_phone ?? "-"} />
-            <Field label="هاتف الأب" value={student.father_phone ?? "-"} />
-            <Field
-              label="التأمين الصحي"
-              value={student.health_insurance ?? "-"}
-            />
+            {showPrivate ? (
+              <>
+                <Field label="هاتف الأم" value={student.mother_phone ?? "-"} />
+                <Field label="هاتف الأب" value={student.father_phone ?? "-"} />
+                <Field
+                  label="التأمين الصحي"
+                  value={student.health_insurance ?? "-"}
+                />
+              </>
+            ) : null}
           </dl>
         </div>
       ) : null}
 
-      <div className="rounded-2xl border border-border bg-card p-6 shadow-sm">
-        <div className="mb-4 flex items-center justify-between gap-2">
-          <h3 className="text-lg font-bold text-foreground">الحالة المالية</h3>
-          <Badge variant={student.is_paid ? "default" : "destructive"}>
-            {student.is_paid ? "مدفوع" : "غير مدفوع"}
-          </Badge>
+      {showPrivate ? (
+        <div className="rounded-2xl border border-border bg-card p-6 shadow-sm">
+          <div className="mb-4 flex items-center justify-between gap-2">
+            <h3 className="text-lg font-bold text-foreground">
+              الحالة المالية
+            </h3>
+            <Badge variant={student.is_paid ? "default" : "destructive"}>
+              {student.is_paid ? "مدفوع" : "غير مدفوع"}
+            </Badge>
+          </div>
+          {canViewFinancial ? (
+            <dl className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              <Field
+                label="الاشتراك"
+                value={
+                  student.subscription_fee != null
+                    ? String(student.subscription_fee)
+                    : "-"
+                }
+              />
+              <Field
+                label="المبلغ المدفوع"
+                value={
+                  student.amount_paid != null
+                    ? String(student.amount_paid)
+                    : "-"
+                }
+              />
+              <Field label="اسم الخصم" value={student.discount_name ?? "-"} />
+              <Field
+                label="قيمة الخصم"
+                value={
+                  student.discount_value != null
+                    ? String(student.discount_value)
+                    : "-"
+                }
+              />
+              <Field
+                label="المتبقي"
+                value={student.net_due != null ? String(student.net_due) : "-"}
+              />
+            </dl>
+          ) : (
+            <p className="text-sm text-muted-foreground">
+              التفاصيل المالية متاحة فقط لمدير النظام.
+            </p>
+          )}
         </div>
-        {canViewFinancial ? (
-          <dl className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            <Field
-              label="الاشتراك"
-              value={
-                student.subscription_fee != null
-                  ? String(student.subscription_fee)
-                  : "-"
-              }
-            />
-            <Field
-              label="المبلغ المدفوع"
-              value={
-                student.amount_paid != null ? String(student.amount_paid) : "-"
-              }
-            />
-            <Field label="اسم الخصم" value={student.discount_name ?? "-"} />
-            <Field
-              label="قيمة الخصم"
-              value={
-                student.discount_value != null
-                  ? String(student.discount_value)
-                  : "-"
-              }
-            />
-            <Field
-              label="المتبقي"
-              value={student.net_due != null ? String(student.net_due) : "-"}
-            />
-          </dl>
-        ) : (
-          <p className="text-sm text-muted-foreground">
-            التفاصيل المالية متاحة فقط لمدير النظام.
-          </p>
-        )}
-      </div>
+      ) : null}
 
       {progression ? (
         <StudentProgressionSection
@@ -505,15 +541,19 @@ export default async function StudentDetailPage({
           <h3 className="mb-4 text-lg font-bold text-foreground">ولي الأمر</h3>
           <dl className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
             <Field label="الاسم" value={student.parent.name ?? "-"} />
-            <Field label="الهاتف" value={student.parent.phone ?? "-"} />
+            {showPrivate ? (
+              <Field label="الهاتف" value={student.parent.phone ?? "-"} />
+            ) : null}
             <Field
               label="البريد الإلكتروني"
               value={student.parent.user?.email ?? "-"}
             />
-            <Field
-              label="جوال الطوارئ"
-              value={student.parent.emergency_phone ?? "-"}
-            />
+            {showPrivate ? (
+              <Field
+                label="جوال الطوارئ"
+                value={student.parent.emergency_phone ?? "-"}
+              />
+            ) : null}
             <Field label="صلة القرابة" value={student.parent.relationship} />
           </dl>
         </div>
@@ -527,7 +567,9 @@ export default async function StudentDetailPage({
           </h3>
           <dl className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
             <Field label="البريد الإلكتروني" value={student.user.email} />
-            <Field label="الجوال" value={student.user.phone ?? "-"} />
+            {showPrivate ? (
+              <Field label="الجوال" value={student.user.phone ?? "-"} />
+            ) : null}
             <Field
               label="الحالة"
               value={student.user.is_active ? "نشط" : "موقوف"}

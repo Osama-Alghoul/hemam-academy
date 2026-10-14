@@ -104,7 +104,11 @@ export function QuranPreparationsTab({
   const { user } = useUser();
   const permissions = user?.permissions ?? [];
   const canFilterByTerm = permissions.includes("terms.view");
-  const canManagePreparationForm = canFilterByTerm;
+  // The form needs a term (terms.view) on top of the matching permission.
+  const canCreatePreparation =
+    canFilterByTerm && permissions.includes("quran_preparations.create");
+  const canEditPreparation =
+    canFilterByTerm && permissions.includes("quran_preparations.edit");
   const canSubmit = permissions.includes("quran_preparations.submit");
   const canApprove = permissions.includes("quran_preparations.approve");
   const canReject = permissions.includes("quran_preparations.reject");
@@ -306,7 +310,7 @@ export function QuranPreparationsTab({
             </SelectContent>
           </Select>
         </div>
-        {canManagePreparationForm && !hideCreateButton ? (
+        {canCreatePreparation && !hideCreateButton ? (
           <Button onClick={() => setDialogState({ mode: "create" })}>
             إضافة تحضير
           </Button>
@@ -387,8 +391,7 @@ export function QuranPreparationsTab({
                   <TableCell className="text-left">
                     {(() => {
                       const showEdit =
-                        preparation.status === "draft" &&
-                        canManagePreparationForm;
+                        preparation.status === "draft" && canEditPreparation;
                       const showSubmit =
                         preparation.status === "draft" && canSubmit;
                       const showReview =

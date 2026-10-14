@@ -17,6 +17,7 @@ import {
 import type { PaginationMeta } from "@/lib/api/types";
 import { pastLastPage } from "@/lib/pagination";
 import { useUser } from "@/components/user-context";
+import { hasOversightRole } from "@/lib/roles";
 import {
   approveWorkshopPreparation,
   deleteWorkshopPreparation,
@@ -85,18 +86,28 @@ type DialogState = {
 
 export function WorkshopPreparationsTab() {
   const { user } = useUser();
-  // GET /terms needs terms.view, which group_guide (this tab's main
-  // audience) doesn't hold - skip the fetch and hide the filter instead of
-  // 403ing on page load.
-  const canFilterByTerm = (user?.permissions ?? []).includes("terms.view");
+  const permissions = user?.permissions ?? [];
+  // GET /terms needs terms.view - skip the fetch and hide the filter
+  // instead of 403ing on page load for a role without it.
+  const canFilterByTerm = permissions.includes("terms.view");
   // WorkshopPreparationFormDialog (used for both create and edit) requires
-  // picking an academic_term_id (BE-required on POST/PUT
-  // /workshop-preparations), sourced from the same terms.view-gated
-  // GET /terms. Without it the dialog's term Select has no options and can
-  // never be submitted, so hide "إضافة تحضير"/"تعديل" for roles that hold
-  // workshop_preparations.create/.edit but not terms.view (confirmed live:
-  // group_guide) instead of exposing a broken dialog.
-  const canManagePreparationForm = canFilterByTerm;
+  // picking an academic_term_id from the same terms.view-gated GET /terms,
+  // so without terms.view the dialog could never be submitted.
+  const canCreate =
+    canFilterByTerm && permissions.includes("workshop_preparations.create");
+  const canEdit =
+    canFilterByTerm && permissions.includes("workshop_preparations.edit");
+  const canSubmit = permissions.includes("workshop_preparations.submit");
+  const canApprove = permissions.includes("workshop_preparations.approve");
+  const canReject = permissions.includes("workshop_preparations.reject");
+  const canDelete = permissions.includes("workshop_preparations.delete");
+  const hasRowActions =
+    canEdit || canSubmit || canApprove || canReject || canDelete;
+  const columnCount = hasRowActions ? 6 : 5;
+  // A group_guide only ever gets their own groups' preparations back from
+  // the BE (AccessScope), so an every-group filter would only offer groups
+  // that come back empty.
+  const canFilterByGroup = hasOversightRole(user?.roles);
 
   const [preparations, setPreparations] = useState<
     WorkshopPreparationResource[]
@@ -123,8 +134,10 @@ export function WorkshopPreparationsTab() {
     if (canFilterByTerm) {
       listTerms({ per_page: 50 }).then((r) => setTerms(r.items));
     }
-    listGroups({ per_page: 100 }).then((r) => setGroups(r.items));
-  }, [canFilterByTerm]);
+    if (canFilterByGroup) {
+      listGroups({ per_page: 100 }).then((r) => setGroups(r.items));
+    }
+  }, [canFilterByTerm, canFilterByGroup]);
 
   const fetchPreparations = useCallback(() => {
     setLoading(true);
@@ -241,29 +254,31 @@ export function WorkshopPreparationsTab() {
               </SelectContent>
             </Select>
           ) : null}
-          <Select
-            items={{
-              all: "كل المجموعات",
-              ...Object.fromEntries(groups.map((g) => [String(g.id), g.name])),
-            }}
-            value={groupFilter}
-            onValueChange={(value) => {
-              setGroupFilter(value as string);
-              setPage(1);
-            }}
-          >
-            <SelectTrigger className="w-36">
-              <SelectValue placeholder="كل المجموعات" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">كل المجموعات</SelectItem>
-              {groups.map((g) => (
-                <SelectItem key={g.id} value={String(g.id)}>
-                  {g.name}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          {canFilterByGroup ? (
+            <Select
+              items={{
+                all: "كل المجموعات",
+                ...Object.fromEntries(groups.map((g) => [String(g.id), g.name])),
+              }}
+              value={groupFilter}
+              onValueChange={(value) => {
+                setGroupFilter(value as string);
+                setPage(1);
+              }}
+            >
+              <SelectTrigger className="w-36">
+                <SelectValue placeholder="كل المجموعات" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">كل المجموعات</SelectItem>
+                {groups.map((g) => (
+                  <SelectItem key={g.id} value={String(g.id)}>
+                    {g.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          ) : null}
           <Select
             items={{ all: "كل الحالات", ...statusLabels }}
             value={statusFilter}
@@ -285,7 +300,7 @@ export function WorkshopPreparationsTab() {
             </SelectContent>
           </Select>
         </div>
-        {canManagePreparationForm ? (
+        {canCreate ? (
           <Button onClick={() => setDialogState({ mode: "create" })}>
             إضافة تحضير
           </Button>
@@ -301,14 +316,16 @@ export function WorkshopPreparationsTab() {
               <TableHead>الموضوع</TableHead>
               <TableHead>التاريخ</TableHead>
               <TableHead>الحالة</TableHead>
-              <TableHead className="text-right">الإجراءات</TableHead>
+              {hasRowActions ? (
+                <TableHead className="text-right">الإجراءات</TableHead>
+              ) : null}
             </TableRow>
           </TableHeader>
           <TableBody>
             {loading ? (
               Array.from({ length: 4 }).map((_, i) => (
                 <TableRow key={i}>
-                  {Array.from({ length: 6 }).map((__, j) => (
+                  {Array.from({ length: columnCount }).map((__, j) => (
                     <TableCell key={j}>
                       <Skeleton className="h-4 w-full max-w-28" />
                     </TableCell>
@@ -317,7 +334,7 @@ export function WorkshopPreparationsTab() {
               ))
             ) : error ? (
               <TableRow>
-                <TableCell colSpan={6} className="py-10 text-center">
+                <TableCell colSpan={columnCount} className="py-10 text-center">
                   <div className="flex flex-col items-center gap-3 text-sm text-muted-foreground">
                     <AlertCircle className="size-6 text-destructive" />
                     {error}
@@ -333,7 +350,7 @@ export function WorkshopPreparationsTab() {
               </TableRow>
             ) : preparations.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={6} className="py-10 text-center">
+                <TableCell colSpan={columnCount} className="py-10 text-center">
                   <div className="flex flex-col items-center gap-2 text-sm text-muted-foreground">
                     <ClipboardList className="size-6" />
                     لا يوجد تحضيرات مطابقة.
@@ -362,40 +379,39 @@ export function WorkshopPreparationsTab() {
                       {statusLabels[preparation.status] ?? preparation.status}
                     </Badge>
                   </TableCell>
-                  <TableCell className="text-left">
-                    <DropdownMenu>
-                      <DropdownMenuTrigger
-                        render={<Button variant="ghost" size="icon-sm" />}
-                      >
-                        <MoreVertical className="size-4" />
-                      </DropdownMenuTrigger>
-                      <DropdownMenuContent align="end">
-                        {preparation.status === "draft" &&
-                        canManagePreparationForm ? (
-                          <DropdownMenuItem
-                            onClick={() =>
-                              setDialogState({ mode: "edit", preparation })
-                            }
-                          >
-                            <Pencil className="size-4" />
-                            تعديل
-                          </DropdownMenuItem>
-                        ) : null}
-                        {preparation.status === "draft" ? (
-                          <DropdownMenuItem
-                            disabled={pendingActionId === preparation.id}
-                            onClick={() => handleSubmit(preparation)}
-                          >
-                            {pendingActionId === preparation.id ? (
-                              <Loader2 className="size-4 animate-spin" />
-                            ) : (
-                              <Send className="size-4" />
-                            )}
-                            إرسال للمراجعة
-                          </DropdownMenuItem>
-                        ) : null}
-                        {preparation.status === "submitted" ? (
-                          <>
+                  {hasRowActions ? (
+                    <TableCell className="text-left">
+                      <DropdownMenu>
+                        <DropdownMenuTrigger
+                          render={<Button variant="ghost" size="icon-sm" />}
+                        >
+                          <MoreVertical className="size-4" />
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end">
+                          {preparation.status === "draft" && canEdit ? (
+                            <DropdownMenuItem
+                              onClick={() =>
+                                setDialogState({ mode: "edit", preparation })
+                              }
+                            >
+                              <Pencil className="size-4" />
+                              تعديل
+                            </DropdownMenuItem>
+                          ) : null}
+                          {preparation.status === "draft" && canSubmit ? (
+                            <DropdownMenuItem
+                              disabled={pendingActionId === preparation.id}
+                              onClick={() => handleSubmit(preparation)}
+                            >
+                              {pendingActionId === preparation.id ? (
+                                <Loader2 className="size-4 animate-spin" />
+                              ) : (
+                                <Send className="size-4" />
+                              )}
+                              إرسال للمراجعة
+                            </DropdownMenuItem>
+                          ) : null}
+                          {preparation.status === "submitted" && canApprove ? (
                             <DropdownMenuItem
                               disabled={pendingActionId === preparation.id}
                               onClick={() => handleApprove(preparation)}
@@ -407,25 +423,31 @@ export function WorkshopPreparationsTab() {
                               )}
                               اعتماد
                             </DropdownMenuItem>
+                          ) : null}
+                          {preparation.status === "submitted" && canReject ? (
                             <DropdownMenuItem
                               onClick={() => setRejectTarget(preparation.id)}
                             >
                               <X className="size-4" />
                               رفض
                             </DropdownMenuItem>
-                          </>
-                        ) : null}
-                        <DropdownMenuSeparator />
-                        <DropdownMenuItem
-                          variant="destructive"
-                          onClick={() => setDeleteTarget(preparation)}
-                        >
-                          <Trash2 className="size-4" />
-                          حذف
-                        </DropdownMenuItem>
-                      </DropdownMenuContent>
-                    </DropdownMenu>
-                  </TableCell>
+                          ) : null}
+                          {canDelete ? (
+                            <>
+                              <DropdownMenuSeparator />
+                              <DropdownMenuItem
+                                variant="destructive"
+                                onClick={() => setDeleteTarget(preparation)}
+                              >
+                                <Trash2 className="size-4" />
+                                حذف
+                              </DropdownMenuItem>
+                            </>
+                          ) : null}
+                        </DropdownMenuContent>
+                      </DropdownMenu>
+                    </TableCell>
+                  ) : null}
                 </TableRow>
               ))
             )}

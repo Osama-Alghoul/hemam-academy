@@ -81,12 +81,15 @@ export interface SportsActivitiesManagementProps {
   canCreate?: boolean;
   canEdit?: boolean;
   canDelete?: boolean;
+  /** Non-oversight viewer: only rows whose coach_id is this id get edit/delete. */
+  ownCoachId?: number | null;
 }
 
 export function SportsActivitiesManagement({
   canCreate = false,
   canEdit = false,
   canDelete = false,
+  ownCoachId = null,
 }: SportsActivitiesManagementProps) {
   const router = useRouter();
   const [activities, setActivities] = useState<SportsActivityResource[]>([]);
@@ -103,6 +106,8 @@ export function SportsActivitiesManagement({
   const [isDeleting, setIsDeleting] = useState(false);
 
   const hasRowActions = canEdit || canDelete;
+  const ownsRow = (activity: SportsActivityResource) =>
+    ownCoachId === null || activity.coach_id === ownCoachId;
 
   const fetchActivities = useCallback(() => {
     setLoading(true);
@@ -282,37 +287,39 @@ export function SportsActivitiesManagement({
                       className="text-left"
                       onClick={(e) => e.stopPropagation()}
                     >
-                      <DropdownMenu>
-                        <DropdownMenuTrigger
-                          render={<Button variant="ghost" size="icon-sm" />}
-                        >
-                          <MoreVertical className="size-4" />
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end">
-                          {canEdit ? (
-                            <DropdownMenuItem
-                              onClick={() =>
-                                setDialogState({ mode: "edit", activity })
-                              }
-                            >
-                              <Pencil className="size-4" />
-                              تعديل
-                            </DropdownMenuItem>
-                          ) : null}
-                          {canDelete ? (
-                            <>
-                              {canEdit ? <DropdownMenuSeparator /> : null}
+                      {ownsRow(activity) ? (
+                        <DropdownMenu>
+                          <DropdownMenuTrigger
+                            render={<Button variant="ghost" size="icon-sm" />}
+                          >
+                            <MoreVertical className="size-4" />
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="end">
+                            {canEdit && ownsRow(activity) ? (
                               <DropdownMenuItem
-                                variant="destructive"
-                                onClick={() => setDeleteTarget(activity)}
+                                onClick={() =>
+                                  setDialogState({ mode: "edit", activity })
+                                }
                               >
-                                <Trash2 className="size-4" />
-                                حذف
+                                <Pencil className="size-4" />
+                                تعديل
                               </DropdownMenuItem>
-                            </>
-                          ) : null}
-                        </DropdownMenuContent>
-                      </DropdownMenu>
+                            ) : null}
+                            {canDelete && ownsRow(activity) ? (
+                              <>
+                                {canEdit ? <DropdownMenuSeparator /> : null}
+                                <DropdownMenuItem
+                                  variant="destructive"
+                                  onClick={() => setDeleteTarget(activity)}
+                                >
+                                  <Trash2 className="size-4" />
+                                  حذف
+                                </DropdownMenuItem>
+                              </>
+                            ) : null}
+                          </DropdownMenuContent>
+                        </DropdownMenu>
+                      ) : null}
                     </TableCell>
                   ) : null}
                 </TableRow>

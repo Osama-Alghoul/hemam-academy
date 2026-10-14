@@ -69,6 +69,7 @@ import {
 import { toast } from "@/components/ui/toast";
 import { BehaviorIncidentFormDialog } from "./behavior-incident-form-dialog";
 import { BehaviorActionsDialog } from "./behavior-actions-dialog";
+import { hasOversightRole } from "@/lib/roles";
 
 const PER_PAGE = 10;
 
@@ -101,6 +102,18 @@ export function BehaviorTab() {
   // an incident requires academic_term_id, but they hold behavior.create
   // without terms.view).
   const canListTerms = (user?.permissions ?? []).includes("terms.view");
+  const permissions = user?.permissions ?? [];
+  // The incident form needs a term (terms.view) to be submittable.
+  const canCreate = canListTerms && permissions.includes("behavior.create");
+  // A non-oversight user may only change incidents they reported themselves
+  // (enforced BE-side by AccessScope::ownsBehaviorIncident()).
+  const isOversight = hasOversightRole(user?.roles);
+  const ownsIncident = (incident: BehaviorIncidentResource) =>
+    isOversight || incident.reported_by === user?.id;
+  const canEdit = (incident: BehaviorIncidentResource) =>
+    permissions.includes("behavior.edit") && ownsIncident(incident);
+  const canDelete = (incident: BehaviorIncidentResource) =>
+    permissions.includes("behavior.delete") && ownsIncident(incident);
 
   const [incidents, setIncidents] = useState<BehaviorIncidentResource[]>([]);
   const [meta, setMeta] = useState<PaginationMeta | null>(null);
@@ -276,10 +289,12 @@ export function BehaviorTab() {
             </SelectContent>
           </Select>
         </div>
-        <Button onClick={() => setDialogState({ mode: "create" })}>
-          <Plus className="size-4" />
-          إضافة ملاحظة
-        </Button>
+        {canCreate ? (
+          <Button onClick={() => setDialogState({ mode: "create" })}>
+            <Plus className="size-4" />
+            إضافة ملاحظة
+          </Button>
+        ) : null}
       </div>
 
       <div className="overflow-hidden rounded-2xl border border-border bg-card shadow-sm">
@@ -364,28 +379,34 @@ export function BehaviorTab() {
                         <MoreVertical className="size-4" />
                       </DropdownMenuTrigger>
                       <DropdownMenuContent align="end">
-                        <DropdownMenuItem
-                          onClick={() =>
-                            setDialogState({ mode: "edit", incident })
-                          }
-                        >
-                          <Pencil className="size-4" />
-                          تعديل
-                        </DropdownMenuItem>
+                        {canEdit(incident) ? (
+                          <DropdownMenuItem
+                            onClick={() =>
+                              setDialogState({ mode: "edit", incident })
+                            }
+                          >
+                            <Pencil className="size-4" />
+                            تعديل
+                          </DropdownMenuItem>
+                        ) : null}
                         <DropdownMenuItem
                           onClick={() => setActionsIncidentId(incident.id)}
                         >
                           <ClipboardList className="size-4" />
                           الإجراءات المتخذة
                         </DropdownMenuItem>
-                        <DropdownMenuSeparator />
-                        <DropdownMenuItem
-                          variant="destructive"
-                          onClick={() => setDeleteTarget(incident)}
-                        >
-                          <Trash2 className="size-4" />
-                          حذف
-                        </DropdownMenuItem>
+                        {canDelete(incident) ? (
+                          <>
+                            <DropdownMenuSeparator />
+                            <DropdownMenuItem
+                              variant="destructive"
+                              onClick={() => setDeleteTarget(incident)}
+                            >
+                              <Trash2 className="size-4" />
+                              حذف
+                            </DropdownMenuItem>
+                          </>
+                        ) : null}
                       </DropdownMenuContent>
                     </DropdownMenu>
                   </TableCell>

@@ -18,6 +18,7 @@ import {
 } from "@/components/ui/select";
 import type { XlsSheet } from "@/lib/export-xls";
 import { n } from "@/lib/report-utils";
+import type { ReportDomain } from "@/lib/roles";
 import { ExportReportButton } from "./export-report-button";
 import { ReportStatCard } from "./report-stat-card";
 
@@ -57,9 +58,19 @@ function buildTermSummarySheets(report: TermSummaryReport): XlsSheet[] {
 export interface TermSummaryTabProps {
   canPickTerm: boolean;
   canExport: boolean;
+  // Domains the viewer has a scope in, and whether that scope is their own
+  // group/circle/activities only (lib/roles.ts reportScope). The BE zeroes
+  // the academy-wide staff headcounts for a scoped viewer.
+  domains: ReportDomain[];
+  restricted: boolean;
 }
 
-export function TermSummaryTab({ canPickTerm, canExport }: TermSummaryTabProps) {
+export function TermSummaryTab({
+  canPickTerm,
+  canExport,
+  domains,
+  restricted,
+}: TermSummaryTabProps) {
   const [terms, setTerms] = useState<AcademicTermResource[]>([]);
   const [termId, setTermId] = useState("current");
   const [report, setReport] = useState<TermSummaryReport | null>(null);
@@ -152,69 +163,75 @@ export function TermSummaryTab({ canPickTerm, canExport }: TermSummaryTabProps) 
           </div>
 
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-            <div className="rounded-2xl border border-border bg-card p-5 shadow-sm">
-              <p className="mb-3 font-semibold text-foreground">
-                {report.tabs.educational.title}
-              </p>
-              <div className="grid grid-cols-2 gap-3">
-                <ReportStatCard
-                  label="عدد المجموعات"
-                  value={String(n(report.tabs.educational.groups_count))}
-                />
-                <ReportStatCard
-                  label="ورش تم إعدادها"
-                  value={String(n(report.tabs.educational.workshops_prepared))}
-                />
-                <ReportStatCard
-                  label="ورش معتمدة"
-                  value={String(n(report.tabs.educational.workshops_approved))}
-                />
-                <ReportStatCard
-                  label="نسبة الحضور"
-                  value={`${n(report.tabs.educational.overall_attendance_rate)}%`}
-                />
+            {domains.includes("educational") ? (
+              <div className="rounded-2xl border border-border bg-card p-5 shadow-sm">
+                <p className="mb-3 font-semibold text-foreground">
+                  {report.tabs.educational.title}
+                </p>
+                <div className="grid grid-cols-2 gap-3">
+                  <ReportStatCard
+                    label="عدد المجموعات"
+                    value={String(n(report.tabs.educational.groups_count))}
+                  />
+                  <ReportStatCard
+                    label="ورش تم إعدادها"
+                    value={String(n(report.tabs.educational.workshops_prepared))}
+                  />
+                  <ReportStatCard
+                    label="ورش معتمدة"
+                    value={String(n(report.tabs.educational.workshops_approved))}
+                  />
+                  <ReportStatCard
+                    label="نسبة الحضور"
+                    value={`${n(report.tabs.educational.overall_attendance_rate)}%`}
+                  />
+                </div>
               </div>
-            </div>
+            ) : null}
 
-            <div className="rounded-2xl border border-border bg-card p-5 shadow-sm">
-              <p className="mb-3 font-semibold text-foreground">
-                {report.tabs.quranic.title}
-              </p>
-              <div className="grid grid-cols-2 gap-3">
-                <ReportStatCard
-                  label="عدد الحلقات"
-                  value={String(n(report.tabs.quranic.circles_count))}
-                />
-                <ReportStatCard
-                  label="الصفحات المحفوظة"
-                  value={String(n(report.tabs.quranic.total_pages_memorized))}
-                />
-                <ReportStatCard
-                  label="نسبة الحضور"
-                  value={`${n(report.tabs.quranic.overall_attendance_rate)}%`}
-                />
+            {domains.includes("quran") ? (
+              <div className="rounded-2xl border border-border bg-card p-5 shadow-sm">
+                <p className="mb-3 font-semibold text-foreground">
+                  {report.tabs.quranic.title}
+                </p>
+                <div className="grid grid-cols-2 gap-3">
+                  <ReportStatCard
+                    label="عدد الحلقات"
+                    value={String(n(report.tabs.quranic.circles_count))}
+                  />
+                  <ReportStatCard
+                    label="الصفحات المحفوظة"
+                    value={String(n(report.tabs.quranic.total_pages_memorized))}
+                  />
+                  <ReportStatCard
+                    label="نسبة الحضور"
+                    value={`${n(report.tabs.quranic.overall_attendance_rate)}%`}
+                  />
+                </div>
               </div>
-            </div>
+            ) : null}
 
-            <div className="rounded-2xl border border-border bg-card p-5 shadow-sm">
-              <p className="mb-3 font-semibold text-foreground">
-                {report.tabs.sports.title}
-              </p>
-              <div className="grid grid-cols-2 gap-3">
-                <ReportStatCard
-                  label="عدد الأنشطة"
-                  value={String(n(report.tabs.sports.activities_count))}
-                />
-                <ReportStatCard
-                  label="عدد التقييمات"
-                  value={String(n(report.tabs.sports.evaluations_count))}
-                />
-                <ReportStatCard
-                  label="متوسط الأداء البدني"
-                  value={String(n(report.tabs.sports.average_physical_score))}
-                />
+            {domains.includes("sports") ? (
+              <div className="rounded-2xl border border-border bg-card p-5 shadow-sm">
+                <p className="mb-3 font-semibold text-foreground">
+                  {report.tabs.sports.title}
+                </p>
+                <div className="grid grid-cols-2 gap-3">
+                  <ReportStatCard
+                    label="عدد الأنشطة"
+                    value={String(n(report.tabs.sports.activities_count))}
+                  />
+                  <ReportStatCard
+                    label="عدد التقييمات"
+                    value={String(n(report.tabs.sports.evaluations_count))}
+                  />
+                  <ReportStatCard
+                    label="متوسط الأداء البدني"
+                    value={String(n(report.tabs.sports.average_physical_score))}
+                  />
+                </div>
               </div>
-            </div>
+            ) : null}
 
             <div className="rounded-2xl border border-border bg-card p-5 shadow-sm">
               <p className="mb-3 font-semibold text-foreground">
@@ -264,29 +281,31 @@ export function TermSummaryTab({ canPickTerm, canExport }: TermSummaryTabProps) 
               </div>
             </div>
 
-            <div className="rounded-2xl border border-border bg-card p-5 shadow-sm">
-              <p className="mb-3 font-semibold text-foreground">
-                {report.tabs.staff.title}
-              </p>
-              <div className="grid grid-cols-2 gap-3">
-                <ReportStatCard
-                  label="إجمالي الكادر"
-                  value={String(n(report.tabs.staff.total_staff))}
-                />
-                <ReportStatCard
-                  label="المشرفون"
-                  value={String(n(report.tabs.staff.supervisors_count))}
-                />
-                <ReportStatCard
-                  label="معلمو القرآن"
-                  value={String(n(report.tabs.staff.quran_teachers_count))}
-                />
-                <ReportStatCard
-                  label="موجهو المجموعات"
-                  value={String(n(report.tabs.staff.group_guides_count))}
-                />
+            {!restricted ? (
+              <div className="rounded-2xl border border-border bg-card p-5 shadow-sm">
+                <p className="mb-3 font-semibold text-foreground">
+                  {report.tabs.staff.title}
+                </p>
+                <div className="grid grid-cols-2 gap-3">
+                  <ReportStatCard
+                    label="إجمالي الكادر"
+                    value={String(n(report.tabs.staff.total_staff))}
+                  />
+                  <ReportStatCard
+                    label="المشرفون"
+                    value={String(n(report.tabs.staff.supervisors_count))}
+                  />
+                  <ReportStatCard
+                    label="معلمو القرآن"
+                    value={String(n(report.tabs.staff.quran_teachers_count))}
+                  />
+                  <ReportStatCard
+                    label="موجهو المجموعات"
+                    value={String(n(report.tabs.staff.group_guides_count))}
+                  />
+                </div>
               </div>
-            </div>
+            ) : null}
           </div>
         </div>
       ) : null}

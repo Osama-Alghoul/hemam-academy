@@ -44,6 +44,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { toast } from "@/components/ui/toast";
 import { QuranPathFormDialog } from "./quran-path-form-dialog";
+import { hasOversightRole } from "@/lib/roles";
 
 type DialogState = { mode: "create" | "edit"; path?: QuranPathResource } | null;
 
@@ -53,9 +54,13 @@ export function QuranPathsTab() {
   // any quran_paths.view holder without .create/.edit/.delete could see and
   // open them, then get a 403 on submit. Gate each on its own BE permission.
   const permissions = user?.permissions ?? [];
-  const canCreatePath = permissions.includes("quran_paths.create");
-  const canEditPath = permissions.includes("quran_paths.edit");
-  const canDeletePath = permissions.includes("quran_paths.delete");
+  // The path catalog is managed by oversight roles only (BE AccessScope).
+  const isOversight = hasOversightRole(user?.roles);
+  const canCreatePath =
+    isOversight && permissions.includes("quran_paths.create");
+  const canEditPath = isOversight && permissions.includes("quran_paths.edit");
+  const canDeletePath =
+    isOversight && permissions.includes("quran_paths.delete");
   const hasRowActions = canEditPath || canDeletePath;
 
   const [paths, setPaths] = useState<QuranPathResource[]>([]);

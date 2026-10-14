@@ -1,11 +1,123 @@
 "use client";
 
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+} from "react";
+import { useSearchParams } from "next/navigation";
 import { Tabs as TabsPrimitive } from "@base-ui/react/tabs";
 import { cva, type VariantProps } from "class-variance-authority";
 
 import { cn } from "@/lib/utils";
 
-function Tabs({
+// URL sync (opt-in via `syncKey`): the active tab lives in `?<syncKey>=`, so
+// it survives a refresh and can be shared as a link. Triggers register their
+// values with the closest synced <Tabs> so a link naming a tab this viewer
+// can't see (most tabs are permission-gated) falls back to `defaultValue`,
+// and nested synced <Tabs> register their key so switching the outer tab
+// also clears the inner tab's param.
+interface TabsSyncContextValue {
+  registerValue: (value: string) => () => void;
+  registerChildKey: (key: string) => () => void;
+}
+
+const TabsSyncContext = createContext<TabsSyncContextValue | null>(null);
+
+type TabsProps = TabsPrimitive.Root.Props & {
+  /** Query param that mirrors the active tab, e.g. "tab". Omit for no sync (dialogs). */
+  syncKey?: string;
+};
+
+function Tabs({ syncKey, ...props }: TabsProps) {
+  if (syncKey) {
+    return <SyncedTabs syncKey={syncKey} {...props} />;
+  }
+  // Reset the context so triggers of an unsynced <Tabs> nested inside a
+  // synced one don't register with the outer one.
+  return (
+    <TabsSyncContext.Provider value={null}>
+      <TabsRoot {...props} />
+    </TabsSyncContext.Provider>
+  );
+}
+
+function SyncedTabs({
+  syncKey,
+  defaultValue,
+  onValueChange,
+  ...props
+}: TabsPrimitive.Root.Props & { syncKey: string }) {
+  const searchParams = useSearchParams();
+  const parent = useContext(TabsSyncContext);
+  const values = useRef(new Set<string>());
+  const childKeys = useRef(new Set<string>());
+
+  const fallback = defaultValue == null ? undefined : String(defaultValue);
+  const urlValue = searchParams.get(syncKey);
+  const value = urlValue ?? fallback;
+
+  const writeUrl = useCallback(
+    (next: string | null) => {
+      const params = new URLSearchParams(window.location.search);
+      if (next === null || next === fallback) {
+        params.delete(syncKey);
+      } else {
+        params.set(syncKey, next);
+      }
+      childKeys.current.forEach((key) => params.delete(key));
+      const query = params.toString();
+      window.history.replaceState(
+        null,
+        "",
+        `${window.location.pathname}${query ? `?${query}` : ""}${window.location.hash}`,
+      );
+    },
+    [syncKey, fallback],
+  );
+
+  // Triggers register in their own (earlier-running) effects, so by now the
+  // set holds every tab this viewer can actually see.
+  useEffect(() => {
+    if (urlValue !== null && !values.current.has(urlValue)) {
+      writeUrl(null);
+    }
+  }, [urlValue, writeUrl]);
+
+  useEffect(() => parent?.registerChildKey(syncKey), [parent, syncKey]);
+
+  const context = useMemo<TabsSyncContextValue>(
+    () => ({
+      registerValue: (v) => {
+        values.current.add(v);
+        return () => values.current.delete(v);
+      },
+      registerChildKey: (key) => {
+        childKeys.current.add(key);
+        return () => childKeys.current.delete(key);
+      },
+    }),
+    [],
+  );
+
+  return (
+    <TabsSyncContext.Provider value={context}>
+      <TabsRoot
+        {...props}
+        value={value}
+        onValueChange={(next, details) => {
+          writeUrl(String(next));
+          onValueChange?.(next, details);
+        }}
+      />
+    </TabsSyncContext.Provider>
+  );
+}
+
+function TabsRoot({
   className,
   orientation = "horizontal",
   ...props
@@ -54,6 +166,13 @@ function TabsList({
 }
 
 function TabsTrigger({ className, ...props }: TabsPrimitive.Tab.Props) {
+  const sync = useContext(TabsSyncContext);
+  const value = props.value == null ? null : String(props.value);
+  useEffect(
+    () => (sync && value !== null ? sync.registerValue(value) : undefined),
+    [sync, value],
+  );
+
   return (
     <TabsPrimitive.Tab
       data-slot="tabs-trigger"

@@ -95,7 +95,15 @@ export function AttendanceTab() {
   // submitted, so hide the entry point entirely for roles that hold
   // attendance.record but not terms.view (confirmed live: group_guide,
   // sports_officer, quran_teacher) instead of exposing a broken dialog.
-  const canRecordAttendance = canFilterByTerm;
+  const canRecordAttendance =
+    canFilterByTerm && (user?.permissions ?? []).includes("attendance.record");
+  // PUT/DELETE /attendance/{id} need attendance.record too (a parent holds
+  // attendance.view only). The BE additionally limits a non-oversight user
+  // to records of their own group/circle/activities (AccessScope).
+  const canEditRecords = (user?.permissions ?? []).includes(
+    "attendance.record",
+  );
+  const columnCount = canEditRecords ? 7 : 6;
   // /students/[id] is guarded on students.view + users.view together (see
   // lib/route-permissions.ts) - same permission pair used for the
   // /teachers/[id] "linkToProfile" pattern.
@@ -267,14 +275,16 @@ export function AttendanceTab() {
               <TableHead>التاريخ</TableHead>
               <TableHead>الحالة</TableHead>
               <TableHead>ملاحظات</TableHead>
-              <TableHead className="text-right">الإجراءات</TableHead>
+              {canEditRecords ? (
+                <TableHead className="text-right">الإجراءات</TableHead>
+              ) : null}
             </TableRow>
           </TableHeader>
           <TableBody>
             {loading ? (
               Array.from({ length: 5 }).map((_, i) => (
                 <TableRow key={i}>
-                  {Array.from({ length: 7 }).map((__, j) => (
+                  {Array.from({ length: columnCount }).map((__, j) => (
                     <TableCell key={j}>
                       <Skeleton className="h-4 w-full max-w-28" />
                     </TableCell>
@@ -283,7 +293,7 @@ export function AttendanceTab() {
               ))
             ) : error ? (
               <TableRow>
-                <TableCell colSpan={7} className="py-10 text-center">
+                <TableCell colSpan={columnCount} className="py-10 text-center">
                   <div className="flex flex-col items-center gap-3 text-sm text-muted-foreground">
                     <AlertCircle className="size-6 text-destructive" />
                     {error}
@@ -295,7 +305,7 @@ export function AttendanceTab() {
               </TableRow>
             ) : records.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={7} className="py-10 text-center">
+                <TableCell colSpan={columnCount} className="py-10 text-center">
                   <div className="flex flex-col items-center gap-2 text-sm text-muted-foreground">
                     <ClipboardCheck className="size-6" />
                     لا يوجد سجلات حضور مطابقة.
@@ -344,32 +354,36 @@ export function AttendanceTab() {
                   <TableCell className="max-w-50 whitespace-normal text-muted-foreground">
                     {record.notes ?? "-"}
                   </TableCell>
-                  <TableCell
-                    className="text-left"
-                    onClick={(e) => e.stopPropagation()}
-                  >
-                    <DropdownMenu>
-                      <DropdownMenuTrigger
-                        render={<Button variant="ghost" size="icon-sm" />}
-                      >
-                        <MoreVertical className="size-4" />
-                      </DropdownMenuTrigger>
-                      <DropdownMenuContent align="end">
-                        <DropdownMenuItem onClick={() => setEditTarget(record)}>
-                          <Pencil className="size-4" />
-                          تعديل
-                        </DropdownMenuItem>
-                        <DropdownMenuSeparator />
-                        <DropdownMenuItem
-                          variant="destructive"
-                          onClick={() => setDeleteTarget(record)}
+                  {canEditRecords ? (
+                    <TableCell
+                      className="text-left"
+                      onClick={(e) => e.stopPropagation()}
+                    >
+                      <DropdownMenu>
+                        <DropdownMenuTrigger
+                          render={<Button variant="ghost" size="icon-sm" />}
                         >
-                          <Trash2 className="size-4" />
-                          حذف
-                        </DropdownMenuItem>
-                      </DropdownMenuContent>
-                    </DropdownMenu>
-                  </TableCell>
+                          <MoreVertical className="size-4" />
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end">
+                          <DropdownMenuItem
+                            onClick={() => setEditTarget(record)}
+                          >
+                            <Pencil className="size-4" />
+                            تعديل
+                          </DropdownMenuItem>
+                          <DropdownMenuSeparator />
+                          <DropdownMenuItem
+                            variant="destructive"
+                            onClick={() => setDeleteTarget(record)}
+                          >
+                            <Trash2 className="size-4" />
+                            حذف
+                          </DropdownMenuItem>
+                        </DropdownMenuContent>
+                      </DropdownMenu>
+                    </TableCell>
+                  ) : null}
                 </TableRow>
               ))
             )}

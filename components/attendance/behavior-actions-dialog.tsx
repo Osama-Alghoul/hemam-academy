@@ -19,6 +19,7 @@ import {
 } from "@/components/ui/dialog";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { toast } from "@/components/ui/toast";
+import { useUser } from "@/components/user-context";
 
 export interface BehaviorActionsDialogProps {
   incidentId: number | null;
@@ -29,6 +30,10 @@ export function BehaviorActionsDialog({
   incidentId,
   onOpenChange,
 }: BehaviorActionsDialogProps) {
+  const { user } = useUser();
+  const canAddAction = (user?.permissions ?? []).includes(
+    "behavior.action_store",
+  );
   const [incident, setIncident] = useState<BehaviorIncidentResource | null>(
     null,
   );
@@ -124,29 +129,31 @@ export function BehaviorActionsDialog({
           </div>
         )}
 
-        <div className="flex items-end gap-2 border-t border-border pt-4">
-          <Field className="flex-1">
-            <FieldLabel htmlFor="new-action">إجراء جديد</FieldLabel>
-            <Input
-              id="new-action"
-              value={actionTaken}
-              onChange={(e) => setActionTaken(e.target.value)}
-              placeholder="مثال: التواصل مع ولي الأمر"
-            />
-          </Field>
-          <Button
-            type="button"
-            disabled={isPending || !actionTaken.trim()}
-            onClick={handleAdd}
-          >
-            {isPending ? (
-              <Loader2 className="size-4 animate-spin" />
-            ) : (
-              <Plus className="size-4" />
-            )}
-            إضافة
-          </Button>
-        </div>
+        {canAddAction ? (
+          <div className="flex items-end gap-2 border-t border-border pt-4">
+            <Field className="flex-1">
+              <FieldLabel htmlFor="new-action">إجراء جديد</FieldLabel>
+              <Input
+                id="new-action"
+                value={actionTaken}
+                onChange={(e) => setActionTaken(e.target.value)}
+                placeholder="مثال: التواصل مع ولي الأمر"
+              />
+            </Field>
+            <Button
+              type="button"
+              disabled={isPending || !actionTaken.trim()}
+              onClick={handleAdd}
+            >
+              {isPending ? (
+                <Loader2 className="size-4 animate-spin" />
+              ) : (
+                <Plus className="size-4" />
+              )}
+              إضافة
+            </Button>
+          </div>
+        ) : null}
       </DialogContent>
     </Dialog>
   );

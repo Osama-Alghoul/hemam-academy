@@ -11,6 +11,7 @@ import {
 } from "@/components/sports-activities/sports-activities-management";
 import { SportsActivityWorkspace } from "@/components/sports-activities/sports-activity-workspace";
 import { Badge } from "@/components/ui/badge";
+import { hasOversightRole } from "@/lib/roles";
 
 function Field({ label, value }: { label: string; value: string }) {
   return (
@@ -50,8 +51,12 @@ export default async function SportsActivityDetailPage({
   }
 
   const permissions = user.permissions ?? [];
-  const canPrepare = permissions.includes("sports.prepare");
-  const canEvaluate = permissions.includes("sports.evaluate");
+  // A non-oversight viewer (sports_officer) may only prepare/evaluate the
+  // activities they coach (BE AccessScope); a parent only views.
+  const ownsActivity =
+    hasOversightRole(user.roles) || activity.coach_id === user.id;
+  const canPrepare = ownsActivity && permissions.includes("sports.prepare");
+  const canEvaluate = ownsActivity && permissions.includes("sports.evaluate");
 
   return (
     <main className="mx-auto max-w-375 space-y-7 p-5 md:p-9">

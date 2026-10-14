@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/app/actions/auth";
 import { getRouteGuard } from "@/lib/route-permissions";
 import { SportsActivitiesManagement } from "@/components/sports-activities/sports-activities-management";
+import { hasOversightRole } from "@/lib/roles";
 
 export default async function SportsActivitiesPage() {
   const user = await getCurrentUser();
@@ -40,6 +41,9 @@ export default async function SportsActivitiesPage() {
           permissions.includes("terms.view")
         }
         canDelete={permissions.includes("sports.delete")}
+        // A non-oversight viewer may only edit/delete activities they coach
+        // (BE AccessScope); the list is already limited to theirs.
+        ownCoachId={hasOversightRole(user.roles) ? null : user.id}
       />
     </main>
   );

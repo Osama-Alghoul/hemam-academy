@@ -48,10 +48,12 @@ export interface StudentResource {
   father_phone?: string | null;
   health_insurance?: string | null;
   is_active: boolean;
-  // is_paid is always present (derived, same audience as students.view).
+  // is_paid is omitted for teachers / guides / sports officers (BE
+  // AccessScope::canSeePrivateStudentData), together with the phones and
+  // health insurance.
   // The rest only arrive when the viewer holds financial.view (super_admin
   // only) - absent for everyone else, not null.
-  is_paid: boolean;
+  is_paid?: boolean;
   amount_paid?: number;
   discount_name?: string | null;
   discount_value?: number;

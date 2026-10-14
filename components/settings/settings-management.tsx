@@ -6,7 +6,7 @@ import { PermissionsTab } from "./permissions-tab";
 
 export function SettingsManagement() {
   return (
-    <Tabs defaultValue="roles">
+    <Tabs syncKey="tab" defaultValue="roles">
       <TabsList>
         <TabsTrigger value="roles">الأدوار</TabsTrigger>
         <TabsTrigger value="permissions">الصلاحيات</TabsTrigger>

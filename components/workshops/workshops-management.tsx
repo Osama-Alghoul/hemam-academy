@@ -21,7 +21,7 @@ export function WorkshopsManagement() {
   const defaultTab = canSeeWorkshops ? "workshops" : "preparations";
 
   return (
-    <Tabs defaultValue={defaultTab}>
+    <Tabs syncKey="tab" defaultValue={defaultTab}>
       <TabsList>
         {canSeeWorkshops ? (
           <TabsTrigger value="workshops">الدورات والورش</TabsTrigger>

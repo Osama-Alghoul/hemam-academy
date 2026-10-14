@@ -45,7 +45,7 @@ export function AttendanceManagement() {
       : "records";
 
   return (
-    <Tabs defaultValue={defaultTab}>
+    <Tabs syncKey="tab" defaultValue={defaultTab}>
       <TabsList>
         {canSeeAttendanceTab ? (
           <TabsTrigger value="attendance">الحضور والغياب</TabsTrigger>
@@ -57,7 +57,7 @@ export function AttendanceManagement() {
       {canSeeAttendanceTab ? (
         <TabsContent value="attendance" className="mt-5">
           {canSeeAttendanceOverview ? (
-            <Tabs defaultValue={attendanceSubTab}>
+            <Tabs syncKey="view" defaultValue={attendanceSubTab}>
               <TabsList variant="line">
                 {canSeeGroups ? (
                   <TabsTrigger value="groups">المجموعات</TabsTrigger>
@@ -89,7 +89,7 @@ export function AttendanceManagement() {
       {canSeeBehaviorTab ? (
         <TabsContent value="behavior" className="mt-5">
           {canSeeBehaviorOverview && canSeeGroups ? (
-            <Tabs defaultValue="overview">
+            <Tabs syncKey="view" defaultValue="overview">
               <TabsList variant="line">
                 <TabsTrigger value="overview">المجموعات</TabsTrigger>
                 <TabsTrigger value="records">كل السجلات</TabsTrigger>

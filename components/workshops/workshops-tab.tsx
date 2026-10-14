@@ -61,6 +61,8 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { toast } from "@/components/ui/toast";
+import { useUser } from "@/components/user-context";
+import { hasOversightRole } from "@/lib/roles";
 import { WorkshopFormDialog } from "./workshop-form-dialog";
 
 const PER_PAGE = 10;
@@ -72,6 +74,17 @@ type DialogState = {
 
 export function WorkshopsTab() {
   const router = useRouter();
+  const { user } = useUser();
+  const permissions = user?.permissions ?? [];
+  // Managing the workshop catalog is oversight-only BE-side (AccessScope),
+  // whatever the permission matrix says: a group_guide only views the
+  // workshops of their own groups.
+  const isOversight = hasOversightRole(user?.roles);
+  const canCreate = isOversight && permissions.includes("workshops.create");
+  const canEdit = isOversight && permissions.includes("workshops.edit");
+  const canDelete = isOversight && permissions.includes("workshops.delete");
+  const hasRowActions = canEdit || canDelete;
+  const columnCount = hasRowActions ? 7 : 6;
   const [workshops, setWorkshops] = useState<WorkshopResource[]>([]);
   const [meta, setMeta] = useState<PaginationMeta | null>(null);
   const [loading, setLoading] = useState(true);
@@ -191,10 +204,12 @@ export function WorkshopsTab() {
               ))}
             </SelectContent>
           </Select>
-          <Button onClick={() => setDialogState({ mode: "create" })}>
-            <Plus className="size-4" />
-            إضافة دورة
-          </Button>
+          {canCreate ? (
+            <Button onClick={() => setDialogState({ mode: "create" })}>
+              <Plus className="size-4" />
+              إضافة دورة
+            </Button>
+          ) : null}
         </div>
       </div>
 
@@ -208,14 +223,16 @@ export function WorkshopsTab() {
               <TableHead>الوقت</TableHead>
               <TableHead>المجموعة</TableHead>
               <TableHead>الحالة</TableHead>
-              <TableHead className="text-right">الإجراءات</TableHead>
+              {hasRowActions ? (
+                <TableHead className="text-right">الإجراءات</TableHead>
+              ) : null}
             </TableRow>
           </TableHeader>
           <TableBody>
             {loading ? (
               Array.from({ length: 4 }).map((_, i) => (
                 <TableRow key={i}>
-                  {Array.from({ length: 7 }).map((__, j) => (
+                  {Array.from({ length: columnCount }).map((__, j) => (
                     <TableCell key={j}>
                       <Skeleton className="h-4 w-full max-w-28" />
                     </TableCell>
@@ -224,7 +241,7 @@ export function WorkshopsTab() {
               ))
             ) : error ? (
               <TableRow>
-                <TableCell colSpan={7} className="py-10 text-center">
+                <TableCell colSpan={columnCount} className="py-10 text-center">
                   <div className="flex flex-col items-center gap-3 text-sm text-muted-foreground">
                     <AlertCircle className="size-6 text-destructive" />
                     {error}
@@ -240,7 +257,7 @@ export function WorkshopsTab() {
               </TableRow>
             ) : workshops.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={7} className="py-10 text-center">
+                <TableCell colSpan={columnCount} className="py-10 text-center">
                   <div className="flex flex-col items-center gap-2 text-sm text-muted-foreground">
                     <CalendarDays className="size-6" />
                     لا يوجد دورات مطابقة.
@@ -272,36 +289,44 @@ export function WorkshopsTab() {
                       {workshop.is_active ? "مفعّلة" : "معطّلة"}
                     </Badge>
                   </TableCell>
-                  <TableCell
-                    className="text-left"
-                    onClick={(e) => e.stopPropagation()}
-                  >
-                    <DropdownMenu>
-                      <DropdownMenuTrigger
-                        render={<Button variant="ghost" size="icon-sm" />}
-                      >
-                        <MoreVertical className="size-4" />
-                      </DropdownMenuTrigger>
-                      <DropdownMenuContent align="end">
-                        <DropdownMenuItem
-                          onClick={() =>
-                            setDialogState({ mode: "edit", workshop })
-                          }
+                  {hasRowActions ? (
+                    <TableCell
+                      className="text-left"
+                      onClick={(e) => e.stopPropagation()}
+                    >
+                      <DropdownMenu>
+                        <DropdownMenuTrigger
+                          render={<Button variant="ghost" size="icon-sm" />}
                         >
-                          <Pencil className="size-4" />
-                          تعديل
-                        </DropdownMenuItem>
-                        <DropdownMenuSeparator />
-                        <DropdownMenuItem
-                          variant="destructive"
-                          onClick={() => setDeleteTarget(workshop)}
-                        >
-                          <Trash2 className="size-4" />
-                          حذف
-                        </DropdownMenuItem>
-                      </DropdownMenuContent>
-                    </DropdownMenu>
-                  </TableCell>
+                          <MoreVertical className="size-4" />
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end">
+                          {canEdit ? (
+                            <DropdownMenuItem
+                              onClick={() =>
+                                setDialogState({ mode: "edit", workshop })
+                              }
+                            >
+                              <Pencil className="size-4" />
+                              تعديل
+                            </DropdownMenuItem>
+                          ) : null}
+                          {canEdit && canDelete ? (
+                            <DropdownMenuSeparator />
+                          ) : null}
+                          {canDelete ? (
+                            <DropdownMenuItem
+                              variant="destructive"
+                              onClick={() => setDeleteTarget(workshop)}
+                            >
+                              <Trash2 className="size-4" />
+                              حذف
+                            </DropdownMenuItem>
+                          ) : null}
+                        </DropdownMenuContent>
+                      </DropdownMenu>
+                    </TableCell>
+                  ) : null}
                 </TableRow>
               ))
             )}

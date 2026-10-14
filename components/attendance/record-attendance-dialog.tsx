@@ -43,6 +43,7 @@ import {
 } from "@/components/ui/dialog";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { toast } from "@/components/ui/toast";
+import { fieldRoleDomains, hasOversightRole } from "@/lib/roles";
 
 const typeLabels: Record<AttendanceType, string> = {
   educational: "تعليمي (مجموعة)",
@@ -108,6 +109,16 @@ export function RecordAttendanceDialog({
   // - a narrower set that always also held the matching list permission).
   const canListGroups = permissions.includes("groups.view");
   const canListCircles = permissions.includes("quran_circles.view");
+  // A non-oversight user may only record for their own group / circle /
+  // activities (enforced BE-side by AccessScope): offer only the types their
+  // field roles cover (never "general") and only their own groups/circles.
+  const ownOnly = !hasOversightRole(user?.roles);
+  const allowedTypes: AttendanceType[] = ownOnly
+    ? fieldRoleDomains(user?.roles).map((d) => (d === "quran" ? "quranic" : d))
+    : (Object.keys(typeLabels) as AttendanceType[]);
+  const allowedTypeLabels = Object.fromEntries(
+    allowedTypes.map((t) => [t, typeLabels[t]]),
+  ) as Record<AttendanceType, string>;
 
   const [terms, setTerms] = useState<AcademicTermResource[]>([]);
   const [groups, setGroups] = useState<GroupResource[]>([]);
@@ -115,7 +126,9 @@ export function RecordAttendanceDialog({
   const [allStudents, setAllStudents] = useState<StudentResource[]>([]);
 
   const [termId, setTermId] = useState("");
-  const [type, setType] = useState<AttendanceType>(presetType ?? "educational");
+  const [type, setType] = useState<AttendanceType>(
+    presetType ?? allowedTypes[0] ?? "educational",
+  );
   const [date, setDate] = useState(todayIso());
   const [groupId, setGroupId] = useState(
     presetGroupId ? String(presetGroupId) : "",
@@ -157,13 +170,23 @@ export function RecordAttendanceDialog({
       }
     });
     if (canListGroups) {
-      listGroups({ per_page: 100 }).then((r) => setGroups(r.items));
+      listGroups({ per_page: 100 }).then((r) =>
+        setGroups(
+          ownOnly
+            ? r.items.filter((g) => g.supervisor_id === user?.id)
+            : r.items,
+        ),
+      );
     }
     if (canListCircles) {
-      listQuranCircles({ per_page: 100 }).then((r) => setCircles(r.items));
+      listQuranCircles({ per_page: 100 }).then((r) =>
+        setCircles(
+          ownOnly ? r.items.filter((c) => c.teacher_id === user?.id) : r.items,
+        ),
+      );
     }
     listStudents({ per_page: 100 }).then((r) => setAllStudents(r.items));
-  }, [open, canListGroups, canListCircles]);
+  }, [open, canListGroups, canListCircles, ownOnly, user?.id]);
 
   useEffect(() => {
     if (!open || groups.length === 0) {
@@ -391,7 +414,7 @@ export function RecordAttendanceDialog({
             <Field>
               <FieldLabel>النوع</FieldLabel>
               <Select
-                items={typeLabels}
+                items={allowedTypeLabels}
                 value={type}
                 onValueChange={(v) => setType(v as AttendanceType)}
               >
@@ -399,7 +422,7 @@ export function RecordAttendanceDialog({
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  {Object.entries(typeLabels).map(([value, label]) => (
+                  {Object.entries(allowedTypeLabels).map(([value, label]) => (
                     <SelectItem key={value} value={value}>
                       {label}
                     </SelectItem>

@@ -16,6 +16,7 @@ import {
 import type { PreparationAttachmentResource } from "@/lib/api/resources/preparation-attachments";
 import { listGroups, type GroupResource } from "@/lib/api/resources/groups";
 import { useUser } from "@/components/user-context";
+import { hasOversightRole } from "@/lib/roles";
 import { PreparationAttachments } from "@/components/shared/preparation-attachments";
 import {
   listTerms,
@@ -163,9 +164,16 @@ export function WorkshopPreparationFormDialog({
       return;
     }
     listTerms({ per_page: 50 }).then((r) => setTerms(r.items));
-    listGroups({ per_page: 100 }).then((r) => setGroups(r.items));
+    // A group_guide may only prepare for their own groups (enforced BE-side
+    // by AccessScope); the workshops list is already scoped by the BE.
+    const ownOnly = !hasOversightRole(user?.roles);
+    listGroups({ per_page: 100 }).then((r) =>
+      setGroups(
+        ownOnly ? r.items.filter((g) => g.supervisor_id === user?.id) : r.items,
+      ),
+    );
     listWorkshops({ per_page: 100 }).then((r) => setWorkshops(r.items));
-  }, [open]);
+  }, [open, user?.roles, user?.id]);
 
   const {
     register,

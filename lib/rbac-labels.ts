@@ -111,6 +111,8 @@ export const permissionLabels: Record<string, string> = {
   "bug_reports.view": "عرض بلاغات وتظلمات أخطاء النظام",
   "bug_reports.manage": "إدارة وتحديث حالة بلاغات أخطاء النظام",
   "financial.view": "عرض التقرير المالي ومبالغ الاشتراكات والخصومات",
+  "student_points.adjust": "إضافة/خصم نقاط يدوية لطالب",
+  "student_points.add": "إضافة نقاط لطالب (بدون خصم)",
   "staff_evaluations.view": "عرض تقييمات الكادر الميدانية",
   "staff_evaluations.create": "إدخال تقييم ميداني لعضو كادر",
   "student_logs.view": "عرض سجل تعديلات الطلاب (آخر 30 يوماً)",

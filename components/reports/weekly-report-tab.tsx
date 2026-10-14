@@ -26,11 +26,12 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import type { XlsSheet } from "@/lib/export-xls";
+import type { ReportDomain } from "@/lib/roles";
 import { n } from "@/lib/report-utils";
 import { ExportReportButton } from "./export-report-button";
 import { ReportStatCard } from "./report-stat-card";
 
-type Domain = "educational" | "quran";
+type Domain = Exclude<ReportDomain, "sports">;
 
 const domainLabels: Record<Domain, string> = {
   educational: "تربوي",
@@ -100,6 +101,8 @@ function buildQuranSheets(report: WeeklyQuranReport): XlsSheet[] {
 
 export interface WeeklyReportTabProps {
   canExport: boolean;
+  // The weekly domains this viewer has a scope in (lib/roles.ts reportScope).
+  domains: Domain[];
   canFilterByGroup: boolean;
   canFilterByCircle: boolean;
 }
@@ -108,8 +111,9 @@ export function WeeklyReportTab({
   canExport,
   canFilterByGroup,
   canFilterByCircle,
+  domains,
 }: WeeklyReportTabProps) {
-  const [domain, setDomain] = useState<Domain>("educational");
+  const [domain, setDomain] = useState<Domain>(domains[0] ?? "educational");
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
 
@@ -148,7 +152,7 @@ export function WeeklyReportTab({
     <div className="space-y-5">
       <div className="flex flex-wrap items-center gap-2">
         <Select
-          items={domainLabels}
+          items={Object.fromEntries(domains.map((d) => [d, domainLabels[d]]))}
           value={domain}
           onValueChange={(v) => setDomain(v as Domain)}
         >
@@ -156,9 +160,9 @@ export function WeeklyReportTab({
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            {Object.entries(domainLabels).map(([value, label]) => (
+            {domains.map((value) => (
               <SelectItem key={value} value={value}>
-                {label}
+                {domainLabels[value]}
               </SelectItem>
             ))}
           </SelectContent>

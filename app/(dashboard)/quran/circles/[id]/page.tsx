@@ -20,6 +20,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { hasOversightRole } from "@/lib/roles";
 
 function Field({ label, value }: { label: string; value: string }) {
   return (
@@ -92,9 +93,9 @@ export default async function QuranCircleDetailPage({
   // Full student profile route needs students.view + users.view together.
   const canOpenStudentProfile =
     permissions.includes("students.view") && permissions.includes("users.view");
-  const canAssignStudents = permissions.includes(
-    "quran_circles.assign_students",
-  );
+  const canAssignStudents =
+    hasOversightRole(user.roles) &&
+    permissions.includes("quran_circles.assign_students");
 
   return (
     <main className="mx-auto max-w-375 space-y-7 p-5 md:p-9">

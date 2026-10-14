@@ -46,6 +46,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import type { XlsSheet } from "@/lib/export-xls";
+import type { ReportDomain } from "@/lib/roles";
 import {
   absentStudentsSheet,
   attendanceSummarySheet,
@@ -55,7 +56,7 @@ import {
 import { ExportReportButton } from "./export-report-button";
 import { ReportStatCard } from "./report-stat-card";
 
-type Domain = "educational" | "sports" | "quran";
+type Domain = ReportDomain;
 
 const domainLabels: Record<Domain, string> = {
   educational: "تربوي",
@@ -141,6 +142,12 @@ export interface DailyReportTabProps {
   canFilterByGroup: boolean;
   canFilterByCircle: boolean;
   canExport: boolean;
+  // The domains this viewer has a scope in (see lib/roles.ts reportScope).
+  domains: Domain[];
+  // A scoped viewer only ever gets their own group/circle back from the BE,
+  // so an academy-wide group/circle filter would offer options that come
+  // back empty.
+  restricted: boolean;
 }
 
 function buildEducationalSheets(report: DailyEducationalReport): XlsSheet[] {
@@ -309,8 +316,10 @@ export function DailyReportTab({
   canFilterByGroup,
   canFilterByCircle,
   canExport,
+  domains,
+  restricted,
 }: DailyReportTabProps) {
-  const [domain, setDomain] = useState<Domain>("educational");
+  const [domain, setDomain] = useState<Domain>(domains[0] ?? "educational");
   const [date, setDate] = useState(todayIso());
   const [groupId, setGroupId] = useState("all");
   const [circleId, setCircleId] = useState("all");
@@ -325,21 +334,24 @@ export function DailyReportTab({
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
+  const showGroupFilter = canFilterByGroup && !restricted;
+  const showCircleFilter = canFilterByCircle && !restricted;
+
   useEffect(() => {
-    if (canFilterByGroup) {
+    if (showGroupFilter) {
       listGroups({ per_page: 100 })
         .then((r) => setGroups(r.items))
         .catch(() => setGroups([]));
     }
-  }, [canFilterByGroup]);
+  }, [showGroupFilter]);
 
   useEffect(() => {
-    if (canFilterByCircle) {
+    if (showCircleFilter) {
       listQuranCircles({ per_page: 100 })
         .then((r) => setCircles(r.items))
         .catch(() => setCircles([]));
     }
-  }, [canFilterByCircle]);
+  }, [showCircleFilter]);
 
   const fetchReport = useCallback(() => {
     setLoading(true);
@@ -374,7 +386,7 @@ export function DailyReportTab({
     <div className="space-y-5">
       <div className="flex flex-wrap items-center gap-2">
         <Select
-          items={domainLabels}
+          items={Object.fromEntries(domains.map((d) => [d, domainLabels[d]]))}
           value={domain}
           onValueChange={(v) => setDomain(v as Domain)}
         >
@@ -382,9 +394,9 @@ export function DailyReportTab({
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            {Object.entries(domainLabels).map(([value, label]) => (
+            {domains.map((value) => (
               <SelectItem key={value} value={value}>
-                {label}
+                {domainLabels[value]}
               </SelectItem>
             ))}
           </SelectContent>
@@ -395,7 +407,7 @@ export function DailyReportTab({
           onChange={(e) => setDate(e.target.value)}
           className="w-40"
         />
-        {domain === "educational" && canFilterByGroup ? (
+        {domain === "educational" && showGroupFilter ? (
           <Select
             items={{
               all: "كل المجموعات",
@@ -417,7 +429,7 @@ export function DailyReportTab({
             </SelectContent>
           </Select>
         ) : null}
-        {domain === "quran" && canFilterByCircle ? (
+        {domain === "quran" && showCircleFilter ? (
           <Select
             items={{
               all: "كل الحلقات",

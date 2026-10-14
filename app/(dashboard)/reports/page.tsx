@@ -2,7 +2,7 @@ import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/app/actions/auth";
 import { getRouteGuard } from "@/lib/route-permissions";
 import { ReportsView } from "@/components/reports/reports-view";
-import { hasStaffRole } from "@/lib/roles";
+import { hasStaffRole, reportScope } from "@/lib/roles";
 
 // reports.view itself is near-universal (every role holds it, including
 // student/parent), so it can't be used to gate the export button. Excel
@@ -27,6 +27,10 @@ export default async function ReportsPage() {
   const permissions = user.permissions ?? [];
   const roles = user.roles ?? [];
   const canExport = roles.some((role) => EXPORT_ROLES.includes(role));
+  // group_guide / quran_teacher / sports_officer see only their own group /
+  // circle / activities (enforced BE-side by AccessScope); an account with
+  // several of these roles gets each role's domain.
+  const { domains, restricted } = reportScope(roles);
 
   return (
     <main className="mx-auto max-w-375 space-y-7 p-5 md:p-9">
@@ -52,6 +56,8 @@ export default async function ReportsPage() {
           permissions.includes("students.view") &&
           permissions.includes("users.view")
         }
+        domains={domains}
+        restricted={restricted}
       />
     </main>
   );
