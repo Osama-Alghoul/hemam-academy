@@ -116,7 +116,8 @@ export interface StoreStudentRequest {
   national_id?: string | null;
   birth_date?: string | null;
   gender: Gender;
-  quran_path: QuranPathKey;
+  // Omitted for stages with no path (القائد الصغير); the BE defaults it.
+  quran_path?: QuranPathKey;
   educational_stage: EducationalStage;
   medical_notes?: string | null;
   // Optional extra contact/enrollment details. Leaving father_phone set with

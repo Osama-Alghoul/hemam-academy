@@ -52,7 +52,20 @@ import {
 } from "@/components/ui/field";
 import { toast } from "@/components/ui/toast";
 
-function buildSchema(mode: "create" | "edit") {
+// القائد الصغير students have no Quran path at all: the picker is disabled
+// and quran_path is left out of the request (the BE column defaults it).
+function stageHasNoPath(code: string, stages: EducationalStageResource[]) {
+  if (code === "young_leader") {
+    return true;
+  }
+  const stage = stages.find((s) => (s.code ?? String(s.id)) === code);
+  return stage?.name.includes("القائد الصغير") ?? false;
+}
+
+function buildSchema(
+  mode: "create" | "edit",
+  stages: EducationalStageResource[],
+) {
   return z
     .object({
       // Optional - not every student has a guardian on file. "none" is the
@@ -64,7 +77,7 @@ function buildSchema(mode: "create" | "edit") {
       national_id: z.string().trim().optional(),
       birth_date: z.string().trim().optional(),
       gender: z.enum(["male", "female"]),
-      quran_path: z.string().trim().min(1, "المسار القرآني مطلوب."),
+      quran_path: z.string().trim().optional(),
       educational_stage: z.string().trim().min(1, "الفئة مطلوبة."),
       medical_notes: z.string().trim().optional(),
       address: z.string().trim().optional(),
@@ -80,6 +93,16 @@ function buildSchema(mode: "create" | "edit") {
       password: z.string().optional(),
     })
     .superRefine((values, ctx) => {
+      if (
+        !values.quran_path &&
+        !stageHasNoPath(values.educational_stage, stages)
+      ) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["quran_path"],
+          message: "المسار القرآني مطلوب.",
+        });
+      }
       if (mode === "create" && values.create_user) {
         if (
           !values.email ||
@@ -156,7 +179,6 @@ export function StudentFormDialog({
   onSuccess,
 }: StudentFormDialogProps) {
   const [isPending, startTransition] = useTransition();
-  const schema = useMemo(() => buildSchema(mode), [mode]);
   const { user } = useUser();
   const canViewFinancial =
     user?.permissions.includes("financial.view") ?? false;
@@ -165,6 +187,7 @@ export function StudentFormDialog({
   // dynamic list (young_leader/al_rowad/tawaq/safir_al_safwa today) - fetch
   // live instead of hardcoding, same convention as quran_path/terms/etc.
   const [stages, setStages] = useState<EducationalStageResource[]>([]);
+  const schema = useMemo(() => buildSchema(mode, stages), [mode, stages]);
   // Same story for quran paths - used to be a fixed 2-value enum
   // (general/special), the BE now manages these dynamically too (4 today:
   // general/special/full_quran/15_juz, more can be added via GET/POST
@@ -248,15 +271,21 @@ export function StudentFormDialog({
   // decides quran_path; the picker is locked to it. The BE applies the same
   // rule, so this only keeps the form honest.
   const selectedStage = watch("educational_stage");
-  const fixedPath =
-    stages.find((s) => (s.code ?? String(s.id)) === selectedStage)
-      ?.default_quran_path ?? null;
+  const noPath = stageHasNoPath(selectedStage, stages);
+  const fixedPath = noPath
+    ? null
+    : (stages.find((s) => (s.code ?? String(s.id)) === selectedStage)
+        ?.default_quran_path ?? null);
   const currentPath = watch("quran_path");
   useEffect(() => {
-    if (fixedPath && currentPath !== fixedPath) {
+    if (noPath) {
+      if (currentPath) {
+        setValue("quran_path", "", { shouldValidate: true });
+      }
+    } else if (fixedPath && currentPath !== fixedPath) {
       setValue("quran_path", fixedPath, { shouldValidate: true });
     }
-  }, [fixedPath, currentPath, setValue]);
+  }, [noPath, fixedPath, currentPath, setValue]);
 
   function onSubmit(values: StudentFormValues) {
     startTransition(async () => {
@@ -264,6 +293,8 @@ export function StudentFormDialog({
         values.parent_profile_id && values.parent_profile_id !== "none"
           ? Number(values.parent_profile_id)
           : null;
+      const quranPath =
+        noPath || !values.quran_path ? {} : { quran_path: values.quran_path };
       const financialFields = canViewFinancial
         ? {
             amount_paid: values.amount_paid ? Number(values.amount_paid) : 0,
@@ -283,7 +314,7 @@ export function StudentFormDialog({
               national_id: values.national_id || null,
               birth_date: values.birth_date || null,
               gender: values.gender,
-              quran_path: values.quran_path,
+              ...quranPath,
               educational_stage: values.educational_stage,
               medical_notes: values.medical_notes || null,
               address: values.address || null,
@@ -307,7 +338,7 @@ export function StudentFormDialog({
               national_id: values.national_id || null,
               birth_date: values.birth_date || null,
               gender: values.gender,
-              quran_path: values.quran_path,
+              ...quranPath,
               educational_stage: values.educational_stage,
               medical_notes: values.medical_notes || null,
               address: values.address || null,
@@ -530,10 +561,14 @@ export function StudentFormDialog({
                       items={pathItems}
                       value={field.value}
                       onValueChange={field.onChange}
-                      disabled={fixedPath !== null}
+                      disabled={noPath || fixedPath !== null}
                     >
                       <SelectTrigger className="w-full">
-                        <SelectValue placeholder="اختر المسار القرآني" />
+                        <SelectValue
+                          placeholder={
+                            noPath ? "لا يوجد مسار" : "اختر المسار القرآني"
+                          }
+                        />
                       </SelectTrigger>
                       <SelectContent>
                         {Object.entries(pathItems).map(([value, label]) => (
