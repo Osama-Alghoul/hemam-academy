@@ -58,6 +58,25 @@ export function hasOversightRole(
   return (roles ?? []).some((role) => OVERSIGHT_ROLES.includes(role));
 }
 
+/**
+ * /points for a supervisor: quran_supervisor gets circle students,
+ * educational_supervisor group students (both add up). null = no limit
+ * (managers, or no supervisor role). Mirrors the BE's
+ * AccessScope::supervisorPointsDomains().
+ */
+export function supervisorPointsDomains(
+  roles: readonly string[] | null | undefined,
+): { circles: boolean; groups: boolean } | null {
+  const list = roles ?? [];
+  const managers = ["super_admin", "general_manager", "female_general_manager", "admin"];
+  if (list.some((role) => managers.includes(role))) {
+    return null;
+  }
+  const circles = list.includes("quran_supervisor");
+  const groups = list.includes("educational_supervisor");
+  return circles || groups ? { circles, groups } : null;
+}
+
 export type ReportDomain = "educational" | "quran" | "sports";
 
 /** Mirrors the BE's App\Support\AccessScope::OVERSIGHT_ROLES. */

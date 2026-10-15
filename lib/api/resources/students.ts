@@ -105,6 +105,8 @@ export interface StudentFilters {
   parent_id?: number;
   group_id?: number;
   quran_circle_id?: number;
+  // /points: limits a supervisor to their domain's students (circles and/or groups).
+  for_points?: boolean;
   per_page?: number;
   page?: number;
 }

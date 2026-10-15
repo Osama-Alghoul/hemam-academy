@@ -27,7 +27,7 @@ import {
   type StudentProgressionSummary,
 } from "@/lib/api/resources/student-progression";
 import { useUser } from "@/components/user-context";
-import { hasOversightRole } from "@/lib/roles";
+import { hasOversightRole, supervisorPointsDomains } from "@/lib/roles";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -80,9 +80,14 @@ export function PointsManagement() {
     (user?.permissions.includes("students.view") ?? false) &&
     (user?.permissions.includes("users.view") ?? false);
   const isOversight = hasOversightRole(user?.roles);
+  // A supervisor only gets their own domain (circles and/or groups).
+  const domains = supervisorPointsDomains(user?.roles);
   const canViewCircles =
-    user?.permissions.includes("quran_circles.view") ?? false;
-  const canViewGroups = user?.permissions.includes("groups.view") ?? false;
+    (user?.permissions.includes("quran_circles.view") ?? false) &&
+    (domains?.circles ?? true);
+  const canViewGroups =
+    (user?.permissions.includes("groups.view") ?? false) &&
+    (domains?.groups ?? true);
   const [teacherOptions, setTeacherOptions] = useState<TeacherOption[]>([]);
   const [teacherFilterValue, setTeacherFilterValue] = useState("all");
   const [students, setStudents] = useState<StudentResource[]>([]);
@@ -190,6 +195,7 @@ export function PointsManagement() {
       search: search || undefined,
       educational_stage: stageFilter !== "all" ? stageFilter : undefined,
       ...teacherFilter(teacherFilterValue),
+      for_points: true,
       page,
       per_page: PER_PAGE,
     })
