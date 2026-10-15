@@ -2,7 +2,12 @@
 
 import type { UserResource } from "@/lib/auth";
 import { apiFetch, performAction } from "../http";
-import type { ActionResponse } from "../types";
+import type { ActionResponse, PaginatedResult } from "../types";
+import {
+  listStudents,
+  type StudentFilters,
+  type StudentResource,
+} from "./students";
 
 export type ProgressionLevel = "level_1" | "level_2" | "level_3" | "ambassador";
 
@@ -110,6 +115,27 @@ export async function getStudentProgressions(
   return apiFetch<StudentProgressionSummary[]>(
     `/students/progression-summaries?student_ids=${studentIds.join(",")}`,
   );
+}
+
+/**
+ * One page of GET /students plus each student's progression, in a single
+ * Server Action round trip (the client runs Server Actions one at a time,
+ * so two separate calls would queue). Progressions are null if that
+ * second request fails, so the list still shows.
+ */
+export async function listStudentsWithProgressions(
+  filters?: StudentFilters,
+): Promise<{
+  result: PaginatedResult<StudentResource>;
+  progressions: StudentProgressionSummary[] | null;
+}> {
+  const result = await listStudents(filters);
+  const ids = result.items.map((s) => s.id);
+  const progressions =
+    ids.length === 0
+      ? []
+      : await getStudentProgressions(ids).catch(() => null);
+  return { result, progressions };
 }
 
 /** POST /students/{id}/initiatives - needs behavior.create. Returns the recalculated summary. */

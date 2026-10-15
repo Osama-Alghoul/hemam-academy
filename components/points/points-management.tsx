@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   AlertCircle,
@@ -12,22 +12,14 @@ import {
 } from "lucide-react";
 import type { PaginationMeta } from "@/lib/api/types";
 import { pastLastPage } from "@/lib/pagination";
-import {
-  listStudents,
-  type StudentResource,
-} from "@/lib/api/resources/students";
-import {
-  listEducationalStages,
-  type EducationalStageResource,
-} from "@/lib/api/resources/educational-stages";
-import { listQuranCircles } from "@/lib/api/resources/quran-circles";
-import { listGroups } from "@/lib/api/resources/groups";
+import type { StudentResource } from "@/lib/api/resources/students";
+import type { EducationalStageResource } from "@/lib/api/resources/educational-stages";
 import {
   getStudentProgressions,
+  listStudentsWithProgressions,
   type StudentProgressionSummary,
 } from "@/lib/api/resources/student-progression";
 import { useUser } from "@/components/user-context";
-import { hasOversightRole, supervisorPointsDomains } from "@/lib/roles";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -53,7 +45,7 @@ const PER_PAGE = 20;
 const COLUMN_COUNT = 10;
 
 /** "circle:<id>" / "group:<id>" -> picker label "<teacher> - <circle/group>". */
-type TeacherOption = { value: string; label: string };
+export type TeacherOption = { value: string; label: string };
 
 function teacherFilter(value: string) {
   const [kind, id] = value.split(":");
@@ -70,29 +62,25 @@ function teacherFilter(value: string) {
  * Manual points page. GET /students is scoped BE-side (AccessScope), so a
  * teacher / guide / sports officer only ever lists, and can only award, their
  * own students. Oversight roles see everyone and get a teacher picker to
- * narrow to one teacher's circle or group.
+ * narrow to one teacher's circle or group. The stage and teacher lists come
+ * from the server page, already filtered to what the viewer may pick.
  */
-export function PointsManagement() {
+export function PointsManagement({
+  stages,
+  teacherOptions,
+}: {
+  stages: EducationalStageResource[];
+  teacherOptions: TeacherOption[];
+}) {
   const router = useRouter();
   const { user } = useUser();
   // /students/[id] is guarded on students.view + users.view together.
   const canOpenProfile =
     (user?.permissions.includes("students.view") ?? false) &&
     (user?.permissions.includes("users.view") ?? false);
-  const isOversight = hasOversightRole(user?.roles);
-  // A supervisor only gets their own domain (circles and/or groups).
-  const domains = supervisorPointsDomains(user?.roles);
-  const canViewCircles =
-    (user?.permissions.includes("quran_circles.view") ?? false) &&
-    (domains?.circles ?? true);
-  const canViewGroups =
-    (user?.permissions.includes("groups.view") ?? false) &&
-    (domains?.groups ?? true);
-  const [teacherOptions, setTeacherOptions] = useState<TeacherOption[]>([]);
   const [teacherFilterValue, setTeacherFilterValue] = useState("all");
   const [students, setStudents] = useState<StudentResource[]>([]);
   const [meta, setMeta] = useState<PaginationMeta | null>(null);
-  const [stages, setStages] = useState<EducationalStageResource[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -104,7 +92,7 @@ export function PointsManagement() {
   const [selectedIds, setSelectedIds] = useState<Set<number>>(new Set());
   const [targets, setTargets] = useState<PointsStudent[]>([]);
   // Per-student progression, keyed by id. undefined = still loading,
-  // null = failed or not returned. One bulk request per page.
+  // null = failed or not returned. Loaded with the page's students.
   const [progressions, setProgressions] = useState<
     Record<number, StudentProgressionSummary | null>
   >({});
@@ -148,50 +136,14 @@ export function PointsManagement() {
     return () => clearTimeout(timer);
   }, [searchInput]);
 
-  useEffect(() => {
-    listEducationalStages({ is_active: true })
-      .then(setStages)
-      .catch(() => setStages([]));
-  }, []);
-
-  useEffect(() => {
-    if (!isOversight) {
-      return;
-    }
-    Promise.all([
-      canViewCircles
-        ? listQuranCircles({ per_page: 200 })
-            .then((r) =>
-              r.items.map((c) => ({
-                value: `circle:${c.id}`,
-                label: `${c.teacher?.name ?? "بدون معلم"} - حلقة ${c.name}`,
-              })),
-            )
-            .catch(() => [])
-        : Promise.resolve([]),
-      canViewGroups
-        ? listGroups({ per_page: 200 })
-            .then((r) =>
-              r.items.map((g) => ({
-                value: `group:${g.id}`,
-                label: `${g.supervisor?.name ?? "بدون موجه"} - مجموعة ${g.name}`,
-              })),
-            )
-            .catch(() => [])
-        : Promise.resolve([]),
-    ]).then(([circles, groups]) =>
-      setTeacherOptions(
-        [...circles, ...groups].sort((a, b) =>
-          a.label.localeCompare(b.label, "ar"),
-        ),
-      ),
-    );
-  }, [isOversight, canViewCircles, canViewGroups]);
+  // Drops a response that a newer filter/page change has already replaced.
+  const requestIdRef = useRef(0);
 
   const fetchStudents = useCallback(() => {
+    const requestId = ++requestIdRef.current;
     setLoading(true);
     setError(null);
-    listStudents({
+    listStudentsWithProgressions({
       search: search || undefined,
       educational_stage: stageFilter !== "all" ? stageFilter : undefined,
       ...teacherFilter(teacherFilterValue),
@@ -199,7 +151,10 @@ export function PointsManagement() {
       page,
       per_page: PER_PAGE,
     })
-      .then((result) => {
+      .then(({ result, progressions: summaries }) => {
+        if (requestId !== requestIdRef.current) {
+          return;
+        }
         const stepBackTo = pastLastPage(result.meta, page);
         if (stepBackTo !== null) {
           setPage(stepBackTo);
@@ -207,15 +162,24 @@ export function PointsManagement() {
         }
         setStudents(result.items);
         setMeta(result.meta);
-        loadProgressions(result.items.map((s) => s.id));
+        const byId = new Map((summaries ?? []).map((p) => [p.student_id, p]));
+        setProgressions(
+          Object.fromEntries(
+            result.items.map((st) => [st.id, byId.get(st.id) ?? null]),
+          ),
+        );
+        setLoading(false);
       })
       .catch((err: unknown) => {
+        if (requestId !== requestIdRef.current) {
+          return;
+        }
         setError(
           err instanceof Error ? err.message : "تعذر تحميل قائمة الطلاب.",
         );
-      })
-      .finally(() => setLoading(false));
-  }, [search, stageFilter, teacherFilterValue, page, loadProgressions]);
+        setLoading(false);
+      });
+  }, [search, stageFilter, teacherFilterValue, page]);
 
   useEffect(() => {
     fetchStudents();
@@ -286,7 +250,7 @@ export function PointsManagement() {
               ))}
             </SelectContent>
           </Select>
-          {isOversight && teacherOptions.length > 0 ? (
+          {teacherOptions.length > 0 ? (
             <Select
               items={{
                 all: "كل المعلمين",
