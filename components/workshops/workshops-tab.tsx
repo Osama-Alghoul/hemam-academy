@@ -64,6 +64,7 @@ import { toast } from "@/components/ui/toast";
 import { useUser } from "@/components/user-context";
 import { hasOversightRole } from "@/lib/roles";
 import { WorkshopFormDialog } from "./workshop-form-dialog";
+import { workshopGroupNames, workshopPresenterLabel } from "@/lib/workshops";
 
 const PER_PAGE = 10;
 
@@ -84,7 +85,7 @@ export function WorkshopsTab() {
   const canEdit = isOversight && permissions.includes("workshops.edit");
   const canDelete = isOversight && permissions.includes("workshops.delete");
   const hasRowActions = canEdit || canDelete;
-  const columnCount = hasRowActions ? 7 : 6;
+  const columnCount = hasRowActions ? 8 : 7;
   const [workshops, setWorkshops] = useState<WorkshopResource[]>([]);
   const [meta, setMeta] = useState<PaginationMeta | null>(null);
   const [loading, setLoading] = useState(true);
@@ -221,7 +222,8 @@ export function WorkshopsTab() {
               <TableHead>الموضوع</TableHead>
               <TableHead>الفئة المستهدفة</TableHead>
               <TableHead>الوقت</TableHead>
-              <TableHead>المجموعة</TableHead>
+              <TableHead>المجموعات</TableHead>
+              <TableHead>المقدّم</TableHead>
               <TableHead>الحالة</TableHead>
               {hasRowActions ? (
                 <TableHead className="text-right">الإجراءات</TableHead>
@@ -283,7 +285,10 @@ export function WorkshopsTab() {
                       ? `${workshop.start_time}${workshop.end_time ? ` - ${workshop.end_time}` : ""}`
                       : "-"}
                   </TableCell>
-                  <TableCell>{workshop.group_name ?? "-"}</TableCell>
+                  <TableCell className="whitespace-normal">
+                    {workshopGroupNames(workshop) ?? "عامة"}
+                  </TableCell>
+                  <TableCell>{workshopPresenterLabel(workshop) ?? "-"}</TableCell>
                   <TableCell>
                     <Badge variant={workshop.is_active ? "default" : "outline"}>
                       {workshop.is_active ? "مفعّلة" : "معطّلة"}

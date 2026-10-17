@@ -66,6 +66,7 @@ import {
 import { toast } from "@/components/ui/toast";
 import { StudentRosterDialog } from "@/components/shared/student-roster-dialog";
 import { GroupFormDialog } from "./group-form-dialog";
+import { groupGuideNames } from "@/lib/groups";
 
 const PER_PAGE = 10;
 
@@ -229,7 +230,7 @@ export function GroupsTab() {
           <TableHeader>
             <TableRow>
               <TableHead>الاسم</TableHead>
-              <TableHead>الموجّه</TableHead>
+              <TableHead>الموجّهون</TableHead>
               <TableHead>النوع</TableHead>
               <TableHead>عدد الطلاب</TableHead>
               <TableHead>الحالة</TableHead>
@@ -288,7 +289,7 @@ export function GroupsTab() {
                   <TableCell className="whitespace-normal font-semibold text-foreground">
                     {group.name}
                   </TableCell>
-                  <TableCell>{group.supervisor?.name ?? "-"}</TableCell>
+                  <TableCell>{groupGuideNames(group) ?? "-"}</TableCell>
                   <TableCell>
                     {genderLabels[group.gender] ?? group.gender}
                   </TableCell>

@@ -51,6 +51,7 @@ import {
   FieldLabel,
 } from "@/components/ui/field";
 import { toast } from "@/components/ui/toast";
+import { groupGuideIds } from "@/lib/groups";
 
 const schema = z.object({
   academic_term_id: z.string().trim().min(1, "الفصل الدراسي مطلوب."),
@@ -169,7 +170,7 @@ export function WorkshopPreparationFormDialog({
     const ownOnly = !hasOversightRole(user?.roles);
     listGroups({ per_page: 100 }).then((r) =>
       setGroups(
-        ownOnly ? r.items.filter((g) => g.supervisor_id === user?.id) : r.items,
+        ownOnly ? r.items.filter((g) => groupGuideIds(g).includes(user?.id ?? -1)) : r.items,
       ),
     );
     listWorkshops({ per_page: 100 }).then((r) => setWorkshops(r.items));

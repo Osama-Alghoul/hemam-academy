@@ -17,6 +17,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { groupGuideNames } from "@/lib/groups";
 
 function Field({ label, value }: { label: string; value: string }) {
   return (
@@ -98,7 +99,7 @@ export default async function GroupDetailPage({
           بيانات المجموعة
         </h3>
         <dl className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          <Field label="الموجّه" value={group.supervisor?.name ?? "-"} />
+          <Field label="الموجّهون" value={groupGuideNames(group) ?? "-"} />
           <Field
             label="الفصل الدراسي"
             value={group.academic_term?.name ?? "-"}

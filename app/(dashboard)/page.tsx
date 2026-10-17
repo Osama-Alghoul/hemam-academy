@@ -6,9 +6,12 @@ import { SportsOfficerDashboard } from "@/components/dashboard/sports-officer-da
 import { EducationalSupervisorDashboard } from "@/components/dashboard/educational-supervisor-dashboard";
 import { QuranSupervisorDashboard } from "@/components/dashboard/quran-supervisor-dashboard";
 import { GenericDashboard } from "@/components/dashboard/generic-dashboard";
+import { MyWorkshopsCard } from "@/components/dashboard/my-workshops-card";
 import { getCurrentUser } from "@/app/actions/auth";
 import { getAdminDashboard } from "@/lib/api/resources/dashboard";
 import { getAttendanceSummary } from "@/lib/api/resources/attendance";
+import { listMyWorkshops } from "@/lib/api/resources/workshops";
+import { hasStaffRole } from "@/lib/roles";
 
 const arabicWeekday = new Intl.DateTimeFormat("ar", { weekday: "long" });
 
@@ -95,6 +98,11 @@ export default async function Page() {
   const hasRoleDashboard =
     hasAlwaysOnDashboard || isQuranTeacher || isGroupGuide || isSportsOfficer;
 
+  // Workshops this account presents - any staff role can be a presenter.
+  const myWorkshops = hasStaffRole(roles)
+    ? await listMyWorkshops().catch(() => [])
+    : [];
+
   return (
     <main className="mx-auto max-w-375 space-y-7 p-5 md:p-9">
       <section>
@@ -115,6 +123,10 @@ export default async function Page() {
       {isSportsOfficer ? (
         <SportsOfficerDashboard hideWhenEmpty={hasAlwaysOnDashboard} />
       ) : null}
+      <MyWorkshopsCard
+        workshops={myWorkshops}
+        canOpen={permissions.includes("workshops.view")}
+      />
       {isParent ? <ParentDashboard /> : null}
       {!hasRoleDashboard && user ? <GenericDashboard user={user} /> : null}
     </main>

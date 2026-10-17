@@ -16,8 +16,12 @@ export interface GroupResource {
   id: number;
   academic_term_id: number;
   academic_term?: { id: number; name: string; code: string };
+  // The primary guide (the first of supervisors). A group can have several
+  // guides: supervisor_ids/supervisors are the full list.
   supervisor_id: number | null;
   supervisor?: { id: number; name: string; email: string };
+  supervisor_ids?: number[];
+  supervisors?: { id: number; name: string; email: string }[];
   name: string;
   description: string | null;
   gender: GroupGender;
@@ -45,7 +49,7 @@ export interface GroupFilters {
 
 export interface StoreGroupRequest {
   academic_term_id: number;
-  supervisor_id?: number | null;
+  supervisor_ids?: number[];
   name: string;
   description?: string | null;
   gender?: GroupGender | null;
@@ -57,7 +61,7 @@ export interface StoreGroupRequest {
 
 export interface UpdateGroupRequest {
   academic_term_id?: number;
-  supervisor_id?: number | null;
+  supervisor_ids?: number[];
   name?: string;
   description?: string | null;
   gender?: GroupGender | null;
@@ -77,7 +81,7 @@ export async function getGroup(id: number): Promise<GroupResource> {
   return apiFetch<GroupResource>(`/groups/${id}`);
 }
 
-/** GET /groups/my - the group where supervisor_id is the current user (404 if unassigned). */
+/** GET /groups/my - a group the current user is one of the guides of (404 if unassigned). */
 export async function getMyGroup(): Promise<GroupResource> {
   return apiFetch<GroupResource>("/groups/my");
 }

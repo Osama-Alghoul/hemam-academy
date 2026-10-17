@@ -44,6 +44,7 @@ import {
 import { Field, FieldLabel } from "@/components/ui/field";
 import { toast } from "@/components/ui/toast";
 import { fieldRoleDomains, hasOversightRole } from "@/lib/roles";
+import { groupGuideIds } from "@/lib/groups";
 
 const typeLabels: Record<AttendanceType, string> = {
   educational: "تعليمي (مجموعة)",
@@ -173,7 +174,7 @@ export function RecordAttendanceDialog({
       listGroups({ per_page: 100 }).then((r) =>
         setGroups(
           ownOnly
-            ? r.items.filter((g) => g.supervisor_id === user?.id)
+            ? r.items.filter((g) => groupGuideIds(g).includes(user?.id ?? -1))
             : r.items,
         ),
       );

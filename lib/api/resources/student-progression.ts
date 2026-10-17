@@ -166,12 +166,12 @@ export interface StudentPointAdjustmentResource {
 export interface StorePointAdjustmentRequest {
   academic_term_id?: number | null;
   axis: ProgressionAxis;
-  /** Signed - positive to add, negative to subtract. Never 0. */
+  /** Positive only - nobody deducts points; a wrong entry is edited or deleted. */
   points: number;
   reason: string;
 }
 
-/** GET /students/{id}/point-adjustments - needs student_points.adjust (super_admin only). */
+/** GET /students/{id}/point-adjustments - needs student_points.adjust or student_points.manage. */
 export async function listPointAdjustments(
   studentId: number,
 ): Promise<StudentPointAdjustmentResource[]> {
@@ -180,7 +180,7 @@ export async function listPointAdjustments(
   );
 }
 
-/** POST /students/{id}/point-adjustments - needs student_points.adjust. Returns the recalculated summary. */
+/** POST /students/{id}/point-adjustments - needs student_points.add or .adjust. Returns the recalculated summary. */
 export async function addPointAdjustment(
   studentId: number,
   input: StorePointAdjustmentRequest,
@@ -189,6 +189,32 @@ export async function addPointAdjustment(
     `/students/${studentId}/point-adjustments`,
     { method: "POST", body: JSON.stringify(input) },
   );
+}
+
+export interface UpdatePointAdjustmentRequest {
+  axis?: ProgressionAxis;
+  points?: number;
+  reason?: string;
+}
+
+/** PUT /point-adjustments/{id} - fix a wrong entry. Needs student_points.manage. */
+export async function updatePointAdjustment(
+  adjustmentId: number,
+  input: UpdatePointAdjustmentRequest,
+): Promise<ActionResponse<StudentPointAdjustmentResource>> {
+  return performAction<StudentPointAdjustmentResource>(
+    `/point-adjustments/${adjustmentId}`,
+    { method: "PUT", body: JSON.stringify(input) },
+  );
+}
+
+/** DELETE /point-adjustments/{id} - remove a wrong entry. Needs student_points.manage. */
+export async function deletePointAdjustment(
+  adjustmentId: number,
+): Promise<ActionResponse> {
+  return performAction(`/point-adjustments/${adjustmentId}`, {
+    method: "DELETE",
+  });
 }
 
 /** POST /students/{id}/progression-override - needs student_points.adjust

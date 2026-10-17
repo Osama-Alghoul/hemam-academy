@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react";
 import {
   BookOpen,
+  History,
   Loader2,
   Medal,
   Pencil,
@@ -11,6 +12,7 @@ import {
   Trophy,
 } from "lucide-react";
 import {
+  getStudentProgression,
   logStudentInitiative,
   type InitiativeType,
   type ProgressionAxis,
@@ -21,6 +23,7 @@ import { Button } from "@/components/ui/button";
 import { toast } from "@/components/ui/toast";
 import { PointAdjustmentDialog } from "./point-adjustment-dialog";
 import { OverrideAxisDialog } from "./override-axis-dialog";
+import { PointHistoryDialog } from "@/components/points/point-history-dialog";
 
 function ProgressBar({ percentage }: { percentage: number }) {
   const pct = Math.min(100, Math.max(0, percentage));
@@ -130,6 +133,9 @@ export interface StudentProgressionSectionProps {
   canLogInitiative: boolean;
   /** student_points.adjust (super_admin only) - gates the manual points button. */
   canAdjustPoints: boolean;
+  /** student_points.manage (admins, supervisors) - gates the points history (edit/delete entries). */
+  canManagePoints?: boolean;
+  studentName?: string;
 }
 
 export function StudentProgressionSection({
@@ -137,8 +143,11 @@ export function StudentProgressionSection({
   initialSummary,
   canLogInitiative,
   canAdjustPoints,
+  canManagePoints = false,
+  studentName = "",
 }: StudentProgressionSectionProps) {
   const [summary, setSummary] = useState(initialSummary);
+  const [historyOpen, setHistoryOpen] = useState(false);
   const [isPending, startTransition] = useTransition();
   const [pendingType, setPendingType] = useState<InitiativeType | null>(null);
   const [adjustOpen, setAdjustOpen] = useState(false);
@@ -189,16 +198,28 @@ export function StudentProgressionSection({
         <h3 className="text-lg font-bold text-foreground">
           نظام النقاط والترقية
         </h3>
-        {canAdjustPoints ? (
-          <Button
-            size="sm"
-            variant="outline"
-            onClick={() => setAdjustOpen(true)}
-          >
-            <PlusCircle className="size-4" />
-            نقاط يدوية
-          </Button>
-        ) : null}
+        <div className="flex gap-2">
+          {canManagePoints ? (
+            <Button
+              size="sm"
+              variant="ghost"
+              onClick={() => setHistoryOpen(true)}
+            >
+              <History className="size-4" />
+              سجل النقاط
+            </Button>
+          ) : null}
+          {canAdjustPoints ? (
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => setAdjustOpen(true)}
+            >
+              <PlusCircle className="size-4" />
+              نقاط يدوية
+            </Button>
+          ) : null}
+        </div>
       </div>
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
         <AxisCard
@@ -332,6 +353,18 @@ export function StudentProgressionSection({
           ) : null}
         </AxisCard>
       </div>
+
+      {canManagePoints ? (
+        <PointHistoryDialog
+          student={historyOpen ? { id: studentId, full_name: studentName } : null}
+          onOpenChange={setHistoryOpen}
+          onChanged={() => {
+            getStudentProgression(studentId)
+              .then(setSummary)
+              .catch(() => {});
+          }}
+        />
+      ) : null}
 
       {canAdjustPoints ? (
         <PointAdjustmentDialog

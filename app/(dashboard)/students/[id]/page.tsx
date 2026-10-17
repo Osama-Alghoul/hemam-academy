@@ -88,6 +88,7 @@ export default async function StudentDetailPage({
   // presence tells us which view this is.
   const showPrivate = student.is_paid !== undefined;
   const canAdjustPoints = permissions.includes("student_points.adjust");
+  const canManagePoints = permissions.includes("student_points.manage");
   const canEdit = permissions.includes("students.edit");
   // parents.view is narrower than students.edit - quran_supervisor holds
   // the latter but not the former, so fetch only when both are held
@@ -533,6 +534,8 @@ export default async function StudentDetailPage({
           initialSummary={progression}
           canLogInitiative={canLogInitiative}
           canAdjustPoints={canAdjustPoints}
+          canManagePoints={canManagePoints}
+          studentName={student.full_name}
         />
       ) : null}
 

@@ -25,15 +25,17 @@ export interface WorkshopResource {
   // sentinel) - prefer this over a local label map wherever a full
   // WorkshopResource is already in hand.
   target_stage_label?: string;
-  // Mirrors sports_activities' group_id/start_time/end_time exactly - a
-  // workshop can stay a general catalogue entry (all null) or be scoped to
-  // a specific group's meeting slot. group/group_name only arrive when the
-  // BE eager-loads the relation (every current endpoint does).
   start_time: string | null;
   end_time: string | null;
-  group_id: number | null;
-  group_name?: string | null;
-  group?: { id: number; name: string; gender: string } | null;
+  // Several groups can attend one workshop; none = a general workshop.
+  // Only present when the BE eager-loads them (every workshop endpoint does).
+  group_ids?: number[];
+  groups?: { id: number; name: string; gender: string }[];
+  // The presenter: a user (presenter_id) or an outside guest (only
+  // presenter_name, presenter_is_guest = true).
+  presenter_id: number | null;
+  presenter_name?: string | null;
+  presenter_is_guest?: boolean;
   description: string | null;
   is_active: boolean;
   created_at: string | null;
@@ -53,7 +55,9 @@ export interface StoreWorkshopRequest {
   name: string;
   topic?: string | null;
   target_stage?: WorkshopTargetStage | null;
-  group_id?: number | null;
+  group_ids?: number[];
+  presenter_id?: number | null;
+  presenter_name?: string | null;
   start_time?: string | null;
   end_time?: string | null;
   description?: string | null;
@@ -64,11 +68,21 @@ export interface UpdateWorkshopRequest {
   name?: string;
   topic?: string | null;
   target_stage?: WorkshopTargetStage;
-  group_id?: number | null;
+  group_ids?: number[];
+  presenter_id?: number | null;
+  presenter_name?: string | null;
   start_time?: string | null;
   end_time?: string | null;
   description?: string | null;
   is_active?: boolean;
+}
+
+/**
+ * GET /workshops/my - the workshops the current user presents. Needs no
+ * permission, since a presenter may hold no workshops.view at all.
+ */
+export async function listMyWorkshops(): Promise<WorkshopResource[]> {
+  return apiFetch<WorkshopResource[]>("/workshops/my?is_active=true");
 }
 
 export async function listWorkshops(

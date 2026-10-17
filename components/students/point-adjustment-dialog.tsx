@@ -50,8 +50,8 @@ const schema = z.object({
     .trim()
     .min(1, "قيمة النقاط مطلوبة.")
     .refine(
-      (v) => /^-?\d+$/.test(v) && Number(v) !== 0,
-      "أدخل رقمًا صحيحًا غير صفري (سالب للخصم، موجب للإضافة).",
+      (v) => /^\d+$/.test(v) && Number(v) > 0,
+      "أدخل عددًا صحيحًا أكبر من صفر. لا يمكن خصم النقاط.",
     ),
   reason: z.string().trim().min(1, "سبب التعديل مطلوب."),
 });
@@ -151,12 +151,13 @@ export function PointAdjustmentDialog({
 
             <Field data-invalid={!!errors.points}>
               <FieldLabel htmlFor="adj-points">
-                قيمة النقاط (سالبة للخصم)
+                عدد النقاط
               </FieldLabel>
               <Input
                 id="adj-points"
                 type="number"
-                placeholder="مثال: 15 أو -10"
+                min={1}
+                placeholder="مثال: 15"
                 aria-invalid={!!errors.points}
                 {...register("points")}
               />

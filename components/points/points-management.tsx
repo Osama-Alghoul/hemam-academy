@@ -7,6 +7,7 @@ import {
   ChevronLeft,
   ChevronRight,
   GraduationCap,
+  History,
   Search,
   Star,
 } from "lucide-react";
@@ -40,6 +41,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { AddPointsDialog, type PointsStudent } from "./add-points-dialog";
+import { PointHistoryDialog } from "./point-history-dialog";
 
 const PER_PAGE = 20;
 const COLUMN_COUNT = 10;
@@ -91,6 +93,12 @@ export function PointsManagement({
 
   const [selectedIds, setSelectedIds] = useState<Set<number>>(new Set());
   const [targets, setTargets] = useState<PointsStudent[]>([]);
+  // Edit/delete recorded entries: admins, general managers, supervisors.
+  const canManagePoints =
+    user?.permissions.includes("student_points.manage") ?? false;
+  const [historyTarget, setHistoryTarget] = useState<PointsStudent | null>(
+    null,
+  );
   // Per-student progression, keyed by id. undefined = still loading,
   // null = failed or not returned. Loaded with the page's students.
   const [progressions, setProgressions] = useState<
@@ -390,18 +398,35 @@ export function PointsManagement({
                     className="text-left"
                     onClick={(e) => e.stopPropagation()}
                   >
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() =>
-                        setTargets([
-                          { id: student.id, full_name: student.full_name },
-                        ])
-                      }
-                    >
-                      <Star className="size-4" />
-                      إضافة نقاط
-                    </Button>
+                    <div className="flex justify-end gap-1">
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() =>
+                          setTargets([
+                            { id: student.id, full_name: student.full_name },
+                          ])
+                        }
+                      >
+                        <Star className="size-4" />
+                        إضافة نقاط
+                      </Button>
+                      {canManagePoints ? (
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() =>
+                            setHistoryTarget({
+                              id: student.id,
+                              full_name: student.full_name,
+                            })
+                          }
+                        >
+                          <History className="size-4" />
+                          السجل
+                        </Button>
+                      ) : null}
+                    </div>
                   </TableCell>
                 </TableRow>
               ))
@@ -442,6 +467,11 @@ export function PointsManagement({
         students={targets}
         onOpenChange={(open) => !open && setTargets([])}
         onAdded={handleAdded}
+      />
+      <PointHistoryDialog
+        student={historyTarget}
+        onOpenChange={(open) => !open && setHistoryTarget(null)}
+        onChanged={(id) => loadProgressions([id])}
       />
     </div>
   );

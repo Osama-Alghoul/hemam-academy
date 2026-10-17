@@ -24,6 +24,8 @@ import {
   staffFitsGender,
 } from "@/lib/gender";
 import { dayOfWeekLabels } from "@/lib/schedule";
+import { groupGuideIds } from "@/lib/groups";
+import { MultiCheckList } from "@/components/shared/multi-check-list";
 import { useUser } from "@/components/user-context";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -60,7 +62,7 @@ const genderLabels: Record<string, string> = {
 
 const schema = z.object({
   academic_term_id: z.string().trim().min(1, "الفصل الدراسي مطلوب."),
-  supervisor_id: z.string().trim().optional(),
+  supervisor_ids: z.array(z.string()),
   name: z.string().trim().min(1, "اسم المجموعة مطلوب."),
   gender: z.enum(["male", "female", "mixed"]),
   description: z.string().trim().optional(),
@@ -95,7 +97,7 @@ function buildDefaultValues(
     academic_term_id: group?.academic_term_id
       ? String(group.academic_term_id)
       : "",
-    supervisor_id: group?.supervisor_id ? String(group.supervisor_id) : "",
+    supervisor_ids: group ? groupGuideIds(group).map(String) : [],
     name: group?.name ?? "",
     gender: group?.gender ?? defaultGender(user, "mixed"),
     description: group?.description ?? "",
@@ -164,19 +166,18 @@ export function GroupFormDialog({
     user,
     group?.gender,
   );
+  const currentGuideIds = group ? groupGuideIds(group) : [];
   const fittingSupervisors = supervisors.filter(
     (u) =>
       staffFitsGender(u.gender, genderValue) ||
-      u.id === group?.supervisor_id,
+      currentGuideIds.includes(u.id),
   );
 
   function onSubmit(values: FormValues) {
     startTransition(async () => {
       const payload = {
         academic_term_id: Number(values.academic_term_id),
-        supervisor_id: values.supervisor_id
-          ? Number(values.supervisor_id)
-          : null,
+        supervisor_ids: values.supervisor_ids.map(Number),
         name: values.name,
         gender: values.gender,
         description: values.description || null,
@@ -196,15 +197,17 @@ export function GroupFormDialog({
       if (!result.success) {
         const knownFields: (keyof FormValues)[] = [
           "academic_term_id",
-          "supervisor_id",
+          "supervisor_ids",
           "name",
           "gender",
           "max_capacity",
         ];
         if (result.errors) {
           for (const [field, messages] of Object.entries(result.errors)) {
-            if ((knownFields as string[]).includes(field)) {
-              setError(field as keyof FormValues, { message: messages[0] });
+            // "supervisor_ids.0" etc. belong to the guides field.
+            const key = field.startsWith("supervisor_ids") ? "supervisor_ids" : field;
+            if ((knownFields as string[]).includes(key)) {
+              setError(key as keyof FormValues, { message: messages[0] });
             }
           }
         }
@@ -253,72 +256,67 @@ export function GroupFormDialog({
               <FieldError errors={errors.name ? [errors.name] : undefined} />
             </Field>
 
-            <div className="grid grid-cols-2 gap-3">
-              <Field data-invalid={!!errors.academic_term_id}>
-                <FieldLabel>الفصل الدراسي</FieldLabel>
-                <Controller
-                  control={control}
-                  name="academic_term_id"
-                  render={({ field }) => (
-                    <Select
-                      items={Object.fromEntries(
-                        terms.map((t) => [String(t.id), t.name]),
-                      )}
-                      value={field.value}
-                      onValueChange={(v) => field.onChange(v ?? "")}
-                    >
-                      <SelectTrigger className="w-full">
-                        <SelectValue placeholder="اختر الفصل" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {terms.map((t) => (
-                          <SelectItem key={t.id} value={String(t.id)}>
-                            {t.name}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  )}
-                />
-                <FieldError
-                  errors={
-                    errors.academic_term_id
-                      ? [errors.academic_term_id]
-                      : undefined
-                  }
-                />
-              </Field>
-              <Field>
-                <FieldLabel>الموجّه</FieldLabel>
-                <Controller
-                  control={control}
-                  name="supervisor_id"
-                  render={({ field }) => (
-                    <Select
-                      items={Object.fromEntries(
-                        fittingSupervisors.map((s) => [String(s.id), s.name]),
-                      )}
-                      value={field.value}
-                      onValueChange={(v) => field.onChange(v ?? "")}
-                    >
-                      <SelectTrigger className="w-full">
-                        <SelectValue placeholder="بدون موجّه" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {fittingSupervisors.map((s) => (
-                          <SelectItem key={s.id} value={String(s.id)}>
-                            {s.name}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  )}
-                />
-                <FieldError
-                  errors={errors.supervisor_id ? [errors.supervisor_id] : undefined}
-                />
-              </Field>
-            </div>
+            <Field data-invalid={!!errors.academic_term_id}>
+              <FieldLabel>الفصل الدراسي</FieldLabel>
+              <Controller
+                control={control}
+                name="academic_term_id"
+                render={({ field }) => (
+                  <Select
+                    items={Object.fromEntries(
+                      terms.map((t) => [String(t.id), t.name]),
+                    )}
+                    value={field.value}
+                    onValueChange={(v) => field.onChange(v ?? "")}
+                  >
+                    <SelectTrigger className="w-full">
+                      <SelectValue placeholder="اختر الفصل" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {terms.map((t) => (
+                        <SelectItem key={t.id} value={String(t.id)}>
+                          {t.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                )}
+              />
+              <FieldError
+                errors={
+                  errors.academic_term_id
+                    ? [errors.academic_term_id]
+                    : undefined
+                }
+              />
+            </Field>
+
+            <Field data-invalid={!!errors.supervisor_ids}>
+              <FieldLabel>الموجّهون (اختياري، يمكن أكثر من موجّه)</FieldLabel>
+              <Controller
+                control={control}
+                name="supervisor_ids"
+                render={({ field }) => (
+                  <MultiCheckList
+                    options={fittingSupervisors.map((s) => ({
+                      value: String(s.id),
+                      label: s.name,
+                    }))}
+                    value={field.value}
+                    onChange={field.onChange}
+                    invalid={!!errors.supervisor_ids}
+                    emptyText="لا يوجد موجّهون مطابقون لجنس المجموعة."
+                  />
+                )}
+              />
+              <FieldError
+                errors={
+                  errors.supervisor_ids
+                    ? [{ message: errors.supervisor_ids.message }]
+                    : undefined
+                }
+              />
+            </Field>
 
             <div className="grid grid-cols-2 gap-3">
               <Field data-invalid={!!errors.gender}>

@@ -18,6 +18,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { workshopGroupNames, workshopPresenterLabel } from "@/lib/workshops";
 
 function Field({ label, value }: { label: string; value: string }) {
   return (
@@ -115,8 +116,12 @@ export default async function WorkshopDetailPage({
             }
           />
           <Field
-            label="المجموعة"
-            value={workshop.group_name ?? "عام (بلا مجموعة محددة)"}
+            label="المجموعات"
+            value={workshopGroupNames(workshop) ?? "عام (بلا مجموعة محددة)"}
+          />
+          <Field
+            label="المقدّم"
+            value={workshopPresenterLabel(workshop) ?? "-"}
           />
           <Field
             label="تاريخ الإنشاء"
