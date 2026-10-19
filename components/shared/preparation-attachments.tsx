@@ -12,10 +12,10 @@ import { deletePreparationAttachment } from "@/lib/api/resources/preparation-att
 import type { PreparationAttachmentResource } from "@/lib/api/resources/preparation-attachments";
 import { Button } from "@/components/ui/button";
 import { toast } from "@/components/ui/toast";
+import { safeAction, uploadSizeError } from "@/lib/safe-action";
 
 // Kept in sync with StorePreparationAttachmentsRequest on the BE.
 const ACCEPTED_EXTENSIONS = ".pdf,.doc,.docx,.jpg,.jpeg,.png,.webp";
-const MAX_FILE_SIZE_BYTES = 16 * 1024 * 1024;
 
 function formatFileSize(bytes: number | null): string {
   if (!bytes) {
@@ -53,13 +53,11 @@ export function PreparationAttachments({
       return;
     }
     const files = Array.from(fileList);
-    const tooLarge = files.filter((f) => f.size > MAX_FILE_SIZE_BYTES);
-    if (tooLarge.length > 0) {
+    const sizeError = uploadSizeError(files);
+    if (sizeError) {
       toast.add({
         title: "حجم الملف كبير جدًا",
-        description: `يجب ألا يتجاوز حجم كل ملف 16 ميجابايت: ${tooLarge
-          .map((f) => f.name)
-          .join("، ")}`,
+        description: sizeError,
         type: "error",
       });
       if (fileInputRef.current) {
@@ -75,7 +73,9 @@ export function PreparationAttachments({
 
   async function handleDelete(attachment: PreparationAttachmentResource) {
     setDeletingId(attachment.id);
-    const result = await deletePreparationAttachment(attachment.id);
+    const result = await safeAction(() =>
+      deletePreparationAttachment(attachment.id),
+    );
     setDeletingId(null);
     if (!result.success) {
       toast.add({

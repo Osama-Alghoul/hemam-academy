@@ -36,6 +36,7 @@ import {
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { toast } from "@/components/ui/toast";
+import { safeAction } from "@/lib/safe-action";
 
 export interface SportsActivityDetailDialogProps {
   activityId: number | null;
@@ -99,11 +100,13 @@ export function SportsActivityDetailDialog({
       return;
     }
     startSavingPrep(async () => {
-      const result = await addSportsPreparation(activityId, {
-        warmup_plan: warmupPlan || null,
-        main_drills: mainDrills || null,
-        required_equipment: requiredEquipment || null,
-      });
+      const result = await safeAction(() =>
+        addSportsPreparation(activityId, {
+          warmup_plan: warmupPlan || null,
+          main_drills: mainDrills || null,
+          required_equipment: requiredEquipment || null,
+        }),
+      );
       if (!result.success) {
         toast.add({
           title: "تعذر حفظ التحضير",
@@ -122,7 +125,9 @@ export function SportsActivityDetailDialog({
       return;
     }
     setUploadingAttachments(true);
-    const result = await uploadSportsPreparationAttachments(activityId, files);
+    const result = await safeAction(() =>
+      uploadSportsPreparationAttachments(activityId, files),
+    );
     setUploadingAttachments(false);
     if (!result.success) {
       toast.add({

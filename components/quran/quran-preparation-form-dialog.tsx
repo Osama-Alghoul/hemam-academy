@@ -48,6 +48,7 @@ import {
   FieldGroup,
   FieldLabel,
 } from "@/components/ui/field";
+import { safeAction, uploadSizeError } from "@/lib/safe-action";
 import { toast } from "@/components/ui/toast";
 
 const schema = z.object({
@@ -207,9 +208,8 @@ export function QuranPreparationFormDialog({
       return;
     }
     setUploadingAttachments(true);
-    const result = await uploadQuranPreparationAttachments(
-      preparation.id,
-      files,
+    const result = await safeAction(() =>
+      uploadQuranPreparationAttachments(preparation.id, files),
     );
     setUploadingAttachments(false);
     if (!result.success) {
@@ -231,6 +231,16 @@ export function QuranPreparationFormDialog({
   }
 
   function onSubmit(values: FormValues) {
+    const sizeError =
+      mode === "create" ? uploadSizeError(pendingFiles) : null;
+    if (sizeError) {
+      toast.add({
+        title: "حجم الملفات كبير جدًا",
+        description: sizeError,
+        type: "error",
+      });
+      return;
+    }
     startTransition(async () => {
       const payload = {
         academic_term_id: Number(values.academic_term_id),
@@ -245,16 +255,11 @@ export function QuranPreparationFormDialog({
         parent_summary: values.parent_summary || null,
       };
 
-      const result =
+      const result = await safeAction(() =>
         mode === "create"
-          ? await createQuranPreparation(
-              payload satisfies StoreQuranPreparationRequest,
-              pendingFiles,
-            )
-          : await updateQuranPreparation(
-              preparation!.id,
-              payload satisfies UpdateQuranPreparationRequest,
-            );
+          ? createQuranPreparation(payload satisfies StoreQuranPreparationRequest, pendingFiles)
+          : updateQuranPreparation(preparation!.id, payload satisfies UpdateQuranPreparationRequest),
+      );
 
       if (!result.success) {
         const knownFields: (keyof FormValues)[] = [

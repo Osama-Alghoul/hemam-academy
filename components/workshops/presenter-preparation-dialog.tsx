@@ -29,6 +29,7 @@ import {
   FieldGroup,
   FieldLabel,
 } from "@/components/ui/field";
+import { safeAction, uploadSizeError } from "@/lib/safe-action";
 import { toast } from "@/components/ui/toast";
 
 const statusLabels: Record<string, string> = {
@@ -110,11 +111,22 @@ export function PresenterPreparationButton({
   const approved = prep?.status === "approved";
 
   function onSave(values: FormValues) {
+    const sizeError = uploadSizeError(files);
+    if (sizeError) {
+      toast.add({
+        title: "حجم الملفات كبير جدًا",
+        description: sizeError,
+        type: "error",
+      });
+      return;
+    }
     startTransition(async () => {
-      const result = await saveMyWorkshopPreparation(
-        workshopId,
-        { ...values, notes: values.notes || null },
-        files,
+      const result = await safeAction(() =>
+        saveMyWorkshopPreparation(
+          workshopId,
+          { ...values, notes: values.notes || null },
+          files,
+        ),
       );
       if (!result.success) {
         for (const [field, messages] of Object.entries(result.errors ?? {})) {
@@ -142,7 +154,9 @@ export function PresenterPreparationButton({
 
   function onSubmitForReview() {
     startTransition(async () => {
-      const result = await submitMyWorkshopPreparation(workshopId);
+      const result = await safeAction(() =>
+        submitMyWorkshopPreparation(workshopId),
+      );
       if (!result.success) {
         toast.add({
           title: "تعذر إرسال التحضير",
