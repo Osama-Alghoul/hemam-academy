@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Presentation } from "lucide-react";
 import type { WorkshopResource } from "@/lib/api/resources/workshops";
 import { workshopGroupNames } from "@/lib/workshops";
+import { PresenterPreparationButton } from "@/components/workshops/presenter-preparation-dialog";
 
 /**
  * "ورشاتي": the workshops the viewer presents (GET /workshops/my). A
@@ -12,9 +13,11 @@ import { workshopGroupNames } from "@/lib/workshops";
 export function MyWorkshopsCard({
   workshops,
   canOpen,
+  userId,
 }: {
   workshops: WorkshopResource[];
   canOpen: boolean;
+  userId: number;
 }) {
   if (workshops.length === 0) {
     return null;
@@ -61,6 +64,13 @@ export function MyWorkshopsCard({
                 {workshop.end_time ? ` - ${workshop.end_time}` : ""}
               </p>
             ) : null}
+            <PresenterPreparationButton
+              workshopId={workshop.id}
+              initialStatus={
+                workshop.presenters?.find((p) => p.id === userId)?.preparation
+                  ?.status ?? null
+              }
+            />
           </li>
         ))}
       </ul>

@@ -54,8 +54,7 @@ const schema = z.object({
   topic: z.string().trim().optional(),
   target_stage: z.string().trim().min(1, "الفئة المستهدفة مطلوبة."),
   group_ids: z.array(z.string()),
-  presenter_mode: z.enum(["none", "user", "guest"]),
-  presenter_id: z.string().trim().optional(),
+  presenter_ids: z.array(z.string()),
   presenter_name: z.string().trim().max(255).optional(),
   start_time: z.string().trim().optional(),
   end_time: z.string().trim().optional(),
@@ -65,27 +64,17 @@ const schema = z.object({
 
 type FormValues = z.infer<typeof schema>;
 
-const presenterModeLabels: Record<FormValues["presenter_mode"], string> = {
-  none: "بدون مقدّم محدد",
-  user: "من مستخدمي النظام",
-  guest: "ضيف من خارج النظام",
-};
-
 function buildDefaultValues(workshop?: WorkshopResource): FormValues {
   return {
     name: workshop?.name ?? "",
     topic: workshop?.topic ?? "",
     target_stage: workshop?.target_stage ?? "all",
     group_ids: (workshop?.group_ids ?? []).map(String),
-    presenter_mode: workshop?.presenter_id
-      ? "user"
-      : workshop?.presenter_name
-        ? "guest"
-        : "none",
-    presenter_id: workshop?.presenter_id ? String(workshop.presenter_id) : "",
-    presenter_name: workshop?.presenter_is_guest
-      ? (workshop.presenter_name ?? "")
-      : "",
+    presenter_ids: (
+      workshop?.presenter_ids ??
+      (workshop?.presenter_id ? [workshop.presenter_id] : [])
+    ).map(String),
+    presenter_name: workshop?.presenter_name ?? "",
     start_time: workshop?.start_time ?? "",
     end_time: workshop?.end_time ?? "",
     description: workshop?.description ?? "",
@@ -114,7 +103,7 @@ export function WorkshopFormDialog({
   // secondary set.
   const [stages, setStages] = useState<EducationalStageResource[]>([]);
   const [groups, setGroups] = useState<GroupResource[]>([]);
-  // Staff users for the presenter picker, fetched only once that mode is picked.
+  // Staff users for the teachers picker.
   const [staff, setStaff] = useState<UserResource[] | null>(null);
 
   useEffect(() => {
@@ -127,6 +116,9 @@ export function WorkshopFormDialog({
     listGroups({ per_page: 100 })
       .then((r) => setGroups(r.items))
       .catch(() => setGroups([]));
+    listUsers({ is_active: true, per_page: 100 })
+      .then((r) => setStaff(r.items.filter((u) => hasStaffRole(u.roles))))
+      .catch(() => setStaff([]));
   }, [open]);
 
   // "all" is always offered (a workshop can target every stage at once) -
@@ -160,40 +152,30 @@ export function WorkshopFormDialog({
     defaultValues: buildDefaultValues(workshop),
   });
 
-  const presenterMode = watch("presenter_mode");
   const selectedGroupIds = watch("group_ids");
 
-  useEffect(() => {
-    if (!open || presenterMode !== "user" || staff !== null) {
-      return;
-    }
-    listUsers({ is_active: true, per_page: 100 })
-      .then((r) => setStaff(r.items.filter((u) => hasStaffRole(u.roles))))
-      .catch(() => setStaff([]));
-  }, [open, presenterMode, staff]);
-
-  // The presenter must fit the selected groups' gender (the BE checks too).
-  const groupsGender = groups
+  // The teachers must fit the selected groups' gender (the BE checks too);
+  // mixed groups are run by the female section, so they count as female.
+  const selectedGenders = groups
     .filter((g) => selectedGroupIds.includes(String(g.id)))
-    .map((g) => g.gender)
-    .find((g) => g !== "mixed");
-  const presenterItems: Record<string, string> = Object.fromEntries(
-    (staff ?? [])
+    .map((g) => g.gender);
+  const groupsGender =
+    selectedGenders.find((g) => g !== "mixed") ??
+    (selectedGenders.includes("mixed") ? "mixed" : undefined);
+  const currentPresenters = workshop?.presenters ?? [];
+  const presenterOptions = [
+    ...(staff ?? [])
       .filter(
         (u) =>
           staffFitsGender(u.gender, groupsGender) ||
-          u.id === workshop?.presenter_id,
+          currentPresenters.some((p) => p.id === u.id),
       )
-      .map((u) => [String(u.id), u.name]),
-  );
-  // Keep the current presenter selectable even if the list couldn't load.
-  if (
-    workshop?.presenter_id &&
-    !(String(workshop.presenter_id) in presenterItems)
-  ) {
-    presenterItems[String(workshop.presenter_id)] =
-      workshop.presenter_name ?? "#" + workshop.presenter_id;
-  }
+      .map((u) => ({ value: String(u.id), label: u.name })),
+    // Keep current teachers selectable even if the list couldn't load.
+    ...currentPresenters
+      .filter((p) => !(staff ?? []).some((u) => u.id === p.id))
+      .map((p) => ({ value: String(p.id), label: p.name })),
+  ];
 
   useEffect(() => {
     if (open) {
@@ -208,14 +190,8 @@ export function WorkshopFormDialog({
         topic: values.topic || null,
         target_stage: values.target_stage,
         group_ids: values.group_ids.map(Number),
-        presenter_id:
-          values.presenter_mode === "user" && values.presenter_id
-            ? Number(values.presenter_id)
-            : null,
-        presenter_name:
-          values.presenter_mode === "guest" && values.presenter_name
-            ? values.presenter_name
-            : null,
+        presenter_ids: values.presenter_ids.map(Number),
+        presenter_name: values.presenter_name || null,
         start_time: values.start_time || null,
         end_time: values.end_time || null,
         description: values.description || null,
@@ -236,15 +212,15 @@ export function WorkshopFormDialog({
           "topic",
           "target_stage",
           "group_ids",
-          "presenter_id",
+          "presenter_ids",
           "presenter_name",
           "start_time",
           "end_time",
         ];
         if (result.errors) {
           for (const [field, messages] of Object.entries(result.errors)) {
-            // "group_ids.0" etc. belong to the groups field.
-            const key = field.startsWith("group_ids") ? "group_ids" : field;
+            // "group_ids.0" / "presenter_ids.1" belong to their list field.
+            const key = field.split(".")[0];
             if ((knownFields as string[]).includes(key)) {
               setError(key as keyof FormValues, { message: messages[0] });
             }
@@ -394,78 +370,50 @@ export function WorkshopFormDialog({
               />
             </Field>
 
-            <Field
-              data-invalid={!!errors.presenter_id || !!errors.presenter_name}
-            >
-              <FieldLabel>مقدّم الدورة (اختياري)</FieldLabel>
+            <Field data-invalid={!!errors.presenter_ids}>
+              <FieldLabel>معلّمو الورشة (اختياري، يمكن أكثر من معلّم)</FieldLabel>
               <Controller
                 control={control}
-                name="presenter_mode"
+                name="presenter_ids"
                 render={({ field }) => (
-                  <Select
-                    items={presenterModeLabels}
+                  <MultiCheckList
+                    options={presenterOptions}
                     value={field.value}
-                    onValueChange={(v) => field.onChange(v)}
-                  >
-                    <SelectTrigger className="w-full">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {Object.entries(presenterModeLabels).map(
-                        ([value, label]) => (
-                          <SelectItem key={value} value={value}>
-                            {label}
-                          </SelectItem>
-                        ),
-                      )}
-                    </SelectContent>
-                  </Select>
+                    onChange={field.onChange}
+                    invalid={!!errors.presenter_ids}
+                    emptyText={
+                      staff === null
+                        ? "جاري التحميل..."
+                        : "لا يوجد معلّمون مطابقون لجنس المجموعات."
+                    }
+                  />
                 )}
               />
-              {presenterMode === "user" ? (
-                <Controller
-                  control={control}
-                  name="presenter_id"
-                  render={({ field }) => (
-                    <Select
-                      items={presenterItems}
-                      value={field.value}
-                      onValueChange={(v) => field.onChange(v ?? "")}
-                    >
-                      <SelectTrigger className="w-full">
-                        <SelectValue
-                          placeholder={
-                            staff === null ? "جاري التحميل..." : "اختر المقدّم"
-                          }
-                        />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {Object.entries(presenterItems).map(
-                          ([value, label]) => (
-                            <SelectItem key={value} value={value}>
-                              {label}
-                            </SelectItem>
-                          ),
-                        )}
-                      </SelectContent>
-                    </Select>
-                  )}
-                />
-              ) : null}
-              {presenterMode === "guest" ? (
-                <Input
-                  placeholder="اسم الضيف"
-                  aria-invalid={!!errors.presenter_name}
-                  {...register("presenter_name")}
-                />
-              ) : null}
+              <p className="text-xs text-muted-foreground">
+                كل معلّم يرفع تحضيره الخاص للورشة من لوحته الرئيسية (ورشاتي).
+              </p>
               <FieldError
                 errors={
-                  errors.presenter_id
-                    ? [errors.presenter_id]
-                    : errors.presenter_name
-                      ? [errors.presenter_name]
-                      : undefined
+                  errors.presenter_ids
+                    ? [{ message: errors.presenter_ids.message }]
+                    : undefined
+                }
+              />
+            </Field>
+
+            <Field data-invalid={!!errors.presenter_name}>
+              <FieldLabel htmlFor="workshop-guest">
+                مقدّم ضيف من خارج النظام (اختياري)
+              </FieldLabel>
+              <Input
+                id="workshop-guest"
+                placeholder="اسم الضيف"
+                aria-invalid={!!errors.presenter_name}
+                {...register("presenter_name")}
+              />
+              <FieldError
+                errors={
+                  errors.presenter_name ? [errors.presenter_name] : undefined
                 }
               />
             </Field>

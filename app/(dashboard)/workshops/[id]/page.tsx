@@ -120,7 +120,7 @@ export default async function WorkshopDetailPage({
             value={workshopGroupNames(workshop) ?? "عام (بلا مجموعة محددة)"}
           />
           <Field
-            label="المقدّم"
+            label="المعلّمون"
             value={workshopPresenterLabel(workshop) ?? "-"}
           />
           <Field
@@ -141,6 +141,41 @@ export default async function WorkshopDetailPage({
           </div>
         ) : null}
       </div>
+
+      {(workshop.presenters ?? []).length > 0 ? (
+        <div className="rounded-2xl border border-border bg-card p-6 shadow-sm">
+          <h3 className="mb-1 text-lg font-bold text-foreground">
+            تحضير المعلّمين
+          </h3>
+          <p className="mb-4 text-sm text-muted-foreground">
+            كل معلّم في الورشة يرفع تحضيره الخاص.
+          </p>
+          <ul className="divide-y divide-border">
+            {workshop.presenters!.map((presenter) => (
+              <li
+                key={presenter.id}
+                className="flex items-center justify-between gap-3 py-2 text-sm"
+              >
+                <span className="text-foreground">{presenter.name}</span>
+                {presenter.preparation ? (
+                  <Badge
+                    variant={
+                      presenter.preparation.status === "approved"
+                        ? "default"
+                        : "outline"
+                    }
+                  >
+                    {statusLabels[presenter.preparation.status] ??
+                      presenter.preparation.status}
+                  </Badge>
+                ) : (
+                  <Badge variant="destructive">لم يُرفع بعد</Badge>
+                )}
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
 
       {canViewPreparations ? (
         <div className="overflow-hidden rounded-2xl border border-border bg-card shadow-sm">
@@ -172,9 +207,11 @@ export default async function WorkshopDetailPage({
               ) : (
                 preparations.map((prep) => (
                   <TableRow key={prep.id}>
-                    <TableCell>{prep.session_number}</TableCell>
+                    <TableCell>{prep.session_number ?? "-"}</TableCell>
                     <TableCell>
-                      {prep.group?.name ?? `#${prep.group_id}`}
+                      {prep.is_presenter_preparation
+                        ? `تحضير المعلّم: ${prep.prepared_by_user?.name ?? "-"}`
+                        : (prep.group?.name ?? `#${prep.group_id}`)}
                     </TableCell>
                     <TableCell>{prep.date}</TableCell>
                     <TableCell className="whitespace-normal">

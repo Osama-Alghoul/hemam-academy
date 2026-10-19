@@ -19,7 +19,7 @@ import {
 } from "@/lib/api/resources/quran-circles";
 import { listQuranPreparations } from "@/lib/api/resources/quran-preparations";
 import { getCurrentTerm } from "@/lib/api/resources/terms";
-import { nextOccurrenceOfWeekday, type DayOfWeek } from "@/lib/schedule";
+import { meetingsOf, nextMeetingDate } from "@/lib/schedule";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
@@ -63,7 +63,7 @@ export function TeacherDashboard({
   // MemorizationRecordsList below.
   const [recordsRefreshKey, setRecordsRefreshKey] = useState(0);
 
-  // Whether the circle's upcoming session (by its default_day_of_week) has
+  // Whether the circle's upcoming session (the nearest of its meeting days) has
   // a quran_preparation on file yet - null while checking, or when there's
   // no upcoming-session concept to check (no current term).
   const [prepStatus, setPrepStatus] = useState<{
@@ -80,8 +80,13 @@ export function TeacherDashboard({
     setRecitationOpen(true);
   }
 
-  function loadPrepStatus(circleId: number, dayOfWeek: DayOfWeek) {
-    const date = nextOccurrenceOfWeekday(dayOfWeek);
+  function loadPrepStatus(c: QuranCircleResource) {
+    const date = nextMeetingDate(meetingsOf(c));
+    if (!date) {
+      setPrepStatus(null);
+      return;
+    }
+    const circleId = c.id;
     getCurrentTerm()
       .then((term) =>
         Promise.all([
@@ -113,7 +118,7 @@ export function TeacherDashboard({
       .then((result) => {
         if (result.found) {
           setCircle(result.circle);
-          loadPrepStatus(result.circle.id, result.circle.default_day_of_week);
+          loadPrepStatus(result.circle);
         } else {
           setNotAssigned(true);
         }
@@ -246,7 +251,7 @@ export function TeacherDashboard({
         mode="create"
         open={prepDialogOpen}
         onOpenChange={setPrepDialogOpen}
-        onSuccess={() => loadPrepStatus(circle.id, circle.default_day_of_week)}
+        onSuccess={() => loadPrepStatus(circle)}
         defaultTermId={prepStatus?.termId}
         defaultCircleId={circle.id}
         defaultSessionNumber={prepStatus?.nextSessionNumber}
@@ -274,7 +279,7 @@ export function TeacherDashboard({
         students={studentOptions}
         quranCircleId={circle.id}
         presetStudentId={recitationPresetStudentId}
-        circleDefaultDayOfWeek={circle.default_day_of_week}
+        circleMeetings={meetingsOf(circle)}
       />
 
       <AnnouncementFormDialog

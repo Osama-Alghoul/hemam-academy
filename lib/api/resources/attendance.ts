@@ -23,7 +23,7 @@ export interface AttendanceResource {
     quran_path: string;
   };
   group_id: number | null;
-  group?: { id: number; name: string };
+  group?: { id: number; name: string; attendance_recorder_id?: number | null };
   quran_circle_id: number | null;
   quran_circle?: { id: number; name: string };
   type: AttendanceType;

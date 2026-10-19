@@ -44,7 +44,7 @@ import {
 import { Field, FieldLabel } from "@/components/ui/field";
 import { toast } from "@/components/ui/toast";
 import { fieldRoleDomains, hasOversightRole } from "@/lib/roles";
-import { groupGuideIds } from "@/lib/groups";
+import { canRecordGroupAttendance } from "@/lib/groups";
 
 const typeLabels: Record<AttendanceType, string> = {
   educational: "تعليمي (مجموعة)",
@@ -174,7 +174,8 @@ export function RecordAttendanceDialog({
       listGroups({ per_page: 100 }).then((r) =>
         setGroups(
           ownOnly
-            ? r.items.filter((g) => groupGuideIds(g).includes(user?.id ?? -1))
+            ? // Only groups whose attendance this guide records (one recorder per group).
+              r.items.filter((g) => canRecordGroupAttendance(g, user))
             : r.items,
         ),
       );
@@ -187,7 +188,7 @@ export function RecordAttendanceDialog({
       );
     }
     listStudents({ per_page: 100 }).then((r) => setAllStudents(r.items));
-  }, [open, canListGroups, canListCircles, ownOnly, user?.id]);
+  }, [open, canListGroups, canListCircles, ownOnly, user]);
 
   useEffect(() => {
     if (!open || groups.length === 0) {

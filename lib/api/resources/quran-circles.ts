@@ -11,6 +11,7 @@ import {
 import type { ActionResponse, PaginatedResult } from "../types";
 import type { StudentResource, QuranStudentProfileResource } from "./students";
 import type { AcademicTermResource } from "./terms";
+import type { WeeklyMeeting } from "@/lib/schedule";
 
 export type QuranCircleDayOfWeek =
   | "saturday"
@@ -40,6 +41,8 @@ export interface QuranCircleResource {
   // Defaults to "friday" on the BE for rows that never set it explicitly.
   default_day_of_week: QuranCircleDayOfWeek;
   default_time: string | null;
+  // Every weekly meeting (default_* above mirrors the first one).
+  schedule?: WeeklyMeeting[];
   is_active: boolean;
   students_count?: number;
   students?: StudentResource[];
@@ -68,6 +71,7 @@ export interface StoreQuranCircleRequest {
   max_capacity?: number | null;
   default_day_of_week?: QuranCircleDayOfWeek;
   default_time?: string | null;
+  schedule?: WeeklyMeeting[];
   is_active?: boolean | null;
 }
 
@@ -81,6 +85,7 @@ export interface UpdateQuranCircleRequest {
   max_capacity?: number | null;
   default_day_of_week?: QuranCircleDayOfWeek;
   default_time?: string | null;
+  schedule?: WeeklyMeeting[];
   is_active?: boolean | null;
 }
 

@@ -361,9 +361,11 @@ export function WorkshopPreparationsTab() {
               preparations.map((preparation) => (
                 <TableRow key={preparation.id}>
                   <TableCell>
-                    {preparation.group?.name ?? `#${preparation.group_id}`}
+                    {preparation.is_presenter_preparation
+                      ? `${preparation.workshop?.name ?? "ورشة"} (تحضير المعلّم: ${preparation.prepared_by_user?.name ?? "-"})`
+                      : (preparation.group?.name ?? `#${preparation.group_id}`)}
                   </TableCell>
-                  <TableCell>{preparation.session_number}</TableCell>
+                  <TableCell>{preparation.session_number ?? "-"}</TableCell>
                   <TableCell className="whitespace-normal">
                     {preparation.topic}
                   </TableCell>
@@ -388,7 +390,10 @@ export function WorkshopPreparationsTab() {
                           <MoreVertical className="size-4" />
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end">
-                          {preparation.status === "draft" && canEdit ? (
+                          {/* A teacher's own تحضير is edited from "ورشاتي", not the group form. */}
+                          {preparation.status === "draft" &&
+                          canEdit &&
+                          !preparation.is_presenter_preparation ? (
                             <DropdownMenuItem
                               onClick={() =>
                                 setDialogState({ mode: "edit", preparation })

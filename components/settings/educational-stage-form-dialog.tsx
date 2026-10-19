@@ -74,6 +74,7 @@ const schema = z
       .optional()
       .refine((v) => !v || /^\d+$/.test(v), "يجب أن يكون رقمًا صحيحًا."),
     is_active: z.boolean(),
+    female_managed: z.boolean(),
   })
   .superRefine((values, ctx) => {
     if (
@@ -102,6 +103,7 @@ function buildDefaultValues(stage?: EducationalStageResource): FormValues {
     description: stage?.description ?? "",
     order: stage?.order != null ? String(stage.order) : "",
     is_active: stage?.is_active ?? true,
+    female_managed: stage?.female_managed ?? false,
   };
 }
 
@@ -177,6 +179,7 @@ export function EducationalStageFormDialog({
         description: values.description || null,
         order: values.order ? Number(values.order) : null,
         is_active: values.is_active,
+        female_managed: values.female_managed,
       };
 
       const result =
@@ -368,6 +371,19 @@ export function EducationalStageFormDialog({
                   )}
                 />
                 فئة نشطة (تظهر في قوائم الاختيار)
+              </label>
+            </Field>
+
+            <Field className="rounded-lg border border-border p-3">
+              <label className="flex items-center gap-2 text-sm text-foreground">
+                <Controller
+                  control={control}
+                  name="female_managed"
+                  render={({ field }) => (
+                    <Checkbox checked={field.value} onCheckedChange={field.onChange} />
+                  )}
+                />
+                تُدار من قسم الإناث (ذكوراً وإناثاً، مثل القائد الصغير)
               </label>
             </Field>
           </FieldGroup>

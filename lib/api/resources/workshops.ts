@@ -31,15 +31,24 @@ export interface WorkshopResource {
   // Only present when the BE eager-loads them (every workshop endpoint does).
   group_ids?: number[];
   groups?: { id: number; name: string; gender: string }[];
-  // The presenter: a user (presenter_id) or an outside guest (only
-  // presenter_name, presenter_is_guest = true).
+  // Teachers: users of the system (each uploads their own تحضير, whose
+  // status is in presenters[].preparation), plus an optional outside guest
+  // (presenter_name). presenter_id is the first teacher.
   presenter_id: number | null;
+  presenter_ids?: number[];
+  presenters?: WorkshopPresenter[];
   presenter_name?: string | null;
   presenter_is_guest?: boolean;
   description: string | null;
   is_active: boolean;
   created_at: string | null;
   updated_at: string | null;
+}
+
+export interface WorkshopPresenter {
+  id: number;
+  name: string;
+  preparation: { id: number; status: string } | null;
 }
 
 export interface WorkshopFilters {
@@ -56,7 +65,7 @@ export interface StoreWorkshopRequest {
   topic?: string | null;
   target_stage?: WorkshopTargetStage | null;
   group_ids?: number[];
-  presenter_id?: number | null;
+  presenter_ids?: number[];
   presenter_name?: string | null;
   start_time?: string | null;
   end_time?: string | null;
@@ -69,7 +78,7 @@ export interface UpdateWorkshopRequest {
   topic?: string | null;
   target_stage?: WorkshopTargetStage;
   group_ids?: number[];
-  presenter_id?: number | null;
+  presenter_ids?: number[];
   presenter_name?: string | null;
   start_time?: string | null;
   end_time?: string | null;

@@ -15,7 +15,9 @@ import { getMyGroupSafe, getGroupStudents, type GroupResource } from "@/lib/api/
 import type { StudentResource } from "@/lib/api/resources/students";
 import { listTerms, getCurrentTerm, type AcademicTermResource } from "@/lib/api/resources/terms";
 import { listWorkshopPreparations } from "@/lib/api/resources/workshop-preparations";
-import { nextOccurrenceOfWeekday, type DayOfWeek } from "@/lib/schedule";
+import { meetingsOf, nextMeetingDate } from "@/lib/schedule";
+import { canRecordGroupAttendance } from "@/lib/groups";
+import { useUser } from "@/components/user-context";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { RecordAttendanceDialog } from "@/components/attendance/record-attendance-dialog";
@@ -35,6 +37,7 @@ export function GroupGuideDashboard({
 }: {
   hideWhenEmpty?: boolean;
 } = {}) {
+  const { user } = useUser();
   const [group, setGroup] = useState<GroupResource | null>(null);
   const [notAssigned, setNotAssigned] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -55,8 +58,14 @@ export function GroupGuideDashboard({
   } | null>(null);
   const [prepDialogOpen, setPrepDialogOpen] = useState(false);
 
-  function loadPrepStatus(groupId: number, dayOfWeek: string) {
-    const date = nextOccurrenceOfWeekday(dayOfWeek as DayOfWeek);
+  // The next meeting of the group (it may meet on several days a week).
+  function loadPrepStatus(g: GroupResource) {
+    const date = nextMeetingDate(meetingsOf(g));
+    if (!date) {
+      setPrepStatus(null);
+      return;
+    }
+    const groupId = g.id;
     getCurrentTerm()
       .then((term) =>
         Promise.all([
@@ -92,7 +101,7 @@ export function GroupGuideDashboard({
         }
         setGroup(result.group);
         getGroupStudents(result.group.id).then(setStudents);
-        loadPrepStatus(result.group.id, result.group.default_day_of_week);
+        loadPrepStatus(result.group);
       })
       .catch((err: unknown) => {
         setError(err instanceof Error ? err.message : "تعذر تحميل بيانات المجموعة.");
@@ -136,6 +145,8 @@ export function GroupGuideDashboard({
     );
   }
 
+  const canRecordAttendance = canRecordGroupAttendance(group, user);
+
   return (
     <div className="space-y-4">
       <div className="rounded-2xl border border-border bg-primary p-6 text-primary-foreground">
@@ -147,11 +158,22 @@ export function GroupGuideDashboard({
         </p>
       </div>
 
+      {!canRecordAttendance ? (
+        <p className="flex items-center gap-2 rounded-2xl border border-border bg-muted/40 p-3 text-sm text-muted-foreground">
+          <ClipboardCheck className="size-4 shrink-0" />
+          تسجيل حضور المجموعة من مهام{" "}
+          {group.attendance_recorder?.name ?? "الموجّه المسؤول عن الحضور"}، ويمكنك
+          الاطلاع عليه من صفحة الحضور.
+        </p>
+      ) : null}
+
       <div className="grid gap-3 sm:grid-cols-2">
-        <Button className="h-auto py-3" onClick={() => setAttendanceOpen(true)}>
-          <ClipboardCheck className="size-4" />
-          تسجيل حضور اليوم
-        </Button>
+        {canRecordAttendance ? (
+          <Button className="h-auto py-3" onClick={() => setAttendanceOpen(true)}>
+            <ClipboardCheck className="size-4" />
+            تسجيل حضور اليوم
+          </Button>
+        ) : null}
         <Button variant="outline" className="h-auto py-3" onClick={openBehaviorDialog}>
           <MessageSquareWarning className="size-4" />
           تسجيل حالة سلوك
@@ -196,7 +218,7 @@ export function GroupGuideDashboard({
         mode="create"
         open={prepDialogOpen}
         onOpenChange={setPrepDialogOpen}
-        onSuccess={() => loadPrepStatus(group.id, group.default_day_of_week)}
+        onSuccess={() => loadPrepStatus(group)}
         defaultTermId={prepStatus?.termId}
         defaultGroupId={group.id}
         defaultSessionNumber={prepStatus?.nextSessionNumber}

@@ -4,7 +4,7 @@ import { useEffect, useState, useTransition } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { Loader2 } from "lucide-react";
+import { Info, Loader2 } from "lucide-react";
 import {
   createGroup,
   updateGroup,
@@ -23,9 +23,10 @@ import {
   restrictGenderLabels,
   staffFitsGender,
 } from "@/lib/gender";
-import { dayOfWeekLabels } from "@/lib/schedule";
+import { meetingsOf, weekDays, type DayOfWeek } from "@/lib/schedule";
 import { groupGuideIds } from "@/lib/groups";
 import { MultiCheckList } from "@/components/shared/multi-check-list";
+import { WeeklyScheduleField } from "@/components/shared/weekly-schedule-field";
 import { useUser } from "@/components/user-context";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -60,32 +61,42 @@ const genderLabels: Record<string, string> = {
   mixed: "مختلطة",
 };
 
-const schema = z.object({
-  academic_term_id: z.string().trim().min(1, "الفصل الدراسي مطلوب."),
-  supervisor_ids: z.array(z.string()),
-  name: z.string().trim().min(1, "اسم المجموعة مطلوب."),
-  gender: z.enum(["male", "female", "mixed"]),
-  description: z.string().trim().optional(),
-  max_capacity: z
-    .string()
-    .trim()
-    .optional()
-    .refine(
-      (v) => !v || (/^\d+$/.test(v) && Number(v) >= 1),
-      "السعة يجب أن تكون رقمًا صحيحًا 1 أو أكثر.",
-    ),
-  default_day_of_week: z.enum([
-    "saturday",
-    "sunday",
-    "monday",
-    "tuesday",
-    "wednesday",
-    "thursday",
-    "friday",
-  ]),
-  default_time: z.string().trim().optional(),
-  is_active: z.boolean(),
-});
+const schema = z
+  .object({
+    academic_term_id: z.string().trim().min(1, "الفصل الدراسي مطلوب."),
+    supervisor_ids: z.array(z.string()),
+    attendance_recorder_id: z.string(),
+    name: z.string().trim().min(1, "اسم المجموعة مطلوب."),
+    gender: z.enum(["male", "female", "mixed"]),
+    description: z.string().trim().optional(),
+    max_capacity: z
+      .string()
+      .trim()
+      .optional()
+      .refine(
+        (v) => !v || (/^\d+$/.test(v) && Number(v) >= 1),
+        "السعة يجب أن تكون رقمًا صحيحًا 1 أو أكثر.",
+      ),
+    schedule: z
+      .array(
+        z.object({
+          day: z.enum(weekDays as [DayOfWeek, ...DayOfWeek[]]),
+          time: z.string().nullable(),
+        }),
+      )
+      .min(1, "اختر يوم لقاء واحدًا على الأقل."),
+    is_active: z.boolean(),
+  })
+  // Same rule as StoreGroupRequest::validateAttendanceRecorder() on the BE.
+  .refine(
+    (v) =>
+      v.supervisor_ids.length < 2 ||
+      v.supervisor_ids.includes(v.attendance_recorder_id),
+    {
+      path: ["attendance_recorder_id"],
+      message: "اختر الموجّه المسؤول عن تسجيل الحضور والغياب.",
+    },
+  );
 
 type FormValues = z.infer<typeof schema>;
 
@@ -98,13 +109,15 @@ function buildDefaultValues(
       ? String(group.academic_term_id)
       : "",
     supervisor_ids: group ? groupGuideIds(group).map(String) : [],
+    attendance_recorder_id: group?.attendance_recorder_id
+      ? String(group.attendance_recorder_id)
+      : "",
     name: group?.name ?? "",
-    gender: group?.gender ?? defaultGender(user, "mixed"),
+    // Not "mixed" by default: mixed groups belong to the female section.
+    gender: group?.gender ?? defaultGender(user, "male"),
     description: group?.description ?? "",
     max_capacity: group?.max_capacity ? String(group.max_capacity) : "",
-    default_day_of_week: (group?.default_day_of_week ??
-      "saturday") as FormValues["default_day_of_week"],
-    default_time: group?.default_time ?? "",
+    schedule: group ? meetingsOf(group) : [{ day: "saturday", time: null }],
     is_active: group?.is_active ?? true,
   };
 }
@@ -167,6 +180,16 @@ export function GroupFormDialog({
     group?.gender,
   );
   const currentGuideIds = group ? groupGuideIds(group) : [];
+  const selectedGuideIds = watch("supervisor_ids");
+  const severalGuides = selectedGuideIds.length > 1;
+  const recorderOptions = Object.fromEntries(
+    selectedGuideIds.map((id) => [
+      id,
+      supervisors.find((s) => String(s.id) === id)?.name ??
+        group?.supervisors?.find((s) => String(s.id) === id)?.name ??
+        `#${id}`,
+    ]),
+  );
   const fittingSupervisors = supervisors.filter(
     (u) =>
       staffFitsGender(u.gender, genderValue) ||
@@ -178,14 +201,18 @@ export function GroupFormDialog({
       const payload = {
         academic_term_id: Number(values.academic_term_id),
         supervisor_ids: values.supervisor_ids.map(Number),
+        // One guide is the recorder automatically (BE), several need a pick.
+        attendance_recorder_id:
+          values.supervisor_ids.length > 1
+            ? Number(values.attendance_recorder_id)
+            : null,
         name: values.name,
         gender: values.gender,
         description: values.description || null,
         max_capacity: values.max_capacity
           ? Number(values.max_capacity)
           : undefined,
-        default_day_of_week: values.default_day_of_week,
-        default_time: values.default_time || null,
+        schedule: values.schedule,
         is_active: values.is_active,
       };
 
@@ -198,14 +225,16 @@ export function GroupFormDialog({
         const knownFields: (keyof FormValues)[] = [
           "academic_term_id",
           "supervisor_ids",
+          "attendance_recorder_id",
+          "schedule",
           "name",
           "gender",
           "max_capacity",
         ];
         if (result.errors) {
           for (const [field, messages] of Object.entries(result.errors)) {
-            // "supervisor_ids.0" etc. belong to the guides field.
-            const key = field.startsWith("supervisor_ids") ? "supervisor_ids" : field;
+            // "supervisor_ids.0" / "schedule.1.time" belong to their list field.
+            const key = field.split(".")[0];
             if ((knownFields as string[]).includes(key)) {
               setError(key as keyof FormValues, { message: messages[0] });
             }
@@ -318,6 +347,54 @@ export function GroupFormDialog({
               />
             </Field>
 
+            {severalGuides ? (
+              <div className="space-y-3 rounded-md border border-amber-300 bg-amber-50 p-3 dark:border-amber-900 dark:bg-amber-950/40">
+                <p className="flex gap-2 text-sm text-amber-900 dark:text-amber-200">
+                  <Info className="mt-0.5 size-4 shrink-0" />
+                  اخترت أكثر من موجّه لهذه المجموعة. موجّه واحد فقط يسجّل
+                  الحضور والغياب، والباقون يطّلعون عليه دون تعديل. حدّده أدناه.
+                </p>
+                <Field data-invalid={!!errors.attendance_recorder_id}>
+                  <FieldLabel>المسؤول عن تسجيل الحضور *</FieldLabel>
+                  <Controller
+                    control={control}
+                    name="attendance_recorder_id"
+                    render={({ field }) => (
+                      <Select
+                        items={recorderOptions}
+                        value={
+                          selectedGuideIds.includes(field.value)
+                            ? field.value
+                            : ""
+                        }
+                        onValueChange={(v) => field.onChange(v ?? "")}
+                      >
+                        <SelectTrigger className="w-full bg-background">
+                          <SelectValue placeholder="اختر الموجّه" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {Object.entries(recorderOptions).map(
+                            ([value, label]) => (
+                              <SelectItem key={value} value={value}>
+                                {label}
+                              </SelectItem>
+                            ),
+                          )}
+                        </SelectContent>
+                      </Select>
+                    )}
+                  />
+                  <FieldError
+                    errors={
+                      errors.attendance_recorder_id
+                        ? [errors.attendance_recorder_id]
+                        : undefined
+                    }
+                  />
+                </Field>
+              </div>
+            ) : null}
+
             <div className="grid grid-cols-2 gap-3">
               <Field data-invalid={!!errors.gender}>
                 <FieldLabel>الجنس</FieldLabel>
@@ -346,6 +423,11 @@ export function GroupFormDialog({
                 <FieldError
                   errors={errors.gender ? [errors.gender] : undefined}
                 />
+                {genderValue === "mixed" ? (
+                  <p className="text-xs text-muted-foreground">
+                    المختلطة تديرها الإناث وتظهر لهنّ فقط.
+                  </p>
+                ) : null}
               </Field>
               <Field data-invalid={!!errors.max_capacity}>
                 <FieldLabel htmlFor="group-capacity">السعة القصوى</FieldLabel>
@@ -364,43 +446,30 @@ export function GroupFormDialog({
               </Field>
             </div>
 
-            <div className="grid grid-cols-2 gap-3">
-              <Field>
-                <FieldLabel>يوم اللقاء الأسبوعي الافتراضي</FieldLabel>
-                <Controller
-                  control={control}
-                  name="default_day_of_week"
-                  render={({ field }) => (
-                    <Select
-                      items={dayOfWeekLabels}
-                      value={field.value}
-                      onValueChange={field.onChange}
-                    >
-                      <SelectTrigger className="w-full">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {Object.entries(dayOfWeekLabels).map(([value, label]) => (
-                          <SelectItem key={value} value={value}>
-                            {label}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  )}
-                />
-              </Field>
-              <Field>
-                <FieldLabel htmlFor="group-time">
-                  الوقت الافتراضي (اختياري)
-                </FieldLabel>
-                <Input
-                  id="group-time"
-                  type="time"
-                  {...register("default_time")}
-                />
-              </Field>
-            </div>
+            <Field data-invalid={!!errors.schedule}>
+              <FieldLabel>
+                أيام اللقاء الأسبوعية (لكل يوم وقته، الوقت اختياري)
+              </FieldLabel>
+              <Controller
+                control={control}
+                name="schedule"
+                render={({ field }) => (
+                  <WeeklyScheduleField
+                    idPrefix="group-schedule"
+                    value={field.value}
+                    onChange={field.onChange}
+                    invalid={!!errors.schedule}
+                  />
+                )}
+              />
+              <FieldError
+                errors={
+                  errors.schedule
+                    ? [{ message: errors.schedule.message }]
+                    : undefined
+                }
+              />
+            </Field>
 
             <Field>
               <FieldLabel htmlFor="group-description">الوصف</FieldLabel>

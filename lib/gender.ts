@@ -49,9 +49,10 @@ export function viewerGender(
 
 /**
  * Narrow a gender label map (male/female[/mixed]) to what this viewer may
- * pick: their own gender plus "mixed" when the map has it. A value that's
- * already saved on the record is always kept, so an edit form never shows a
- * raw value with no label.
+ * pick: their own gender, plus "mixed" for the female section (mixed groups
+ * are run by the female section, see User::visibleGenders()). A value
+ * that's already saved on the record is always kept, so an edit form never
+ * shows a raw value with no label.
  */
 export function restrictGenderLabels(
   labels: Record<string, string>,
@@ -66,7 +67,9 @@ export function restrictGenderLabels(
   return Object.fromEntries(
     Object.entries(labels).filter(
       ([value]) =>
-        value === gender || value === "mixed" || value === currentValue,
+        value === gender ||
+        (value === "mixed" && gender === "female") ||
+        value === currentValue,
     ),
   );
 }
@@ -81,17 +84,14 @@ export function defaultGender<T extends string>(
 
 /**
  * Whether a staff member can lead a group/circle/activity of
- * `targetGender` - same rule as GenderSeparation::staffFits() on the BE.
+ * `targetGender` - same rule as GenderSeparation::staffFits() on the BE:
+ * mixed ones are run by the female section, so they need female staff.
  * Staff with no gender (super_admin) fit anything.
  */
 export function staffFitsGender(
   staffGender: string | null | undefined,
   targetGender: string | null | undefined,
 ): boolean {
-  return (
-    !targetGender ||
-    targetGender === "mixed" ||
-    !staffGender ||
-    staffGender === targetGender
-  );
+  const target = targetGender === "mixed" ? "female" : targetGender;
+  return !target || !staffGender || staffGender === target;
 }

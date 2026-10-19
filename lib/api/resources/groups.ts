@@ -9,6 +9,7 @@ import {
 } from "../http";
 import type { ActionResponse, PaginatedResult } from "../types";
 import type { StudentResource } from "./students";
+import type { WeeklyMeeting } from "@/lib/schedule";
 
 export type GroupGender = "male" | "female" | "mixed";
 
@@ -22,6 +23,9 @@ export interface GroupResource {
   supervisor?: { id: number; name: string; email: string };
   supervisor_ids?: number[];
   supervisors?: { id: number; name: string; email: string }[];
+  // The one guide who records attendance; the other guides only view it.
+  attendance_recorder_id?: number | null;
+  attendance_recorder?: { id: number; name: string } | null;
   name: string;
   description: string | null;
   gender: GroupGender;
@@ -32,6 +36,8 @@ export interface GroupResource {
   // formalize, unlike quran_circles' Friday default).
   default_day_of_week: string;
   default_time: string | null;
+  // Every weekly meeting (default_* above mirrors the first one).
+  schedule?: WeeklyMeeting[];
   is_active: boolean;
   created_at: string | null;
   updated_at: string | null;
@@ -50,24 +56,30 @@ export interface GroupFilters {
 export interface StoreGroupRequest {
   academic_term_id: number;
   supervisor_ids?: number[];
+  // Required by the BE once there's more than one guide.
+  attendance_recorder_id?: number | null;
   name: string;
   description?: string | null;
   gender?: GroupGender | null;
   max_capacity?: number | null;
   default_day_of_week?: string | null;
   default_time?: string | null;
+  schedule?: WeeklyMeeting[];
   is_active?: boolean | null;
 }
 
 export interface UpdateGroupRequest {
   academic_term_id?: number;
   supervisor_ids?: number[];
+  // Required by the BE once there's more than one guide.
+  attendance_recorder_id?: number | null;
   name?: string;
   description?: string | null;
   gender?: GroupGender | null;
   max_capacity?: number | null;
   default_day_of_week?: string | null;
   default_time?: string | null;
+  schedule?: WeeklyMeeting[];
   is_active?: boolean | null;
 }
 

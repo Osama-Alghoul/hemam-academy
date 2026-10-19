@@ -126,6 +126,7 @@ export default async function Page() {
       <MyWorkshopsCard
         workshops={myWorkshops}
         canOpen={permissions.includes("workshops.view")}
+        userId={user?.id ?? 0}
       />
       {isParent ? <ParentDashboard /> : null}
       {!hasRoleDashboard && user ? <GenericDashboard user={user} /> : null}

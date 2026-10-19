@@ -38,3 +38,59 @@ export function nextOccurrenceOfWeekday(day: DayOfWeek): string {
   next.setDate(now.getDate() + diff);
   return next.toISOString().slice(0, 10);
 }
+
+/** Week order used everywhere in the UI, starting Saturday as the academy does. */
+export const weekDays: DayOfWeek[] = [
+  "saturday",
+  "sunday",
+  "monday",
+  "tuesday",
+  "wednesday",
+  "thursday",
+  "friday",
+];
+
+/** One weekly meeting of a group/circle. */
+export interface WeeklyMeeting {
+  day: DayOfWeek;
+  time: string | null;
+}
+
+/**
+ * A group's/circle's weekly meetings, falling back to the single
+ * default_day_of_week/default_time for payloads from before `schedule`.
+ */
+export function meetingsOf(entity: {
+  schedule?: WeeklyMeeting[] | null;
+  default_day_of_week?: string | null;
+  default_time?: string | null;
+}): WeeklyMeeting[] {
+  if (entity.schedule && entity.schedule.length > 0) {
+    return entity.schedule;
+  }
+  if (entity.default_day_of_week && entity.default_day_of_week in WEEKDAY_INDEX) {
+    return [
+      {
+        day: entity.default_day_of_week as DayOfWeek,
+        time: entity.default_time ?? null,
+      },
+    ];
+  }
+  return [];
+}
+
+/** "السبت 17:30، الخميس 16:00", or null when there are no meetings. */
+export function formatSchedule(meetings: WeeklyMeeting[]): string | null {
+  if (meetings.length === 0) {
+    return null;
+  }
+  return meetings
+    .map((m) => `${dayOfWeekLabels[m.day]}${m.time ? ` ${m.time}` : ""}`)
+    .join("، ");
+}
+
+/** YYYY-MM-DD of the nearest upcoming meeting day (today counts), or null. */
+export function nextMeetingDate(meetings: WeeklyMeeting[]): string | null {
+  const dates = meetings.map((m) => nextOccurrenceOfWeekday(m.day)).sort();
+  return dates[0] ?? null;
+}

@@ -6,14 +6,13 @@ export function workshopGroupNames(workshop: WorkshopResource): string | null {
   return names.length > 0 ? names.join("، ") : null;
 }
 
-/** The presenter's name, marked when it's an outside guest, or null when unset. */
+/** Every teacher's name plus the outside guest (marked), or null when there are none. */
 export function workshopPresenterLabel(
   workshop: WorkshopResource,
 ): string | null {
-  if (!workshop.presenter_name) {
-    return null;
+  const names = (workshop.presenters ?? []).map((p) => p.name);
+  if (workshop.presenter_name) {
+    names.push(`${workshop.presenter_name} (ضيف)`);
   }
-  return workshop.presenter_is_guest
-    ? `${workshop.presenter_name} (ضيف)`
-    : workshop.presenter_name;
+  return names.length > 0 ? names.join("، ") : null;
 }

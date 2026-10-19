@@ -21,6 +21,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { hasOversightRole } from "@/lib/roles";
+import { formatSchedule, meetingsOf } from "@/lib/schedule";
 
 function Field({ label, value }: { label: string; value: string }) {
   return (
@@ -30,16 +31,6 @@ function Field({ label, value }: { label: string; value: string }) {
     </div>
   );
 }
-
-const dayOfWeekLabels: Record<string, string> = {
-  saturday: "السبت",
-  sunday: "الأحد",
-  monday: "الإثنين",
-  tuesday: "الثلاثاء",
-  wednesday: "الأربعاء",
-  thursday: "الخميس",
-  friday: "الجمعة",
-};
 
 const genderLabels: Record<string, string> = {
   male: "بنين",
@@ -137,13 +128,9 @@ export default async function QuranCircleDetailPage({
           <Field label="المسار القرآني" value={pathLabel} />
           <Field label="السعة القصوى" value={String(circle.max_capacity)} />
           <Field
-            label="يوم اللقاء الأسبوعي"
-            value={
-              dayOfWeekLabels[circle.default_day_of_week] ??
-              circle.default_day_of_week
-            }
+            label="أيام اللقاء الأسبوعية"
+            value={formatSchedule(meetingsOf(circle)) ?? "-"}
           />
-          <Field label="وقت اللقاء" value={circle.default_time ?? "-"} />
           <Field
             label="عدد الطلاب"
             value={String(circle.students_count ?? students.length)}

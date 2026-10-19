@@ -16,6 +16,7 @@ import {
 import type { PaginationMeta } from "@/lib/api/types";
 import { pastLastPage } from "@/lib/pagination";
 import { useUser } from "@/components/user-context";
+import { hasOversightRole } from "@/lib/roles";
 import {
   deleteAttendance,
   listAttendance,
@@ -104,6 +105,18 @@ export function AttendanceTab() {
     "attendance.record",
   );
   const columnCount = canEditRecords ? 7 : 6;
+  // A group with several guides has one attendance recorder; the others
+  // only view its records (AccessScope::ownsAttendance() on the BE).
+  const isOversight = hasOversightRole(user?.roles);
+  function canEditRecord(record: AttendanceResource): boolean {
+    const recorderId = record.group?.attendance_recorder_id ?? null;
+    return (
+      isOversight ||
+      record.type !== "educational" ||
+      recorderId === null ||
+      recorderId === user?.id
+    );
+  }
   // /students/[id] is guarded on students.view + users.view together (see
   // lib/route-permissions.ts) - same permission pair used for the
   // /teachers/[id] "linkToProfile" pattern.
@@ -359,29 +372,31 @@ export function AttendanceTab() {
                       className="text-left"
                       onClick={(e) => e.stopPropagation()}
                     >
-                      <DropdownMenu>
-                        <DropdownMenuTrigger
-                          render={<Button variant="ghost" size="icon-sm" />}
-                        >
-                          <MoreVertical className="size-4" />
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end">
-                          <DropdownMenuItem
-                            onClick={() => setEditTarget(record)}
+                      {canEditRecord(record) ? (
+                        <DropdownMenu>
+                          <DropdownMenuTrigger
+                            render={<Button variant="ghost" size="icon-sm" />}
                           >
-                            <Pencil className="size-4" />
-                            تعديل
-                          </DropdownMenuItem>
-                          <DropdownMenuSeparator />
-                          <DropdownMenuItem
-                            variant="destructive"
-                            onClick={() => setDeleteTarget(record)}
-                          >
-                            <Trash2 className="size-4" />
-                            حذف
-                          </DropdownMenuItem>
-                        </DropdownMenuContent>
-                      </DropdownMenu>
+                            <MoreVertical className="size-4" />
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="end">
+                            <DropdownMenuItem
+                              onClick={() => setEditTarget(record)}
+                            >
+                              <Pencil className="size-4" />
+                              تعديل
+                            </DropdownMenuItem>
+                            <DropdownMenuSeparator />
+                            <DropdownMenuItem
+                              variant="destructive"
+                              onClick={() => setDeleteTarget(record)}
+                            >
+                              <Trash2 className="size-4" />
+                              حذف
+                            </DropdownMenuItem>
+                          </DropdownMenuContent>
+                        </DropdownMenu>
+                      ) : null}
                     </TableCell>
                   ) : null}
                 </TableRow>

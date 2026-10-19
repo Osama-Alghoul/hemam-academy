@@ -26,11 +26,14 @@ export interface WorkshopPreparationResource {
   id: number;
   academic_term_id: number;
   academic_term?: AcademicTermResource;
-  group_id: number;
-  group?: GroupResource;
+  // null for a workshop teacher's own تحضير (for the workshop as a whole).
+  group_id: number | null;
+  group?: GroupResource | null;
   workshop_id: number | null;
   workshop?: WorkshopResource | null;
-  session_number: number;
+  session_number: number | null;
+  // A workshop teacher's own تحضير (no group) - see saveMyWorkshopPreparation().
+  is_presenter_preparation?: boolean;
   date: string;
   topic: string;
   preparation_stage: string;
@@ -212,5 +215,69 @@ export async function rejectWorkshopPreparation(
       method: "POST",
       body: JSON.stringify({ rejection_reason: rejectionReason }),
     },
+  );
+}
+
+/** A workshop teacher's own تحضير: one per teacher per workshop, no group. */
+export interface PresenterPreparationInput {
+  date: string;
+  topic: string;
+  preparation_stage: string;
+  deepening_stage: string;
+  application_stage: string;
+  notes?: string | null;
+}
+
+/** GET /workshops/{id}/my-preparation - the viewer's own تحضير for a workshop they teach, or null. */
+export async function getMyWorkshopPreparation(
+  workshopId: number,
+): Promise<WorkshopPreparationResource | null> {
+  return apiFetch<WorkshopPreparationResource | null>(
+    `/workshops/${workshopId}/my-preparation`,
+  );
+}
+
+/**
+ * POST /workshops/{id}/my-preparation - creates or updates the viewer's own
+ * تحضير (back to draft until submitted again). Multipart when files are
+ * attached, like createWorkshopPreparation().
+ */
+export async function saveMyWorkshopPreparation(
+  workshopId: number,
+  input: PresenterPreparationInput,
+  attachments?: File[],
+): Promise<ActionResponse<WorkshopPreparationResource>> {
+  const path = `/workshops/${workshopId}/my-preparation`;
+  if (!attachments || attachments.length === 0) {
+    return performAction<WorkshopPreparationResource>(path, {
+      method: "POST",
+      body: JSON.stringify(input),
+    });
+  }
+
+  const formData = new FormData();
+  for (const [key, value] of Object.entries(input)) {
+    if (value === undefined || value === null) {
+      continue;
+    }
+    formData.append(key, String(value));
+  }
+  for (const file of attachments) {
+    formData.append("attachments[]", file);
+  }
+
+  return performAction<WorkshopPreparationResource>(path, {
+    method: "POST",
+    body: formData,
+  });
+}
+
+/** POST /workshops/{id}/my-preparation/submit - sends the viewer's تحضير for review. */
+export async function submitMyWorkshopPreparation(
+  workshopId: number,
+): Promise<ActionResponse<WorkshopPreparationResource>> {
+  return performAction<WorkshopPreparationResource>(
+    `/workshops/${workshopId}/my-preparation/submit`,
+    { method: "POST" },
   );
 }

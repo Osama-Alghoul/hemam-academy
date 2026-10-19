@@ -24,7 +24,7 @@ import {
   createNextAssignment,
   type NextAssignmentType,
 } from "@/lib/api/resources/next-assignments";
-import type { QuranCircleDayOfWeek } from "@/lib/api/resources/quran-circles";
+import { nextMeetingDate, type WeeklyMeeting } from "@/lib/schedule";
 import { suggestNextAssignment } from "@/lib/next-assignment-suggestion";
 import {
   expandRecitationRange,
@@ -94,26 +94,6 @@ function todayIso(): string {
   return new Date().toISOString().slice(0, 10);
 }
 
-const WEEKDAY_INDEX: Record<QuranCircleDayOfWeek, number> = {
-  sunday: 0,
-  monday: 1,
-  tuesday: 2,
-  wednesday: 3,
-  thursday: 4,
-  friday: 5,
-  saturday: 6,
-};
-
-/** The next calendar date (today or later) that falls on the circle's default meeting day. */
-function nextOccurrenceOfWeekday(day: QuranCircleDayOfWeek): string {
-  const target = WEEKDAY_INDEX[day];
-  const now = new Date();
-  const diff = (target - now.getDay() + 7) % 7;
-  const next = new Date(now);
-  next.setDate(now.getDate() + diff);
-  return next.toISOString().slice(0, 10);
-}
-
 const nextAssignmentTypeLabels: Record<NextAssignmentType, string> = {
   new_memorization: "حفظ جديد",
   review: "مراجعة",
@@ -139,8 +119,8 @@ export interface MemorizationRecordFormDialogProps {
   quranCircleId?: number;
   /** Preselects the student and hides the picker, e.g. when opened from a student's own profile. */
   presetStudentId?: number;
-  /** The circle's recurring meeting day - used to default the next assignment's due date. Omit to skip that default (falls back to the BE's own "+1 day"). */
-  circleDefaultDayOfWeek?: QuranCircleDayOfWeek;
+  /** The circle's weekly meetings - the nearest one defaults the next assignment's due date. Omit to skip that default (falls back to the BE's own "+1 day"). */
+  circleMeetings?: WeeklyMeeting[];
 }
 
 export function MemorizationRecordFormDialog({
@@ -150,7 +130,7 @@ export function MemorizationRecordFormDialog({
   students,
   quranCircleId,
   presetStudentId,
-  circleDefaultDayOfWeek,
+  circleMeetings,
 }: MemorizationRecordFormDialogProps) {
   const [isPending, startTransition] = useTransition();
   // After a successful تسميع, the dialog switches to a second step asking
@@ -468,11 +448,7 @@ export function MemorizationRecordFormDialog({
           isMultiSurah && Number(surahNumber) > Number(toSurahNumber),
       };
       setSavedStudentId(savedId);
-      setNaDueDate(
-        circleDefaultDayOfWeek
-          ? nextOccurrenceOfWeekday(circleDefaultDayOfWeek)
-          : "",
-      );
+      setNaDueDate(circleMeetings ? (nextMeetingDate(circleMeetings) ?? "") : "");
       getStudentMemorizationPlan(savedId)
         .catch(() => null)
         .then((plan) => {

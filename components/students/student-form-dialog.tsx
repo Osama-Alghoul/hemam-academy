@@ -22,7 +22,11 @@ import {
   type QuranPathResource,
 } from "@/lib/api/resources/quran-paths";
 import type { UserResource } from "@/lib/auth";
-import { defaultGender, restrictGenderLabels } from "@/lib/gender";
+import {
+  defaultGender,
+  restrictGenderLabels,
+  viewerGender,
+} from "@/lib/gender";
 import { useUser } from "@/components/user-context";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -210,16 +214,21 @@ export function StudentFormDialog({
   // fetched active list (a legacy code like "primary", or a stage since
   // deactivated) - otherwise the Select would silently show the raw code
   // instead of an Arabic label.
+  // Stages run by the female section (القائد الصغير) aren't offered to the
+  // male section - such a student would vanish from its view on save.
+  const viewerSection = viewerGender(user);
   const stageItems = useMemo(() => {
     const items: Record<string, string> = Object.fromEntries(
-      stages.map((s) => [s.code ?? String(s.id), s.name]),
+      stages
+        .filter((s) => viewerSection !== "male" || !s.female_managed)
+        .map((s) => [s.code ?? String(s.id), s.name]),
     );
     if (student?.educational_stage && !(student.educational_stage in items)) {
       items[student.educational_stage] =
         student.educational_stage_label ?? student.educational_stage;
     }
     return items;
-  }, [stages, student]);
+  }, [stages, student, viewerSection]);
 
   const pathItems = useMemo(() => {
     const items: Record<string, string> = Object.fromEntries(
@@ -258,12 +267,15 @@ export function StudentFormDialog({
   }, [open, student, user, reset]);
 
   // Male/female separation (lib/gender.ts): a restricted viewer only adds
-  // students of their own gender.
-  const genderOptions = restrictGenderLabels(
-    genderLabels,
-    user,
-    student?.gender,
-  );
+  // students of their own gender - except that the female section also
+  // runs the boys of a female_managed stage (القائد الصغير).
+  const stageIsFemaleManaged = !!stages.find(
+    (s) => (s.code ?? String(s.id)) === watch("educational_stage"),
+  )?.female_managed;
+  const genderOptions =
+    viewerSection === "female" && stageIsFemaleManaged
+      ? genderLabels
+      : restrictGenderLabels(genderLabels, user, student?.gender);
 
   const createUserAccount = watch("create_user");
 

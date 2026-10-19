@@ -15,6 +15,8 @@ export interface EducationalStageResource {
   allowed_gender_label: string;
   /** Fixed Quran path for every student of this stage (القائد الصغير → general), or null. */
   default_quran_path: string | null;
+  /** Run by the female section, boys included (القائد الصغير). */
+  female_managed?: boolean;
   description: string | null;
   order: number;
   is_active: boolean;
@@ -34,6 +36,7 @@ export interface StoreEducationalStageRequest {
   max_age?: number | null;
   allowed_gender: EducationalStageAllowedGender;
   default_quran_path?: string | null;
+  female_managed?: boolean;
   description?: string | null;
   order?: number | null;
   is_active?: boolean | null;
@@ -46,6 +49,7 @@ export interface UpdateEducationalStageRequest {
   max_age?: number | null;
   allowed_gender?: EducationalStageAllowedGender;
   default_quran_path?: string | null;
+  female_managed?: boolean;
   description?: string | null;
   order?: number | null;
   is_active?: boolean | null;
