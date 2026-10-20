@@ -20,6 +20,8 @@ import {
 } from "@/lib/api/resources/quran-circles";
 import { useUser } from "@/components/user-context";
 import { PreparationAttachments } from "@/components/shared/preparation-attachments";
+import { DraftRestoredNotice } from "@/components/shared/draft-restored-notice";
+import { readDraft, useFormDraft } from "@/lib/form-draft";
 import {
   listTerms,
   type AcademicTermResource,
@@ -68,7 +70,6 @@ const schema = z.object({
   tadabbur_notes: z.string().trim().min(1, "الوقفات التدبرية مطلوبة."),
   majlis_quran: z.string().trim().min(1, "مجلس القرآن مطلوب."),
   notes: z.string().trim().optional(),
-  parent_summary: z.string().trim().optional(),
 });
 
 type FormValues = z.infer<typeof schema>;
@@ -102,7 +103,6 @@ function buildDefaultValues(
     tadabbur_notes: preparation?.tadabbur_notes ?? "",
     majlis_quran: preparation?.majlis_quran ?? "",
     notes: preparation?.notes ?? "",
-    parent_summary: preparation?.parent_summary ?? "",
   };
 }
 
@@ -167,6 +167,7 @@ export function QuranPreparationFormDialog({
     handleSubmit,
     setError,
     reset,
+    watch,
     formState: { errors },
   } = useForm<FormValues>({
     resolver: zodResolver(schema),
@@ -179,17 +180,25 @@ export function QuranPreparationFormDialog({
     ),
   });
 
+  // Typed text is kept on this device until it's saved (lib/form-draft.ts).
+  const draftKey = user
+    ? `quran-prep:${user.id}:${preparation ? preparation.id : "new"}`
+    : null;
+  const { discardDraft } = useFormDraft(draftKey, watch);
+  const [draftRestored, setDraftRestored] = useState(false);
+
   useEffect(() => {
     if (open) {
-      reset(
-        buildDefaultValues(
-          preparation,
-          defaultTermId,
-          defaultCircleId,
-          defaultSessionNumber,
-          defaultDate,
-        ),
+      const defaults = buildDefaultValues(
+        preparation,
+        defaultTermId,
+        defaultCircleId,
+        defaultSessionNumber,
+        defaultDate,
       );
+      const draft = draftKey ? readDraft<FormValues>(draftKey) : null;
+      reset(draft ? { ...defaults, ...draft } : defaults);
+      setDraftRestored(!!draft);
       setAttachments(preparation?.attachments ?? []);
       setPendingFiles([]);
     }
@@ -200,8 +209,23 @@ export function QuranPreparationFormDialog({
     defaultCircleId,
     defaultSessionNumber,
     defaultDate,
+    draftKey,
     reset,
   ]);
+
+  function handleDiscardDraft() {
+    discardDraft();
+    setDraftRestored(false);
+    reset(
+      buildDefaultValues(
+        preparation,
+        defaultTermId,
+        defaultCircleId,
+        defaultSessionNumber,
+        defaultDate,
+      ),
+    );
+  }
 
   async function handleUploadAttachments(files: File[]) {
     if (!preparation) {
@@ -252,7 +276,6 @@ export function QuranPreparationFormDialog({
         tadabbur_notes: values.tadabbur_notes,
         majlis_quran: values.majlis_quran,
         notes: values.notes || null,
-        parent_summary: values.parent_summary || null,
       };
 
       const result = await safeAction(() =>
@@ -285,6 +308,8 @@ export function QuranPreparationFormDialog({
         return;
       }
 
+      discardDraft();
+      setDraftRestored(false);
       toast.add({
         title: mode === "create" ? "تمت إضافة التحضير" : "تم تحديث التحضير",
         description: result.message,
@@ -296,7 +321,9 @@ export function QuranPreparationFormDialog({
   }
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    // Clicking outside doesn't close it, so a stray click can't throw the
+    // form away (the draft would survive anyway).
+    <Dialog open={open} onOpenChange={onOpenChange} disablePointerDismissal>
       <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>
@@ -305,9 +332,14 @@ export function QuranPreparationFormDialog({
           <DialogDescription>
             {mode === "create"
               ? "أدخل بيانات التحضير القرآني الجديد."
-              : "حدّث بيانات التحضير القرآني."}
+              : "حدّث بيانات التحضير القرآني."}{" "}
+            يُحفظ ما تكتبه تلقائيًا على هذا الجهاز حتى تضغط حفظ.
           </DialogDescription>
         </DialogHeader>
+
+        {draftRestored ? (
+          <DraftRestoredNotice onDiscard={handleDiscardDraft} />
+        ) : null}
 
         <form onSubmit={handleSubmit(onSubmit)}>
           <FieldGroup className="gap-4">
@@ -472,18 +504,6 @@ export function QuranPreparationFormDialog({
             <Field>
               <FieldLabel htmlFor="qprep-notes">ملاحظات (اختياري)</FieldLabel>
               <Textarea id="qprep-notes" rows={2} {...register("notes")} />
-            </Field>
-
-            <Field>
-              <FieldLabel htmlFor="qprep-parent-summary">
-                ملخص للأهالي (اختياري)
-              </FieldLabel>
-              <Textarea
-                id="qprep-parent-summary"
-                rows={2}
-                placeholder="ما الذي أخذه الطلاب في هذا اللقاء؟ يظهر هذا النص لأولياء أمور طلاب الحلقة."
-                {...register("parent_summary")}
-              />
             </Field>
 
             {mode === "edit" && preparation ? (

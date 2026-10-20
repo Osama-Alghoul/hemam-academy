@@ -1,6 +1,14 @@
+/** A cell that opens `href` when clicked (e.g. a wa.me link). */
+export interface XlsLink {
+  text: string;
+  href: string;
+}
+
+export type XlsCell = string | number | XlsLink;
+
 export interface XlsSheet {
   name: string;
-  rows: (string | number)[][];
+  rows: XlsCell[][];
 }
 
 function escapeXml(value: string): string {
@@ -23,6 +31,11 @@ function buildWorkbookXml(sheets: XlsSheet[]): string {
         .map((row, rowIndex) => {
           const cellsXml = row
             .map((cell) => {
+              if (typeof cell === "object") {
+                return `<Cell ss:StyleID="Link" ss:HRef="${escapeXml(cell.href)}"><Data ss:Type="String">${escapeXml(
+                  cell.text,
+                )}</Data></Cell>`;
+              }
               const isNumber = typeof cell === "number";
               const style = rowIndex === 0 ? ' ss:StyleID="Header"' : "";
               return `<Cell${style}><Data ss:Type="${isNumber ? "Number" : "String"}">${
@@ -40,7 +53,7 @@ function buildWorkbookXml(sheets: XlsSheet[]): string {
   return `<?xml version="1.0"?>
 <?mso-application progid="Excel.Sheet"?>
 <Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet">
-<Styles><Style ss:ID="Header"><Font ss:Bold="1"/></Style></Styles>
+<Styles><Style ss:ID="Header"><Font ss:Bold="1"/></Style><Style ss:ID="Link"><Font ss:Color="#0563C1" ss:Underline="Single"/></Style></Styles>
 ${sheetsXml}
 </Workbook>`;
 }

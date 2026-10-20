@@ -4,7 +4,8 @@ import { useState, useTransition } from "react";
 import { AlertTriangle, FileDown, KeyRound, Loader2 } from "lucide-react";
 import { bulkCreateParentAccounts } from "@/lib/api/resources/parents";
 import { bulkCreateStudentAccounts } from "@/lib/api/resources/students";
-import { downloadXlsWorkbook } from "@/lib/export-xls";
+import { downloadXlsWorkbook, type XlsCell } from "@/lib/export-xls";
+import { whatsappLink } from "@/lib/phone";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -32,6 +33,27 @@ interface CreatedRow {
   name: string;
   email: string;
   password: string;
+  phone?: string | null;
+}
+
+function credentialsMessage(row: CreatedRow, loginUrl: string): string {
+  return [
+    "السلام عليكم ورحمة الله وبركاته",
+    `ولي الأمر الكريم ${row.name}،`,
+    "تم إنشاء حسابكم في منصة أكاديمية الصفوة لمتابعة أبنائكم.",
+    `رابط الدخول: ${loginUrl}`,
+    `البريد الإلكتروني: ${row.email}`,
+    `كلمة المرور: ${row.password}`,
+    "يرجى الاحتفاظ بهذه البيانات وعدم مشاركتها.",
+  ].join("\n");
+}
+
+/** A wa.me link to the parent with their login details, or a note when there's no usable number. */
+function whatsappCell(row: CreatedRow, loginUrl: string): XlsCell {
+  const href = row.phone
+    ? whatsappLink(row.phone, credentialsMessage(row, loginUrl))
+    : null;
+  return href ? { text: "إرسال البيانات عبر واتساب", href } : "لا يوجد رقم";
 }
 
 export function BulkCreateAccountsDialog({
@@ -67,17 +89,25 @@ export function BulkCreateAccountsDialog({
   }
 
   function handleDownload() {
-    downloadXlsWorkbook(
-      kind === "student" ? "حسابات-الطلاب" : "حسابات-اولياء-الامور",
-      [
-        {
-          name: "الحسابات",
-          rows: [
+    const loginUrl = `${window.location.origin}/login`;
+    const rows: XlsCell[][] =
+      kind === "parent"
+        ? [
+            ["الاسم", "البريد الإلكتروني", "كلمة المرور", "واتساب"],
+            ...accounts.map((a) => [
+              a.name,
+              a.email,
+              a.password,
+              whatsappCell(a, loginUrl),
+            ]),
+          ]
+        : [
             ["الاسم", "البريد الإلكتروني", "كلمة المرور"],
             ...accounts.map((a) => [a.name, a.email, a.password]),
-          ],
-        },
-      ],
+          ];
+    downloadXlsWorkbook(
+      kind === "student" ? "حسابات-الطلاب" : "حسابات-اولياء-الامور",
+      [{ name: "الحسابات", rows }],
     );
   }
 

@@ -8,6 +8,7 @@ import {
   ChevronRight,
   ClipboardList,
   Loader2,
+  MessageSquareText,
   MoreVertical,
   Pencil,
   Send,
@@ -70,6 +71,10 @@ import {
 } from "@/components/ui/alert-dialog";
 import { toast } from "@/components/ui/toast";
 import { QuranPreparationFormDialog } from "./quran-preparation-form-dialog";
+import {
+  MeetingSummaryDialog,
+  type MeetingSummaryTarget,
+} from "@/components/shared/meeting-summary-dialog";
 import { RejectQuranPreparationDialog } from "./reject-quran-preparation-dialog";
 
 const PER_PAGE = 10;
@@ -115,6 +120,9 @@ export function QuranPreparationsTab({
   const canDeletePreparation = permissions.includes(
     "quran_preparations.delete",
   );
+  // ملخص اللقاء has its own endpoint and no term picker, so it doesn't
+  // need terms.view, and it stays editable after the تحضير is approved.
+  const canWriteSummary = permissions.includes("quran_preparations.edit");
 
   const [preparations, setPreparations] = useState<QuranPreparationResource[]>(
     [],
@@ -134,6 +142,8 @@ export function QuranPreparationsTab({
   const [deleteTarget, setDeleteTarget] =
     useState<QuranPreparationResource | null>(null);
   const [rejectTarget, setRejectTarget] = useState<number | null>(null);
+  const [summaryTarget, setSummaryTarget] =
+    useState<MeetingSummaryTarget | null>(null);
   const [pendingActionId, setPendingActionId] = useState<number | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
 
@@ -401,7 +411,8 @@ export function QuranPreparationsTab({
                         showEdit ||
                         showSubmit ||
                         showReview ||
-                        canDeletePreparation;
+                        canDeletePreparation ||
+                        canWriteSummary;
 
                       if (!hasRowActions) {
                         return null;
@@ -426,6 +437,23 @@ export function QuranPreparationsTab({
                               >
                                 <Pencil className="size-4" />
                                 تعديل
+                              </DropdownMenuItem>
+                            ) : null}
+                            {canWriteSummary ? (
+                              <DropdownMenuItem
+                                onClick={() =>
+                                  setSummaryTarget({
+                                    kind: "quran",
+                                    preparationId: preparation.id,
+                                    label: `اللقاء ${preparation.session_number} - ${preparation.topic}`,
+                                    summary: preparation.parent_summary,
+                                  })
+                                }
+                              >
+                                <MessageSquareText className="size-4" />
+                                {preparation.parent_summary
+                                  ? "تعديل ملخص اللقاء"
+                                  : "إضافة ملخص اللقاء"}
                               </DropdownMenuItem>
                             ) : null}
                             {showSubmit ? (
@@ -525,6 +553,12 @@ export function QuranPreparationsTab({
         preparation={dialogState?.preparation}
         open={dialogState !== null}
         onOpenChange={(open) => !open && setDialogState(null)}
+        onSuccess={fetchPreparations}
+      />
+
+      <MeetingSummaryDialog
+        target={summaryTarget}
+        onOpenChange={(open) => !open && setSummaryTarget(null)}
         onSuccess={fetchPreparations}
       />
 

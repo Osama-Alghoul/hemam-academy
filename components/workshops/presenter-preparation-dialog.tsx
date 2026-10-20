@@ -31,6 +31,9 @@ import {
 } from "@/components/ui/field";
 import { safeAction, uploadSizeError } from "@/lib/safe-action";
 import { toast } from "@/components/ui/toast";
+import { useUser } from "@/components/user-context";
+import { DraftRestoredNotice } from "@/components/shared/draft-restored-notice";
+import { readDraft, useFormDraft } from "@/lib/form-draft";
 
 const statusLabels: Record<string, string> = {
   draft: "مسودة",
@@ -86,11 +89,18 @@ export function PresenterPreparationButton({
     handleSubmit,
     reset,
     setError,
+    watch,
     formState: { errors },
   } = useForm<FormValues>({
     resolver: zodResolver(schema),
     defaultValues: toValues(null),
   });
+
+  // Typed text is kept on this device until it's saved (lib/form-draft.ts).
+  const { user } = useUser();
+  const draftKey = user ? `presenter-prep:${user.id}:${workshopId}` : null;
+  const { discardDraft } = useFormDraft(draftKey, watch);
+  const [draftRestored, setDraftRestored] = useState(false);
 
   useEffect(() => {
     if (!open) {
@@ -98,15 +108,30 @@ export function PresenterPreparationButton({
     }
     setLoading(true);
     setFiles([]);
+    const restore = (p: WorkshopPreparationResource | null) => {
+      // An approved تحضير can't be edited, so an old draft would only confuse.
+      const draft =
+        draftKey && p?.status !== "approved"
+          ? readDraft<FormValues>(draftKey)
+          : null;
+      reset(draft ? { ...toValues(p), ...draft } : toValues(p));
+      setDraftRestored(!!draft);
+    };
     getMyWorkshopPreparation(workshopId)
       .then((p) => {
         setPrep(p);
         setStatus(p?.status ?? null);
-        reset(toValues(p));
+        restore(p);
       })
-      .catch(() => reset(toValues(null)))
+      .catch(() => restore(null))
       .finally(() => setLoading(false));
-  }, [open, workshopId, reset]);
+  }, [open, workshopId, draftKey, reset]);
+
+  function handleDiscardDraft() {
+    discardDraft();
+    setDraftRestored(false);
+    reset(toValues(prep));
+  }
 
   const approved = prep?.status === "approved";
 
@@ -141,6 +166,8 @@ export function PresenterPreparationButton({
         });
         return;
       }
+      discardDraft();
+      setDraftRestored(false);
       setPrep(result.data ?? null);
       setStatus(result.data?.status ?? "draft");
       setFiles([]);
@@ -192,12 +219,13 @@ export function PresenterPreparationButton({
         )}
       </div>
 
-      <Dialog open={open} onOpenChange={setOpen}>
+      <Dialog open={open} onOpenChange={setOpen} disablePointerDismissal>
         <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-lg">
           <DialogHeader>
             <DialogTitle>تحضيري للورشة</DialogTitle>
             <DialogDescription>
-              تحضيرك الخاص لهذه الورشة، يراجعه المشرف ويعتمده.
+              تحضيرك الخاص لهذه الورشة، يراجعه المشرف ويعتمده. يُحفظ ما تكتبه
+              تلقائيًا على هذا الجهاز حتى تضغط حفظ.
             </DialogDescription>
           </DialogHeader>
 
@@ -207,6 +235,9 @@ export function PresenterPreparationButton({
             </div>
           ) : (
             <form onSubmit={handleSubmit(onSave)}>
+              {draftRestored ? (
+                <DraftRestoredNotice onDiscard={handleDiscardDraft} />
+              ) : null}
               {prep?.status === "rejected" && prep.rejection_reason ? (
                 <p className="mb-3 rounded-md border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">
                   سبب الإرجاع: {prep.rejection_reason}

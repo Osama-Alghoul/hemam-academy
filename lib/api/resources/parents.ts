@@ -106,6 +106,9 @@ export interface CreatedAccount {
 
 export interface CreateParentAccountResult extends CreatedAccount {
   parent_id: number;
+  /** The parent's phone, else a child's father/mother phone - for sending
+   * the credentials over WhatsApp. Absent from older BE versions. */
+  phone?: string | null;
 }
 
 export interface ParentBulkCreateAccountsResult {

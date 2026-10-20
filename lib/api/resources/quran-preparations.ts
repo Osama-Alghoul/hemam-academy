@@ -143,6 +143,17 @@ export async function updateQuranPreparation(
   });
 }
 
+/** ملخص اللقاء, written after the session and shown to parents; separate from the preparation itself. null clears it. */
+export async function updateQuranPreparationParentSummary(
+  id: number,
+  parentSummary: string | null,
+): Promise<ActionResponse<QuranPreparationResource>> {
+  return performAction<QuranPreparationResource>(`/quran-preparations/${id}/parent-summary`, {
+    method: "PUT",
+    body: JSON.stringify({ parent_summary: parentSummary }),
+  });
+}
+
 export async function deleteQuranPreparation(
   id: number,
 ): Promise<ActionResponse> {

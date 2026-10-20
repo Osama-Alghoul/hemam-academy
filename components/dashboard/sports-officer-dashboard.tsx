@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { academyTodayIso } from "@/lib/academy-date";
 import {
   AlertCircle,
   AlertTriangle,
@@ -27,9 +28,8 @@ const statusLabels: Record<string, string> = {
   cancelled: "ملغى",
 };
 
-function todayIso(): string {
-  return new Date().toISOString().slice(0, 10);
-}
+// "Today" in the academy's timezone, not UTC (a day behind after midnight).
+const todayIso = academyTodayIso;
 
 /**
  * Quick-actions widget for sports_officer: unlike groups/circles, sports

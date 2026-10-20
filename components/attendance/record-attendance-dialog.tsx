@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
+import { academyTodayIso } from "@/lib/academy-date";
 import { Loader2, Users } from "lucide-react";
 import { useUser } from "@/components/user-context";
 import {
@@ -86,9 +87,8 @@ export interface RecordAttendanceDialogProps {
   presetLabel?: string;
 }
 
-function todayIso(): string {
-  return new Date().toISOString().slice(0, 10);
-}
+// Attendance can only be recorded for today (the BE checks the same day).
+const todayIso = academyTodayIso;
 
 export function RecordAttendanceDialog({
   open,
@@ -130,7 +130,6 @@ export function RecordAttendanceDialog({
   const [type, setType] = useState<AttendanceType>(
     presetType ?? allowedTypes[0] ?? "educational",
   );
-  const [date, setDate] = useState(todayIso());
   const [groupId, setGroupId] = useState(
     presetGroupId ? String(presetGroupId) : "",
   );
@@ -320,7 +319,7 @@ export function RecordAttendanceDialog({
     startTransition(async () => {
       const result = await recordAttendance({
         academic_term_id: Number(termId),
-        date,
+        date: todayIso(),
         type,
         group_id: type === "educational" ? Number(groupId) : null,
         quran_circle_id: type === "quranic" ? Number(circleId) : null,
@@ -390,11 +389,12 @@ export function RecordAttendanceDialog({
               </Select>
             </Field>
             <Field>
-              <FieldLabel>التاريخ</FieldLabel>
+              <FieldLabel>التاريخ (اليوم فقط)</FieldLabel>
               <Input
                 type="date"
-                value={date}
-                onChange={(e) => setDate(e.target.value)}
+                value={todayIso()}
+                disabled
+                readOnly
               />
             </Field>
           </div>

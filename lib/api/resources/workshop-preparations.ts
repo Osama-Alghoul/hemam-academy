@@ -161,6 +161,17 @@ export async function updateWorkshopPreparation(
   );
 }
 
+/** ملخص اللقاء, written after the session and shown to parents; separate from the preparation itself. null clears it. */
+export async function updateWorkshopPreparationParentSummary(
+  id: number,
+  parentSummary: string | null,
+): Promise<ActionResponse<WorkshopPreparationResource>> {
+  return performAction<WorkshopPreparationResource>(`/workshop-preparations/${id}/parent-summary`, {
+    method: "PUT",
+    body: JSON.stringify({ parent_summary: parentSummary }),
+  });
+}
+
 export async function deleteWorkshopPreparation(
   id: number,
 ): Promise<ActionResponse> {

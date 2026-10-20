@@ -8,6 +8,7 @@ import {
   ChevronRight,
   ClipboardList,
   Loader2,
+  MessageSquareText,
   MoreVertical,
   Pencil,
   Send,
@@ -68,6 +69,10 @@ import {
 } from "@/components/ui/alert-dialog";
 import { toast } from "@/components/ui/toast";
 import { WorkshopPreparationFormDialog } from "./workshop-preparation-form-dialog";
+import {
+  MeetingSummaryDialog,
+  type MeetingSummaryTarget,
+} from "@/components/shared/meeting-summary-dialog";
 import { RejectPreparationDialog } from "./reject-preparation-dialog";
 
 const PER_PAGE = 10;
@@ -101,8 +106,11 @@ export function WorkshopPreparationsTab() {
   const canApprove = permissions.includes("workshop_preparations.approve");
   const canReject = permissions.includes("workshop_preparations.reject");
   const canDelete = permissions.includes("workshop_preparations.delete");
+  // ملخص اللقاء has its own endpoint and no term picker, so it doesn't
+  // need terms.view, and it stays editable after the تحضير is approved.
+  const canWriteSummary = permissions.includes("workshop_preparations.edit");
   const hasRowActions =
-    canEdit || canSubmit || canApprove || canReject || canDelete;
+    canEdit || canSubmit || canApprove || canReject || canDelete || canWriteSummary;
   const columnCount = hasRowActions ? 6 : 5;
   // A group_guide only ever gets their own groups' preparations back from
   // the BE (AccessScope), so an every-group filter would only offer groups
@@ -127,6 +135,8 @@ export function WorkshopPreparationsTab() {
   const [deleteTarget, setDeleteTarget] =
     useState<WorkshopPreparationResource | null>(null);
   const [rejectTarget, setRejectTarget] = useState<number | null>(null);
+  const [summaryTarget, setSummaryTarget] =
+    useState<MeetingSummaryTarget | null>(null);
   const [pendingActionId, setPendingActionId] = useState<number | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
 
@@ -403,6 +413,25 @@ export function WorkshopPreparationsTab() {
                               تعديل
                             </DropdownMenuItem>
                           ) : null}
+                          {/* A teacher's own تحضير has no group, so no parents to show it to. */}
+                          {canWriteSummary &&
+                          !preparation.is_presenter_preparation ? (
+                            <DropdownMenuItem
+                              onClick={() =>
+                                setSummaryTarget({
+                                  kind: "workshop",
+                                  preparationId: preparation.id,
+                                  label: `الجلسة ${preparation.session_number ?? "-"} - ${preparation.topic}`,
+                                  summary: preparation.parent_summary,
+                                })
+                              }
+                            >
+                              <MessageSquareText className="size-4" />
+                              {preparation.parent_summary
+                                ? "تعديل ملخص اللقاء"
+                                : "إضافة ملخص اللقاء"}
+                            </DropdownMenuItem>
+                          ) : null}
                           {preparation.status === "draft" && canSubmit ? (
                             <DropdownMenuItem
                               disabled={pendingActionId === preparation.id}
@@ -498,6 +527,12 @@ export function WorkshopPreparationsTab() {
         preparation={dialogState?.preparation}
         open={dialogState !== null}
         onOpenChange={(open) => !open && setDialogState(null)}
+        onSuccess={fetchPreparations}
+      />
+
+      <MeetingSummaryDialog
+        target={summaryTarget}
+        onOpenChange={(open) => !open && setSummaryTarget(null)}
         onSuccess={fetchPreparations}
       />
 

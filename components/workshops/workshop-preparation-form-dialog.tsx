@@ -53,6 +53,8 @@ import {
 import { safeAction, uploadSizeError } from "@/lib/safe-action";
 import { toast } from "@/components/ui/toast";
 import { groupGuideIds } from "@/lib/groups";
+import { readDraft, useFormDraft } from "@/lib/form-draft";
+import { DraftRestoredNotice } from "@/components/shared/draft-restored-notice";
 
 const schema = z.object({
   academic_term_id: z.string().trim().min(1, "الفصل الدراسي مطلوب."),
@@ -72,7 +74,6 @@ const schema = z.object({
   deepening_stage: z.string().trim().min(1, "مرحلة التعميق مطلوبة."),
   application_stage: z.string().trim().min(1, "مرحلة التطبيق مطلوبة."),
   notes: z.string().trim().optional(),
-  parent_summary: z.string().trim().optional(),
 });
 
 type FormValues = z.infer<typeof schema>;
@@ -109,7 +110,6 @@ function buildDefaultValues(
     deepening_stage: preparation?.deepening_stage ?? "",
     application_stage: preparation?.application_stage ?? "",
     notes: preparation?.notes ?? "",
-    parent_summary: preparation?.parent_summary ?? "",
   };
 }
 
@@ -183,6 +183,7 @@ export function WorkshopPreparationFormDialog({
     handleSubmit,
     setError,
     reset,
+    watch,
     formState: { errors },
   } = useForm<FormValues>({
     resolver: zodResolver(schema),
@@ -195,17 +196,25 @@ export function WorkshopPreparationFormDialog({
     ),
   });
 
+  // Typed text is kept on this device until it's saved (lib/form-draft.ts).
+  const draftKey = user
+    ? `workshop-prep:${user.id}:${preparation ? preparation.id : "new"}`
+    : null;
+  const { discardDraft } = useFormDraft(draftKey, watch);
+  const [draftRestored, setDraftRestored] = useState(false);
+
   useEffect(() => {
     if (open) {
-      reset(
-        buildDefaultValues(
-          preparation,
-          defaultTermId,
-          defaultGroupId,
-          defaultSessionNumber,
-          defaultDate,
-        ),
+      const defaults = buildDefaultValues(
+        preparation,
+        defaultTermId,
+        defaultGroupId,
+        defaultSessionNumber,
+        defaultDate,
       );
+      const draft = draftKey ? readDraft<FormValues>(draftKey) : null;
+      reset(draft ? { ...defaults, ...draft } : defaults);
+      setDraftRestored(!!draft);
       setAttachments(preparation?.attachments ?? []);
       setPendingFiles([]);
     }
@@ -216,8 +225,23 @@ export function WorkshopPreparationFormDialog({
     defaultGroupId,
     defaultSessionNumber,
     defaultDate,
+    draftKey,
     reset,
   ]);
+
+  function handleDiscardDraft() {
+    discardDraft();
+    setDraftRestored(false);
+    reset(
+      buildDefaultValues(
+        preparation,
+        defaultTermId,
+        defaultGroupId,
+        defaultSessionNumber,
+        defaultDate,
+      ),
+    );
+  }
 
   async function handleUploadAttachments(files: File[]) {
     if (!preparation) {
@@ -269,7 +293,6 @@ export function WorkshopPreparationFormDialog({
         deepening_stage: values.deepening_stage,
         application_stage: values.application_stage,
         notes: values.notes || null,
-        parent_summary: values.parent_summary || null,
       };
 
       const result = await safeAction(() =>
@@ -303,6 +326,8 @@ export function WorkshopPreparationFormDialog({
         return;
       }
 
+      discardDraft();
+      setDraftRestored(false);
       toast.add({
         title: mode === "create" ? "تمت إضافة التحضير" : "تم تحديث التحضير",
         description: result.message,
@@ -314,7 +339,9 @@ export function WorkshopPreparationFormDialog({
   }
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    // Clicking outside doesn't close it, so a stray click can't throw the
+    // form away (the draft would survive anyway).
+    <Dialog open={open} onOpenChange={onOpenChange} disablePointerDismissal>
       <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>
@@ -323,9 +350,14 @@ export function WorkshopPreparationFormDialog({
           <DialogDescription>
             {mode === "create"
               ? "أدخل بيانات تحضير الجلسة الجديدة."
-              : "حدّث بيانات تحضير الجلسة."}
+              : "حدّث بيانات تحضير الجلسة."}{" "}
+            يُحفظ ما تكتبه تلقائيًا على هذا الجهاز حتى تضغط حفظ.
           </DialogDescription>
         </DialogHeader>
+
+        {draftRestored ? (
+          <DraftRestoredNotice onDiscard={handleDiscardDraft} />
+        ) : null}
 
         <form onSubmit={handleSubmit(onSubmit)}>
           <FieldGroup className="gap-4">
@@ -525,18 +557,6 @@ export function WorkshopPreparationFormDialog({
             <Field>
               <FieldLabel htmlFor="prep-notes">ملاحظات (اختياري)</FieldLabel>
               <Textarea id="prep-notes" rows={2} {...register("notes")} />
-            </Field>
-
-            <Field>
-              <FieldLabel htmlFor="prep-parent-summary">
-                ملخص للأهالي (اختياري)
-              </FieldLabel>
-              <Textarea
-                id="prep-parent-summary"
-                rows={2}
-                placeholder="ما الذي أخذه الطلاب في هذه الجلسة؟ يظهر هذا النص لأولياء أمور طلاب المجموعة."
-                {...register("parent_summary")}
-              />
             </Field>
 
             {mode === "edit" && preparation ? (
