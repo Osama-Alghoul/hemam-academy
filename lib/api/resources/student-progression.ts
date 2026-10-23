@@ -23,13 +23,8 @@ export interface LearnerAxis {
     tajweed_points: number;
     commitment_points: number;
   };
-  /** Signed - admin-added/subtracted points for this axis/term, see StudentPointAdjustment. */
+  /** Sum of this axis's points-history entries for the term (the only source of points; `points` is this floored at 0). */
   manual_adjustment_points: number;
-  // A direct override (see overrideStudentProgressionAxis) replaces `points`
-  // outright - when is_overridden is true, `points` IS override_points,
-  // and the formula/adjustment breakdown above is shown for reference only.
-  is_overridden: boolean;
-  override_points: number | null;
   promotion_rules: {
     level_2_required: number;
     level_3_required: number;
@@ -51,8 +46,6 @@ export interface MaherAxis {
     physical_performance_points: number;
   };
   manual_adjustment_points: number;
-  is_overridden: boolean;
-  override_points: number | null;
   promotion_rules: {
     level_3_required: number;
     ambassador_required: number;
@@ -66,13 +59,12 @@ export interface InitiatorAxis {
   level_label: string;
   next_threshold_points: number;
   progress_percentage: number;
-  // Confirmed live: can come back null instead of 0 for a freshly-created
-  // score row - treat as 0 when displaying.
+  // A tally of logged initiatives (each one is also a points-history entry,
+  // which is what the points come from). Confirmed live: can come back null
+  // instead of 0 for a freshly-created score row - treat as 0.
   major_initiatives_count: number | null;
   initiative_positions_count: number | null;
   manual_adjustment_points: number;
-  is_overridden: boolean;
-  override_points: number | null;
   promotion_rules: {
     ambassador_required: number;
   };
@@ -138,7 +130,12 @@ export async function listStudentsWithProgressions(
   return { result, progressions };
 }
 
-/** POST /students/{id}/initiatives - needs behavior.create. Returns the recalculated summary. */
+/**
+ * POST /students/{id}/initiatives - needs behavior.create, and a
+ * non-oversight user only reaches their own students. Adds a points-history
+ * entry on the initiator axis (+100 major / +10 position). Returns the
+ * recalculated summary.
+ */
 export async function logStudentInitiative(
   studentId: number,
   input: LogInitiativeRequest,
@@ -215,19 +212,4 @@ export async function deletePointAdjustment(
   return performAction(`/point-adjustments/${adjustmentId}`, {
     method: "DELETE",
   });
-}
-
-/** POST /students/{id}/progression-override - needs student_points.adjust
- * (super_admin only). Replaces the axis's final points outright, bypassing
- * the formula - pass points: null to clear the override and revert to the
- * computed value. Returns the recalculated summary. */
-export async function overrideStudentProgressionAxis(
-  studentId: number,
-  axis: ProgressionAxis,
-  points: number | null,
-): Promise<ActionResponse<StudentProgressionSummary>> {
-  return performAction<StudentProgressionSummary>(
-    `/students/${studentId}/progression-override`,
-    { method: "POST", body: JSON.stringify({ axis, points }) },
-  );
 }

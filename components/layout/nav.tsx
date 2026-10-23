@@ -1,9 +1,28 @@
 import { Bug, ChevronDown, LogOut, Menu } from "lucide-react";
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { logoutAction } from "@/app/actions/auth";
 import { useUser } from "@/components/user-context";
 import { Button } from "@/components/ui/button";
 import { BugReportFormDialog } from "@/components/bug-reports/bug-report-form-dialog";
+
+const noopSubscribe = () => () => {};
+
+/**
+ * Greeting by the viewer's own clock: the server renders in UTC, so the
+ * hour is only read in the browser (the server snapshot is a neutral
+ * greeting, swapped right after hydration without a mismatch).
+ */
+function useGreeting(): string {
+  const isMorning = useSyncExternalStore(
+    noopSubscribe,
+    () => new Date().getHours() < 12,
+    () => null,
+  );
+  if (isMorning === null) {
+    return "مرحباً";
+  }
+  return isMorning ? "صباح الخير" : "مساء الخير";
+}
 
 export const AppNav = ({
   setMobileOpen,
@@ -11,6 +30,7 @@ export const AppNav = ({
   setMobileOpen: (value: boolean) => void;
 }) => {
   const { user } = useUser();
+  const greeting = useGreeting();
   const [userDropdown, setUserDropdown] = useState(false);
   const [bugReportOpen, setBugReportOpen] = useState(false);
   // const [notice, setNotice] = useState(false);
@@ -34,7 +54,7 @@ export const AppNav = ({
             })}
           </p>
           <h1 className="text-xl font-bold tracking-tight md:text-2xl">
-            صباح الخير {user?.name}
+            {greeting} {user?.name}
           </h1>
         </div>
       </div>

@@ -80,6 +80,20 @@ const masteryLevelLabels: Record<MasteryLevel, string> = {
 
 const scoreOptions = [6, 7, 7.5, 8, 8.5, 9, 9.5, 10];
 
+/** The mastery level follows the score, so the two can't disagree. */
+function masteryLevelForScore(score: number): MasteryLevel {
+  if (score >= 9) {
+    return "excellent";
+  }
+  if (score >= 7.5) {
+    return "very_good";
+  }
+  if (score >= 7) {
+    return "good";
+  }
+  return "needs_repeat";
+}
+
 const tajweedNoteOptions = [
   "إتقان تام للأحكام",
   "مخارج الحروف",
@@ -167,7 +181,7 @@ export function MemorizationRecordFormDialog({
   const [majorErrors, setMajorErrors] = useState(0);
   const [minorErrors, setMinorErrors] = useState(0);
   const [score, setScore] = useState(10);
-  const [masteryLevel, setMasteryLevel] = useState<MasteryLevel>("excellent");
+  const masteryLevel = masteryLevelForScore(score);
   const [tajweedNotes, setTajweedNotes] = useState<string[]>([]);
   const [teacherGuidance, setTeacherGuidance] = useState("");
   const [notes, setNotes] = useState("");
@@ -280,7 +294,6 @@ export function MemorizationRecordFormDialog({
     setMajorErrors(0);
     setMinorErrors(0);
     setScore(10);
-    setMasteryLevel("excellent");
     setTajweedNotes([]);
     setTeacherGuidance("");
     setNotes("");
@@ -948,22 +961,27 @@ export function MemorizationRecordFormDialog({
                 </Field>
 
                 <Field>
-                  <FieldLabel>تقييم الإتقان</FieldLabel>
-                  <div className="grid grid-cols-2 gap-2">
+                  <FieldLabel>تقييم الإتقان (حسب الدرجة)</FieldLabel>
+                  {/* Display only: follows the score above. */}
+                  <div className="grid grid-cols-2 gap-2" aria-live="polite">
                     {(
                       Object.entries(masteryLevelLabels) as [
                         MasteryLevel,
                         string,
                       ][]
                     ).map(([value, label]) => (
-                      <Button
+                      <div
                         key={value}
-                        type="button"
-                        variant={masteryLevel === value ? "default" : "outline"}
-                        onClick={() => setMasteryLevel(value)}
+                        aria-current={masteryLevel === value ? "true" : undefined}
+                        className={cn(
+                          "flex h-8 items-center justify-center rounded-lg border text-sm font-medium transition-colors",
+                          masteryLevel === value
+                            ? "border-primary bg-primary text-primary-foreground"
+                            : "border-border text-muted-foreground opacity-60",
+                        )}
                       >
                         {label}
-                      </Button>
+                      </div>
                     ))}
                   </div>
                 </Field>
