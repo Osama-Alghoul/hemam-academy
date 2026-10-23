@@ -5,7 +5,9 @@ import { academyTodayIso } from "@/lib/academy-date";
 import { Loader2, Users } from "lucide-react";
 import { useUser } from "@/components/user-context";
 import {
+  listAttendance,
   recordAttendance,
+  type AttendanceFilters,
   type AttendanceStatus,
   type AttendanceType,
 } from "@/lib/api/resources/attendance";
@@ -90,6 +92,29 @@ export interface RecordAttendanceDialogProps {
 // Attendance can only be recorded for today (the BE checks the same day).
 const todayIso = academyTodayIso;
 
+interface SavedEntry {
+  status: AttendanceStatus;
+  notes: string;
+}
+
+// One request for every record of today matching the target (a roster is
+// capped at 100 students, so 200 covers it in a single page).
+async function fetchTodayRecords(
+  filters: Pick<AttendanceFilters, "type" | "group_id" | "quran_circle_id">,
+): Promise<Map<number, SavedEntry>> {
+  const result = await listAttendance({
+    ...filters,
+    date: todayIso(),
+    per_page: 200,
+  });
+  return new Map(
+    result.items.map((r) => [
+      r.student_id,
+      { status: r.status, notes: r.notes ?? "" },
+    ]),
+  );
+}
+
 export function RecordAttendanceDialog({
   open,
   onOpenChange,
@@ -151,6 +176,14 @@ export function RecordAttendanceDialog({
 
   const [roster, setRoster] = useState<RosterRow[]>([]);
   const [loadingRoster, setLoadingRoster] = useState(false);
+  // What was already recorded today for the current target (student_id ->
+  // status/notes), so re-opening the dialog after a late arrival shows the
+  // earlier submission instead of resetting everyone to "حاضر". The BE
+  // upserts by student + date + type, so re-submitting just updates it.
+  const [todayRecords, setTodayRecords] = useState<Map<number, SavedEntry>>(
+    new Map(),
+  );
+
 
   // student_id -> group name, used to bucket the sports/general picker below
   // so it reads as "students by group" instead of one long alphabetic list.
@@ -234,45 +267,87 @@ export function RecordAttendanceDialog({
     setCircleId("");
     setManualStudentIds([]);
     setRoster([]);
+    setTodayRecords(new Map());
   }, [type]);
 
+  // Group/circle roster: one roster fetch + one today's-records fetch, in
+  // parallel, only while the dialog is open (it stays mounted on the
+  // dashboards), re-run on each open so a previous submit is reflected.
   useEffect(() => {
-    if (type === "educational" && groupId) {
-      setLoadingRoster(true);
-      getGroupStudents(Number(groupId))
-        .then((students) => {
-          setRoster(
-            students.map((s) => ({
-              student_id: s.id,
-              full_name: s.full_name,
-              status: "present",
-              notes: "",
-            })),
-          );
-        })
-        .catch(() => setRoster([]))
-        .finally(() => setLoadingRoster(false));
+    if (!open) {
+      return;
     }
-  }, [type, groupId]);
+    const isGroup = type === "educational" && groupId;
+    const isCircle = type === "quranic" && circleId;
+    if (!isGroup && !isCircle) {
+      return;
+    }
+    let cancelled = false;
+    setLoadingRoster(true);
+    const studentsPromise = isGroup
+      ? getGroupStudents(Number(groupId))
+      : getQuranCircleStudents(Number(circleId), 100).then((r) => r.items);
+    Promise.all([
+      studentsPromise,
+      fetchTodayRecords(
+        isGroup
+          ? { type, group_id: Number(groupId) }
+          : { type, quran_circle_id: Number(circleId) },
+        // Without earlier records the roster still works (all "حاضر").
+      ).catch(() => new Map<number, SavedEntry>()),
+    ])
+      .then(([students, saved]) => {
+        if (cancelled) {
+          return;
+        }
+        setTodayRecords(saved);
+        setRoster(
+          students.map((s) => ({
+            student_id: s.id,
+            full_name: s.full_name,
+            status: saved.get(s.id)?.status ?? "present",
+            notes: saved.get(s.id)?.notes ?? "",
+          })),
+        );
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setTodayRecords(new Map());
+          setRoster([]);
+        }
+      })
+      .finally(() => {
+        if (!cancelled) {
+          setLoadingRoster(false);
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [open, type, groupId, circleId]);
 
+  // Sports/general: no roster to load, so fetch today's records once per
+  // open/type (not per checkbox) and prefill each student as they're ticked.
   useEffect(() => {
-    if (type === "quranic" && circleId) {
-      setLoadingRoster(true);
-      getQuranCircleStudents(Number(circleId), 100)
-        .then((result) => {
-          setRoster(
-            result.items.map((s) => ({
-              student_id: s.id,
-              full_name: s.full_name,
-              status: "present",
-              notes: "",
-            })),
-          );
-        })
-        .catch(() => setRoster([]))
-        .finally(() => setLoadingRoster(false));
+    if (!open || (type !== "sports" && type !== "general")) {
+      return;
     }
-  }, [type, circleId]);
+    let cancelled = false;
+    fetchTodayRecords({ type })
+      .then((saved) => {
+        if (!cancelled) {
+          setTodayRecords(saved);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setTodayRecords(new Map());
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [open, type]);
 
   useEffect(() => {
     if (type === "sports" || type === "general") {
@@ -284,13 +359,15 @@ export function RecordAttendanceDialog({
               student_id: id,
               full_name:
                 allStudents.find((s) => s.id === id)?.full_name ?? `#${id}`,
-              status: "present",
-              notes: "",
+              status: todayRecords.get(id)?.status ?? "present",
+              notes: todayRecords.get(id)?.notes ?? "",
             },
         );
       });
     }
-  }, [type, manualStudentIds, allStudents]);
+  }, [type, manualStudentIds, allStudents, todayRecords]);
+
+  const hasEarlierRecords = roster.some((r) => todayRecords.has(r.student_id));
 
   function updateRosterRow(studentId: number, patch: Partial<RosterRow>) {
     setRoster((prev) =>
@@ -530,6 +607,12 @@ export function RecordAttendanceDialog({
               </div>
             ) : (
               <div className="space-y-2 rounded-lg border border-border p-3">
+                {hasEarlierRecords ? (
+                  <p className="rounded-md bg-primary/10 px-3 py-2 text-xs text-primary">
+                    تم تسجيل حضور اليوم مسبقاً، والحالات أدناه هي ما سُجّل.
+                    عدّل ما تغيّر فقط ثم اضغط تحديث الحضور.
+                  </p>
+                ) : null}
                 {roster.map((row) => (
                   <div key={row.student_id} className="flex items-center gap-2">
                     <p className="flex-1 truncate text-sm">{row.full_name}</p>
@@ -584,6 +667,8 @@ export function RecordAttendanceDialog({
                 <Loader2 className="size-4 animate-spin" />
                 جاري الحفظ...
               </>
+            ) : hasEarlierRecords ? (
+              "تحديث الحضور"
             ) : (
               "تسجيل الحضور"
             )}
