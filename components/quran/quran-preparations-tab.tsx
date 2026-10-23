@@ -21,6 +21,7 @@ import { useUser } from "@/components/user-context";
 import {
   approveQuranPreparation,
   deleteQuranPreparation,
+  getQuranPreparation,
   listQuranPreparations,
   submitQuranPreparation,
   type QuranPreparationResource,
@@ -76,6 +77,7 @@ import {
   type MeetingSummaryTarget,
 } from "@/components/shared/meeting-summary-dialog";
 import { RejectQuranPreparationDialog } from "./reject-quran-preparation-dialog";
+import { PreparationDetailDialog } from "@/components/shared/preparation-detail-dialog";
 
 const PER_PAGE = 10;
 
@@ -142,6 +144,8 @@ export function QuranPreparationsTab({
   const [deleteTarget, setDeleteTarget] =
     useState<QuranPreparationResource | null>(null);
   const [rejectTarget, setRejectTarget] = useState<number | null>(null);
+  const [viewTarget, setViewTarget] =
+    useState<QuranPreparationResource | null>(null);
   const [summaryTarget, setSummaryTarget] =
     useState<MeetingSummaryTarget | null>(null);
   const [pendingActionId, setPendingActionId] = useState<number | null>(null);
@@ -377,7 +381,11 @@ export function QuranPreparationsTab({
               </TableRow>
             ) : (
               preparations.map((preparation) => (
-                <TableRow key={preparation.id}>
+                <TableRow
+                  key={preparation.id}
+                  className="cursor-pointer hover:bg-muted/50"
+                  onClick={() => setViewTarget(preparation)}
+                >
                   <TableCell>
                     {preparation.quran_circle?.name ??
                       `#${preparation.quran_circle_id}`}
@@ -398,7 +406,10 @@ export function QuranPreparationsTab({
                       {statusLabels[preparation.status] ?? preparation.status}
                     </Badge>
                   </TableCell>
-                  <TableCell className="text-left">
+                  <TableCell
+                    className="text-left"
+                    onClick={(e) => e.stopPropagation()}
+                  >
                     {(() => {
                       const showEdit =
                         preparation.status === "draft" && canEditPreparation;
@@ -554,6 +565,20 @@ export function QuranPreparationsTab({
         open={dialogState !== null}
         onOpenChange={(open) => !open && setDialogState(null)}
         onSuccess={fetchPreparations}
+      />
+
+      <PreparationDetailDialog
+        preparation={viewTarget}
+        onOpenChange={(open) => !open && setViewTarget(null)}
+        load={getQuranPreparation}
+        subtitle={(p) =>
+          `${p.quran_circle?.name ?? "-"} - الجلسة ${p.session_number}`
+        }
+        sections={(p) => [
+          { label: "آيات التلقين", value: p.taqeen_verses },
+          { label: "الوقفات التدبرية", value: p.tadabbur_notes },
+          { label: "مجلس القرآن", value: p.majlis_quran },
+        ]}
       />
 
       <MeetingSummaryDialog

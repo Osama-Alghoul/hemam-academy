@@ -22,6 +22,7 @@ import { hasOversightRole } from "@/lib/roles";
 import {
   approveWorkshopPreparation,
   deleteWorkshopPreparation,
+  getWorkshopPreparation,
   listWorkshopPreparations,
   submitWorkshopPreparation,
   type WorkshopPreparationResource,
@@ -74,6 +75,7 @@ import {
   type MeetingSummaryTarget,
 } from "@/components/shared/meeting-summary-dialog";
 import { RejectPreparationDialog } from "./reject-preparation-dialog";
+import { PreparationDetailDialog } from "@/components/shared/preparation-detail-dialog";
 
 const PER_PAGE = 10;
 
@@ -135,6 +137,8 @@ export function WorkshopPreparationsTab() {
   const [deleteTarget, setDeleteTarget] =
     useState<WorkshopPreparationResource | null>(null);
   const [rejectTarget, setRejectTarget] = useState<number | null>(null);
+  const [viewTarget, setViewTarget] =
+    useState<WorkshopPreparationResource | null>(null);
   const [summaryTarget, setSummaryTarget] =
     useState<MeetingSummaryTarget | null>(null);
   const [pendingActionId, setPendingActionId] = useState<number | null>(null);
@@ -369,7 +373,11 @@ export function WorkshopPreparationsTab() {
               </TableRow>
             ) : (
               preparations.map((preparation) => (
-                <TableRow key={preparation.id}>
+                <TableRow
+                  key={preparation.id}
+                  className="cursor-pointer hover:bg-muted/50"
+                  onClick={() => setViewTarget(preparation)}
+                >
                   <TableCell>
                     {preparation.is_presenter_preparation
                       ? `${preparation.workshop?.name ?? "ورشة"} (تحضير المعلّم: ${preparation.prepared_by_user?.name ?? "-"})`
@@ -392,7 +400,10 @@ export function WorkshopPreparationsTab() {
                     </Badge>
                   </TableCell>
                   {hasRowActions ? (
-                    <TableCell className="text-left">
+                    <TableCell
+                      className="text-left"
+                      onClick={(e) => e.stopPropagation()}
+                    >
                       <DropdownMenu>
                         <DropdownMenuTrigger
                           render={<Button variant="ghost" size="icon-sm" />}
@@ -528,6 +539,23 @@ export function WorkshopPreparationsTab() {
         open={dialogState !== null}
         onOpenChange={(open) => !open && setDialogState(null)}
         onSuccess={fetchPreparations}
+      />
+
+      <PreparationDetailDialog
+        preparation={viewTarget}
+        onOpenChange={(open) => !open && setViewTarget(null)}
+        load={getWorkshopPreparation}
+        subtitle={(p) =>
+          p.is_presenter_preparation
+            ? `${p.workshop?.name ?? "ورشة"} - تحضير المعلّم`
+            : `${p.group?.name ?? "-"} - الجلسة ${p.session_number ?? "-"}`
+        }
+        info={(p) => [{ label: "الورشة", value: p.workshop?.name }]}
+        sections={(p) => [
+          { label: "مرحلة التحضير", value: p.preparation_stage },
+          { label: "مرحلة التعميق", value: p.deepening_stage },
+          { label: "مرحلة التطبيق", value: p.application_stage },
+        ]}
       />
 
       <MeetingSummaryDialog
