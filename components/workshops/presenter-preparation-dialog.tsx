@@ -34,6 +34,7 @@ import { toast } from "@/components/ui/toast";
 import { useUser } from "@/components/user-context";
 import { DraftRestoredNotice } from "@/components/shared/draft-restored-notice";
 import { readDraft, useFormDraft } from "@/lib/form-draft";
+import { uploadPreparationFiles } from "@/lib/direct-upload";
 
 const statusLabels: Record<string, string> = {
   draft: "مسودة",
@@ -150,7 +151,6 @@ export function PresenterPreparationButton({
         saveMyWorkshopPreparation(
           workshopId,
           { ...values, notes: values.notes || null },
-          files,
         ),
       );
       if (!result.success) {
@@ -166,10 +166,35 @@ export function PresenterPreparationButton({
         });
         return;
       }
+      // Files go up separately, straight to the API (Vercel caps requests
+      // through Next at 4.5MB), once the تحضير they belong to exists.
+      let saved = result.data ?? null;
+      let uploadError: string | null = null;
+      if (files.length > 0) {
+        const upload = await uploadPreparationFiles<WorkshopPreparationResource>(
+          "presenter_preparation",
+          workshopId,
+          files,
+        );
+        if (upload.data) {
+          saved = upload.data;
+        }
+        if (!upload.success) {
+          uploadError = upload.message ?? "تعذر رفع المرفقات.";
+        }
+      }
       discardDraft();
       setDraftRestored(false);
-      setPrep(result.data ?? null);
-      setStatus(result.data?.status ?? "draft");
+      setPrep(saved);
+      setStatus(saved?.status ?? "draft");
+      if (uploadError) {
+        toast.add({
+          title: "تم حفظ التحضير، لكن تعذر رفع المرفقات",
+          description: uploadError,
+          type: "error",
+        });
+        return;
+      }
       setFiles([]);
       toast.add({
         title: "تم حفظ التحضير",

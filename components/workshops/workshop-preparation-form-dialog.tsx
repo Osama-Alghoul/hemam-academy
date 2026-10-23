@@ -8,7 +8,6 @@ import { Loader2 } from "lucide-react";
 import {
   createWorkshopPreparation,
   updateWorkshopPreparation,
-  uploadWorkshopPreparationAttachments,
   type StoreWorkshopPreparationRequest,
   type UpdateWorkshopPreparationRequest,
   type WorkshopPreparationResource,
@@ -51,6 +50,7 @@ import {
   FieldLabel,
 } from "@/components/ui/field";
 import { safeAction, uploadSizeError } from "@/lib/safe-action";
+import { uploadPreparationFiles } from "@/lib/direct-upload";
 import { toast } from "@/components/ui/toast";
 import { groupGuideIds } from "@/lib/groups";
 import { readDraft, useFormDraft } from "@/lib/form-draft";
@@ -156,9 +156,8 @@ export function WorkshopPreparationFormDialog({
     PreparationAttachmentResource[]
   >(preparation?.attachments ?? []);
   const [uploadingAttachments, setUploadingAttachments] = useState(false);
-  // Create-mode-only: files picked before the record exists, sent in the
-  // same request that creates it (see createWorkshopPreparation's optional
-  // `attachments` param) - no separate follow-up call needed.
+  // Create-mode-only: files picked before the record exists, uploaded from
+  // the browser right after it's created (lib/direct-upload.ts).
   const [pendingFiles, setPendingFiles] = useState<File[]>([]);
 
   useEffect(() => {
@@ -248,10 +247,15 @@ export function WorkshopPreparationFormDialog({
       return;
     }
     setUploadingAttachments(true);
-    const result = await safeAction(() =>
-      uploadWorkshopPreparationAttachments(preparation.id, files),
+    const result = await uploadPreparationFiles<WorkshopPreparationResource>(
+      "workshop_preparation",
+      preparation.id,
+      files,
     );
     setUploadingAttachments(false);
+    if (result.data) {
+      setAttachments(result.data.attachments ?? []);
+    }
     if (!result.success) {
       toast.add({
         title: "تعذر رفع المرفقات",
@@ -297,7 +301,7 @@ export function WorkshopPreparationFormDialog({
 
       const result = await safeAction(() =>
         mode === "create"
-          ? createWorkshopPreparation(payload satisfies StoreWorkshopPreparationRequest, pendingFiles)
+          ? createWorkshopPreparation(payload satisfies StoreWorkshopPreparationRequest)
           : updateWorkshopPreparation(preparation!.id, payload satisfies UpdateWorkshopPreparationRequest),
       );
 
@@ -333,6 +337,20 @@ export function WorkshopPreparationFormDialog({
         description: result.message,
         type: "success",
       });
+      if (mode === "create" && pendingFiles.length > 0 && result.data) {
+        const upload = await uploadPreparationFiles<WorkshopPreparationResource>(
+          "workshop_preparation",
+          result.data.id,
+          pendingFiles,
+        );
+        if (!upload.success) {
+          toast.add({
+            title: "تعذر رفع المرفقات",
+            description: `${upload.message ?? ""} يمكنك إرفاقها من تعديل التحضير.`,
+            type: "error",
+          });
+        }
+      }
       onSuccess();
       onOpenChange(false);
     });

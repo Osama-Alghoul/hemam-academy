@@ -6,7 +6,6 @@ import {
   addSportsEvaluation,
   addSportsPreparation,
   getSportsActivity,
-  uploadSportsPreparationAttachments,
   type SportsActivityResource,
 } from "@/lib/api/resources/sports-activities";
 import {
@@ -26,6 +25,7 @@ import {
 import { Field, FieldLabel } from "@/components/ui/field";
 import { toast } from "@/components/ui/toast";
 import { safeAction } from "@/lib/safe-action";
+import { uploadPreparationFiles } from "@/lib/direct-upload";
 import { useUser } from "@/components/user-context";
 import { PreparationAttachments } from "@/components/shared/preparation-attachments";
 
@@ -114,8 +114,10 @@ export function SportsActivityWorkspace({
 
   async function handleUploadAttachments(files: File[]) {
     setUploadingAttachments(true);
-    const result = await safeAction(() =>
-      uploadSportsPreparationAttachments(activityId, files),
+    const result = await uploadPreparationFiles(
+      "sports_preparation",
+      activityId,
+      files,
     );
     setUploadingAttachments(false);
     if (!result.success) {
@@ -124,6 +126,8 @@ export function SportsActivityWorkspace({
         description: result.message,
         type: "error",
       });
+      // Some files may have gone up before the failing one.
+      reload();
       return;
     }
     toast.add({ title: "تم رفع المرفقات بنجاح", type: "success" });

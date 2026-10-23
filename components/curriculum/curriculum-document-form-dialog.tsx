@@ -5,12 +5,12 @@ import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { Loader2, UploadCloud } from "lucide-react";
-import {
-  uploadCurriculumDocument,
-  type CurriculumDocumentCategory,
-  type CurriculumDocumentRole,
-  type StoreCurriculumDocumentRequest,
+import type {
+  CurriculumDocumentCategory,
+  CurriculumDocumentRole,
+  StoreCurriculumDocumentRequest,
 } from "@/lib/api/resources/curriculum-documents";
+import { uploadCurriculumDocument } from "@/lib/direct-upload";
 import {
   listTerms,
   type AcademicTermResource,
@@ -127,6 +127,11 @@ export function CurriculumDocumentFormDialog({
   function onSubmit(values: FormValues) {
     if (!file) {
       setFileError("يجب اختيار ملف.");
+      return;
+    }
+    // Same as the BE's rule (StoreCurriculumDocumentRequest, max:20480).
+    if (file.size > 20 * 1024 * 1024) {
+      setFileError("حجم الملف يجب ألا يتجاوز 20 ميجابايت.");
       return;
     }
     setFileError(null);

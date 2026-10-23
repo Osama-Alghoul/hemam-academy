@@ -112,39 +112,13 @@ export async function getWorkshopPreparation(
   return apiFetch<WorkshopPreparationResource>(`/workshop-preparations/${id}`);
 }
 
-/**
- * Plain JSON when no files are attached at creation time; switches to
- * multipart (same single request) when `attachments` is given, so files can
- * be picked right in the create dialog instead of a separate follow-up call.
- */
+/** Files are uploaded afterwards from the browser (lib/direct-upload.ts). */
 export async function createWorkshopPreparation(
   input: StoreWorkshopPreparationRequest,
-  attachments?: File[],
 ): Promise<ActionResponse<WorkshopPreparationResource>> {
-  if (!attachments || attachments.length === 0) {
-    return performAction<WorkshopPreparationResource>(
-      "/workshop-preparations",
-      {
-        method: "POST",
-        body: JSON.stringify(input),
-      },
-    );
-  }
-
-  const formData = new FormData();
-  for (const [key, value] of Object.entries(input)) {
-    if (value === undefined || value === null) {
-      continue;
-    }
-    formData.append(key, String(value));
-  }
-  for (const file of attachments) {
-    formData.append("attachments[]", file);
-  }
-
   return performAction<WorkshopPreparationResource>("/workshop-preparations", {
     method: "POST",
-    body: formData,
+    body: JSON.stringify(input),
   });
 }
 
@@ -176,26 +150,6 @@ export async function deleteWorkshopPreparation(
   id: number,
 ): Promise<ActionResponse> {
   return performAction(`/workshop-preparations/${id}`, { method: "DELETE" });
-}
-
-/**
- * POST /workshop-preparations/{id}/attachments - always multipart, additive
- * (doesn't replace existing attachments). Max 16MB per file, pdf/doc/docx or
- * an image, enforced BE-side.
- */
-export async function uploadWorkshopPreparationAttachments(
-  id: number,
-  files: File[],
-): Promise<ActionResponse<WorkshopPreparationResource>> {
-  const formData = new FormData();
-  for (const file of files) {
-    formData.append("attachments[]", file);
-  }
-
-  return performAction<WorkshopPreparationResource>(
-    `/workshop-preparations/${id}/attachments`,
-    { method: "POST", body: formData },
-  );
 }
 
 export async function submitWorkshopPreparation(
@@ -250,37 +204,17 @@ export async function getMyWorkshopPreparation(
 
 /**
  * POST /workshops/{id}/my-preparation - creates or updates the viewer's own
- * تحضير (back to draft until submitted again). Multipart when files are
- * attached, like createWorkshopPreparation().
+ * تحضير (back to draft until submitted again). Files are uploaded afterwards
+ * from the browser (lib/direct-upload.ts).
  */
 export async function saveMyWorkshopPreparation(
   workshopId: number,
   input: PresenterPreparationInput,
-  attachments?: File[],
 ): Promise<ActionResponse<WorkshopPreparationResource>> {
-  const path = `/workshops/${workshopId}/my-preparation`;
-  if (!attachments || attachments.length === 0) {
-    return performAction<WorkshopPreparationResource>(path, {
-      method: "POST",
-      body: JSON.stringify(input),
-    });
-  }
-
-  const formData = new FormData();
-  for (const [key, value] of Object.entries(input)) {
-    if (value === undefined || value === null) {
-      continue;
-    }
-    formData.append(key, String(value));
-  }
-  for (const file of attachments) {
-    formData.append("attachments[]", file);
-  }
-
-  return performAction<WorkshopPreparationResource>(path, {
-    method: "POST",
-    body: formData,
-  });
+  return performAction<WorkshopPreparationResource>(
+    `/workshops/${workshopId}/my-preparation`,
+    { method: "POST", body: JSON.stringify(input) },
+  );
 }
 
 /** POST /workshops/{id}/my-preparation/submit - sends the viewer's تحضير for review. */

@@ -71,31 +71,9 @@ export async function listCurriculumDocuments(
   );
 }
 
-/** POST /curriculum-documents - always multipart (the file is required). */
-export async function uploadCurriculumDocument(
-  input: StoreCurriculumDocumentRequest,
-  file: File,
-): Promise<ActionResponse<CurriculumDocumentResource>> {
-  const formData = new FormData();
-  for (const [key, value] of Object.entries(input)) {
-    if (value === undefined || value === null) {
-      continue;
-    }
-    if (Array.isArray(value)) {
-      for (const item of value) {
-        formData.append(`${key}[]`, String(item));
-      }
-    } else {
-      formData.append(key, String(value));
-    }
-  }
-  formData.append("file", file);
-
-  return performAction<CurriculumDocumentResource>("/curriculum-documents", {
-    method: "POST",
-    body: formData,
-  });
-}
+// Creating a document (POST /curriculum-documents, fields + required file)
+// goes straight from the browser: uploadCurriculumDocument() in
+// lib/direct-upload.ts.
 
 /** Metadata only - replacing the file itself isn't supported (upload a new document instead). */
 export async function updateCurriculumDocument(

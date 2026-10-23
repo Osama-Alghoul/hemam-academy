@@ -170,10 +170,14 @@ export async function performAction<T = undefined>(
   try {
     res = await request(path, init);
   } catch (err) {
+    // The Next server couldn't reach the BE (DNS, TLS, or the API host
+    // dropping the connection, e.g. on an upload over its PHP limits) -
+    // distinct from the browser failing to reach Next (see safeAction).
     console.error("API action error:", err);
     return {
       success: false,
-      message: "حدث خطأ أثناء الاتصال بالخادم. يرجى المحاولة مرة أخرى.",
+      message:
+        "تعذر الوصول إلى خادم الأكاديمية أو انقطع الاتصال به أثناء الإرسال. يرجى المحاولة مرة أخرى بعد قليل.",
     };
   }
 

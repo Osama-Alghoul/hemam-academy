@@ -7,10 +7,11 @@ const nextConfig = {
     unoptimized: true,
   },
   experimental: {
-    // تحضير attachments (up to 16MB per file) are uploaded through Server
-    // Actions, whose default 1MB cap threw and showed the error page. Keep
-    // in sync with MAX_UPLOAD_TOTAL_BYTES in lib/safe-action.ts (plus room
-    // for multipart overhead).
+    // The default 1MB cap is too small for the other uploads still sent
+    // through Server Actions (announcement images, curriculum files, Excel
+    // imports). On Vercel the platform's 4.5MB request cap applies first,
+    // which is why تحضير files go straight to the API instead
+    // (lib/direct-upload.ts).
     serverActions: {
       bodySizeLimit: "50mb",
     },

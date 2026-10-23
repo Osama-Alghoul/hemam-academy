@@ -100,36 +100,13 @@ export async function getQuranPreparation(
   return apiFetch<QuranPreparationResource>(`/quran-preparations/${id}`);
 }
 
-/**
- * Plain JSON when no files are attached at creation time; switches to
- * multipart (same single request) when `attachments` is given, so files can
- * be picked right in the create dialog instead of a separate follow-up call.
- */
+/** Files are uploaded afterwards from the browser (lib/direct-upload.ts). */
 export async function createQuranPreparation(
   input: StoreQuranPreparationRequest,
-  attachments?: File[],
 ): Promise<ActionResponse<QuranPreparationResource>> {
-  if (!attachments || attachments.length === 0) {
-    return performAction<QuranPreparationResource>("/quran-preparations", {
-      method: "POST",
-      body: JSON.stringify(input),
-    });
-  }
-
-  const formData = new FormData();
-  for (const [key, value] of Object.entries(input)) {
-    if (value === undefined || value === null) {
-      continue;
-    }
-    formData.append(key, String(value));
-  }
-  for (const file of attachments) {
-    formData.append("attachments[]", file);
-  }
-
   return performAction<QuranPreparationResource>("/quran-preparations", {
     method: "POST",
-    body: formData,
+    body: JSON.stringify(input),
   });
 }
 
@@ -158,26 +135,6 @@ export async function deleteQuranPreparation(
   id: number,
 ): Promise<ActionResponse> {
   return performAction(`/quran-preparations/${id}`, { method: "DELETE" });
-}
-
-/**
- * POST /quran-preparations/{id}/attachments - always multipart, additive
- * (doesn't replace existing attachments). Max 16MB per file, pdf/doc/docx or
- * an image, enforced BE-side.
- */
-export async function uploadQuranPreparationAttachments(
-  id: number,
-  files: File[],
-): Promise<ActionResponse<QuranPreparationResource>> {
-  const formData = new FormData();
-  for (const file of files) {
-    formData.append("attachments[]", file);
-  }
-
-  return performAction<QuranPreparationResource>(
-    `/quran-preparations/${id}/attachments`,
-    { method: "POST", body: formData },
-  );
 }
 
 export async function submitQuranPreparation(

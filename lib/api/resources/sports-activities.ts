@@ -197,23 +197,3 @@ export async function addSportsPreparation(
   );
 }
 
-/**
- * POST /sports-activities/{id}/preparations/attachments - always multipart,
- * additive (doesn't replace existing attachments). Requires a preparation to
- * already exist for this activity. Max 16MB per file, pdf/doc/docx or an
- * image, enforced BE-side.
- */
-export async function uploadSportsPreparationAttachments(
-  activityId: number,
-  files: File[],
-): Promise<ActionResponse<SportsPreparationResource>> {
-  const formData = new FormData();
-  for (const file of files) {
-    formData.append("attachments[]", file);
-  }
-
-  return performAction<SportsPreparationResource>(
-    `/sports-activities/${activityId}/preparations/attachments`,
-    { method: "POST", body: formData },
-  );
-}

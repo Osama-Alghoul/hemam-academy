@@ -8,7 +8,6 @@ import { Loader2 } from "lucide-react";
 import {
   createQuranPreparation,
   updateQuranPreparation,
-  uploadQuranPreparationAttachments,
   type QuranPreparationResource,
   type StoreQuranPreparationRequest,
   type UpdateQuranPreparationRequest,
@@ -22,6 +21,7 @@ import { useUser } from "@/components/user-context";
 import { PreparationAttachments } from "@/components/shared/preparation-attachments";
 import { DraftRestoredNotice } from "@/components/shared/draft-restored-notice";
 import { readDraft, useFormDraft } from "@/lib/form-draft";
+import { uploadPreparationFiles } from "@/lib/direct-upload";
 import {
   listTerms,
   type AcademicTermResource,
@@ -148,9 +148,8 @@ export function QuranPreparationFormDialog({
     PreparationAttachmentResource[]
   >(preparation?.attachments ?? []);
   const [uploadingAttachments, setUploadingAttachments] = useState(false);
-  // Create-mode-only: files picked before the record exists, sent in the
-  // same request that creates it (see createQuranPreparation's optional
-  // `attachments` param) - no separate follow-up call needed.
+  // Create-mode-only: files picked before the record exists, uploaded from
+  // the browser right after it's created (lib/direct-upload.ts).
   const [pendingFiles, setPendingFiles] = useState<File[]>([]);
 
   useEffect(() => {
@@ -232,10 +231,15 @@ export function QuranPreparationFormDialog({
       return;
     }
     setUploadingAttachments(true);
-    const result = await safeAction(() =>
-      uploadQuranPreparationAttachments(preparation.id, files),
+    const result = await uploadPreparationFiles<QuranPreparationResource>(
+      "quran_preparation",
+      preparation.id,
+      files,
     );
     setUploadingAttachments(false);
+    if (result.data) {
+      setAttachments(result.data.attachments ?? []);
+    }
     if (!result.success) {
       toast.add({
         title: "تعذر رفع المرفقات",
@@ -280,7 +284,7 @@ export function QuranPreparationFormDialog({
 
       const result = await safeAction(() =>
         mode === "create"
-          ? createQuranPreparation(payload satisfies StoreQuranPreparationRequest, pendingFiles)
+          ? createQuranPreparation(payload satisfies StoreQuranPreparationRequest)
           : updateQuranPreparation(preparation!.id, payload satisfies UpdateQuranPreparationRequest),
       );
 
@@ -315,6 +319,20 @@ export function QuranPreparationFormDialog({
         description: result.message,
         type: "success",
       });
+      if (mode === "create" && pendingFiles.length > 0 && result.data) {
+        const upload = await uploadPreparationFiles<QuranPreparationResource>(
+          "quran_preparation",
+          result.data.id,
+          pendingFiles,
+        );
+        if (!upload.success) {
+          toast.add({
+            title: "تعذر رفع المرفقات",
+            description: `${upload.message ?? ""} يمكنك إرفاقها من تعديل التحضير.`,
+            type: "error",
+          });
+        }
+      }
       onSuccess();
       onOpenChange(false);
     });
