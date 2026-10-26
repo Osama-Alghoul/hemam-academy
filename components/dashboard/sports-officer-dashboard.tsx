@@ -174,6 +174,7 @@ export function SportsOfficerDashboard({
         onOpenChange={(open) => !open && setAttendanceTarget(null)}
         onSuccess={() => setAttendanceTarget(null)}
         presetType="sports"
+        presetSportsActivityId={attendanceTarget?.id}
         presetLabel={attendanceTarget?.title}
       />
 

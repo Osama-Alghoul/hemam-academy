@@ -1,16 +1,19 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
-import { academyTodayIso } from "@/lib/academy-date";
 import { Loader2, Users } from "lucide-react";
 import { useUser } from "@/components/user-context";
 import {
+  getAttendanceSessions,
   listAttendance,
   recordAttendance,
-  type AttendanceFilters,
+  type AttendanceSession,
+  type AttendanceSessions,
   type AttendanceStatus,
   type AttendanceType,
 } from "@/lib/api/resources/attendance";
+import { dayOfWeekLabels, type DayOfWeek } from "@/lib/schedule";
+import { cn } from "@/lib/utils";
 import { listGroups, type GroupResource } from "@/lib/api/resources/groups";
 import {
   getQuranCircleStudents,
@@ -75,38 +78,49 @@ export interface RecordAttendanceDialogProps {
   onOpenChange: (open: boolean) => void;
   onSuccess: () => void;
   /**
-   * Quick-actions dashboard usage: locks type/group/circle to a specific
-   * today's target (the caller's own group/circle) instead of showing the
-   * generic pickers, and skips straight to the roster. Only meaningful
-   * together with presetGroupId (educational) or presetCircleId (quranic) -
-   * sports/general still need manual student selection either way, since
-   * there is no BE-side roster tied to a SportsActivity.
+   * Quick-actions dashboard usage: locks type/group/circle (or sports
+   * activity) to the caller's own target instead of showing the generic
+   * pickers. The meeting is still picked below, since attendance may be
+   * recorded late for an earlier meeting of the week.
    */
   presetType?: AttendanceType;
   presetGroupId?: number;
   presetCircleId?: number;
+  /** Selects this activity among the week's sports meetings. */
+  presetSportsActivityId?: number;
   /** Static label shown instead of the group/circle Select when presetType is set, e.g. the group/circle name. */
   presetLabel?: string;
 }
-
-// Attendance can only be recorded for today (the BE checks the same day).
-const todayIso = academyTodayIso;
 
 interface SavedEntry {
   status: AttendanceStatus;
   notes: string;
 }
 
-// One request for every record of today matching the target (a roster is
-// capped at 100 students, so 200 covers it in a single page).
-async function fetchTodayRecords(
-  filters: Pick<AttendanceFilters, "type" | "group_id" | "quran_circle_id">,
+// Attendance is recorded per meeting (BE: AttendanceSessions): a sports
+// activity is identified by its id, any other meeting by its day.
+function sessionKey(s: AttendanceSession): string {
+  return s.sports_activity_id ? `activity-${s.sports_activity_id}` : s.date;
+}
+
+function sessionSelectable(s: AttendanceSession): boolean {
+  return s.started && !s.recorded;
+}
+
+// "الأحد 25/10 · 16:00"
+function sessionLabel(s: AttendanceSession): string {
+  const [, month, day] = s.date.split("-");
+  const dayName = dayOfWeekLabels[s.day as DayOfWeek] ?? s.day;
+  return `${dayName} ${Number(day)}/${Number(month)}${s.time ? ` · ${s.time}` : ""}`;
+}
+
+// General attendance has no meeting to lock: re-recording a day updates it,
+// so the roster starts from what was saved for that day (a roster is capped
+// at 100 students, so 200 covers it in a single page).
+async function fetchGeneralRecords(
+  date: string,
 ): Promise<Map<number, SavedEntry>> {
-  const result = await listAttendance({
-    ...filters,
-    date: todayIso(),
-    per_page: 200,
-  });
+  const result = await listAttendance({ type: "general", date, per_page: 200 });
   return new Map(
     result.items.map((r) => [
       r.student_id,
@@ -122,6 +136,7 @@ export function RecordAttendanceDialog({
   presetType,
   presetGroupId,
   presetCircleId,
+  presetSportsActivityId,
   presetLabel,
 }: RecordAttendanceDialogProps) {
   const [isPending, startTransition] = useTransition();
@@ -184,14 +199,23 @@ export function RecordAttendanceDialog({
 
   const [roster, setRoster] = useState<RosterRow[]>([]);
   const [loadingRoster, setLoadingRoster] = useState(false);
-  // What was already recorded today for the current target (student_id ->
-  // status/notes), so re-opening the dialog after a late arrival shows the
-  // earlier submission instead of resetting everyone to "حاضر". The BE
-  // upserts by student + date + type, so re-submitting just updates it.
-  const [todayRecords, setTodayRecords] = useState<Map<number, SavedEntry>>(
+  // General attendance only: what was already saved for the chosen day
+  // (student_id -> status/notes), so re-opening it shows that instead of
+  // resetting everyone to "حاضر". Meetings are never re-recorded.
+  const [savedRecords, setSavedRecords] = useState<Map<number, SavedEntry>>(
     new Map(),
   );
 
+  // This week's meetings of the chosen group/circle (or sports activities,
+  // or days for general), and the one being recorded.
+  const [sessionsData, setSessionsData] = useState<AttendanceSessions | null>(
+    null,
+  );
+  const [loadingSessions, setLoadingSessions] = useState(false);
+  const [selectedSessionKey, setSelectedSessionKey] = useState("");
+  const sessions = useMemo(() => sessionsData?.sessions ?? [], [sessionsData]);
+  const selectedSession =
+    sessions.find((s) => sessionKey(s) === selectedSessionKey) ?? null;
 
   // student_id -> group name, used to bucket the sports/general picker below
   // so it reads as "students by group" instead of one long alphabetic list.
@@ -276,12 +300,71 @@ export function RecordAttendanceDialog({
     setCircleId("");
     setManualStudentIds([]);
     setRoster([]);
-    setTodayRecords(new Map());
+    setSavedRecords(new Map());
   }, [type]);
 
-  // Group/circle roster: one roster fetch + one today's-records fetch, in
-  // parallel, only while the dialog is open (it stays mounted on the
-  // dashboards), re-run on each open so a previous submit is reflected.
+  // The week's meetings for the current target, refetched on each open (the
+  // dialog stays mounted on the dashboards) so a meeting recorded meanwhile
+  // shows as done.
+  useEffect(() => {
+    if (!open) {
+      return;
+    }
+    const filters =
+      type === "educational"
+        ? groupId
+          ? { type, group_id: Number(groupId) }
+          : null
+        : type === "quranic"
+          ? circleId
+            ? { type, quran_circle_id: Number(circleId) }
+            : null
+          : { type };
+    setSessionsData(null);
+    setSelectedSessionKey("");
+    if (!filters) {
+      return;
+    }
+    let cancelled = false;
+    setLoadingSessions(true);
+    getAttendanceSessions(filters)
+      .then((data) => {
+        if (cancelled) {
+          return;
+        }
+        setSessionsData(data);
+        const preset =
+          presetSportsActivityId !== undefined
+            ? data.sessions.find(
+                (s) => s.sports_activity_id === presetSportsActivityId,
+              )
+            : undefined;
+        // Default: the preset activity, else the latest meeting still to be
+        // recorded (usually today's, or the one a teacher is catching up on).
+        const fallback = [...data.sessions].reverse().find(sessionSelectable);
+        const initial = preset && sessionSelectable(preset) ? preset : fallback;
+        setSelectedSessionKey(initial ? sessionKey(initial) : "");
+      })
+      .catch((err: unknown) => {
+        if (!cancelled) {
+          toast.add({
+            title: "تعذر تحميل اللقاءات",
+            description: err instanceof Error ? err.message : undefined,
+            type: "error",
+          });
+        }
+      })
+      .finally(() => {
+        if (!cancelled) {
+          setLoadingSessions(false);
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [open, type, groupId, circleId, presetSportsActivityId]);
+
+  // Group/circle roster, only while the dialog is open.
   useEffect(() => {
     if (!open) {
       return;
@@ -296,32 +379,21 @@ export function RecordAttendanceDialog({
     const studentsPromise = isGroup
       ? getGroupStudents(Number(groupId))
       : getQuranCircleStudents(Number(circleId), 100).then((r) => r.items);
-    Promise.all([
-      studentsPromise,
-      fetchTodayRecords(
-        isGroup
-          ? { type, group_id: Number(groupId) }
-          : { type, quran_circle_id: Number(circleId) },
-        // Without earlier records the roster still works (all "حاضر").
-      ).catch(() => new Map<number, SavedEntry>()),
-    ])
-      .then(([students, saved]) => {
-        if (cancelled) {
-          return;
+    studentsPromise
+      .then((students) => {
+        if (!cancelled) {
+          setRoster(
+            students.map((s) => ({
+              student_id: s.id,
+              full_name: s.full_name,
+              status: "present",
+              notes: "",
+            })),
+          );
         }
-        setTodayRecords(saved);
-        setRoster(
-          students.map((s) => ({
-            student_id: s.id,
-            full_name: s.full_name,
-            status: saved.get(s.id)?.status ?? "present",
-            notes: saved.get(s.id)?.notes ?? "",
-          })),
-        );
       })
       .catch(() => {
         if (!cancelled) {
-          setTodayRecords(new Map());
           setRoster([]);
         }
       })
@@ -335,48 +407,87 @@ export function RecordAttendanceDialog({
     };
   }, [open, type, groupId, circleId]);
 
-  // Sports/general: no roster to load, so fetch today's records once per
-  // open/type (not per checkbox) and prefill each student as they're ticked.
+  // Sports: start from the chosen activity's group roster (more students can
+  // still be ticked below).
   useEffect(() => {
-    if (!open || (type !== "sports" && type !== "general")) {
+    if (type === "sports") {
+      setManualStudentIds(selectedSession?.students?.map((s) => s.id) ?? []);
+    }
+  }, [type, selectedSession]);
+
+  // General: what was already saved for the chosen day.
+  const generalDate =
+    type === "general" && selectedSession ? selectedSession.date : null;
+  useEffect(() => {
+    if (!open || !generalDate) {
+      setSavedRecords(new Map());
       return;
     }
     let cancelled = false;
-    fetchTodayRecords({ type })
+    fetchGeneralRecords(generalDate)
       .then((saved) => {
         if (!cancelled) {
-          setTodayRecords(saved);
+          setSavedRecords(saved);
         }
       })
       .catch(() => {
         if (!cancelled) {
-          setTodayRecords(new Map());
+          setSavedRecords(new Map());
         }
       });
     return () => {
       cancelled = true;
     };
-  }, [open, type]);
+  }, [open, generalDate]);
+
+  // Names for the sports/general roster: the picker's list, plus the chosen
+  // activity's group roster (which may include students outside that list).
+  const studentNames = useMemo(() => {
+    const names = new Map(allStudents.map((s) => [s.id, s.full_name]));
+    for (const s of selectedSession?.students ?? []) {
+      names.set(s.id, s.full_name);
+    }
+    return names;
+  }, [allStudents, selectedSession]);
 
   useEffect(() => {
     if (type === "sports" || type === "general") {
       setRoster((prev) => {
         const byId = new Map(prev.map((r) => [r.student_id, r]));
-        return manualStudentIds.map(
-          (id) =>
-            byId.get(id) ?? {
-              student_id: id,
-              full_name:
-                allStudents.find((s) => s.id === id)?.full_name ?? `#${id}`,
-              status: todayRecords.get(id)?.status ?? "present",
-              notes: todayRecords.get(id)?.notes ?? "",
-            },
-        );
+        return manualStudentIds.map((id) => {
+          const saved = savedRecords.get(id);
+          const existing = byId.get(id);
+          return {
+            student_id: id,
+            full_name: studentNames.get(id) ?? `#${id}`,
+            status: existing?.status ?? saved?.status ?? "present",
+            notes: existing?.notes ?? saved?.notes ?? "",
+          };
+        });
       });
     }
-  }, [type, manualStudentIds, allStudents, todayRecords]);
+  }, [type, manualStudentIds, studentNames, savedRecords]);
 
-  const hasEarlierRecords = roster.some((r) => todayRecords.has(r.student_id));
+  // Students the picker lists, plus any from the activity's roster missing
+  // from it, so each can be unticked.
+  const pickerGroups = useMemo(() => {
+    const listed = new Set(allStudents.map((s) => s.id));
+    const extra = (selectedSession?.students ?? []).filter(
+      (s) => !listed.has(s.id),
+    );
+    if (extra.length === 0) {
+      return groupedStudents;
+    }
+    return [
+      [
+        selectedSession?.group_name ?? "مجموعة النشاط",
+        extra.map((s) => ({ id: s.id, full_name: s.full_name })),
+      ] as const,
+      ...groupedStudents,
+    ];
+  }, [allStudents, selectedSession, groupedStudents]);
+
+  const hasEarlierRecords = roster.some((r) => savedRecords.has(r.student_id));
 
   function updateRosterRow(studentId: number, patch: Partial<RosterRow>) {
     setRoster((prev) =>
@@ -397,6 +508,10 @@ export function RecordAttendanceDialog({
       toast.add({ title: "اختر الحلقة", type: "error" });
       return;
     }
+    if (!selectedSession || !sessionSelectable(selectedSession)) {
+      toast.add({ title: "اختر اللقاء", type: "error" });
+      return;
+    }
     if (roster.length === 0) {
       toast.add({ title: "لا يوجد طلاب لتسجيل حضورهم", type: "error" });
       return;
@@ -405,10 +520,14 @@ export function RecordAttendanceDialog({
     startTransition(async () => {
       const result = await recordAttendance({
         academic_term_id: Number(termId),
-        date: todayIso(),
+        date: selectedSession.date,
         type,
         group_id: type === "educational" ? Number(groupId) : null,
         quran_circle_id: type === "quranic" ? Number(circleId) : null,
+        sports_activity_id:
+          type === "sports"
+            ? (selectedSession.sports_activity_id ?? null)
+            : null,
         attendances: roster.map((r) => ({
           student_id: r.student_id,
           status: r.status,
@@ -442,48 +561,37 @@ export function RecordAttendanceDialog({
           <DialogTitle>تسجيل حضور</DialogTitle>
           <DialogDescription>
             {isPreset
-              ? "سجّل حالة كل طالب في القائمة أدناه."
-              : "اختر الفصل والنوع والتاريخ، ثم سجّل حالة كل طالب في القائمة."}
+              ? "اختر اللقاء، ثم سجّل حالة كل طالب في القائمة."
+              : "اختر النوع واللقاء، ثم سجّل حالة كل طالب في القائمة."}
           </DialogDescription>
         </DialogHeader>
 
         <div className="space-y-4">
-          <div className="grid grid-cols-2 gap-3">
-            <Field>
-              <FieldLabel>الفصل الدراسي</FieldLabel>
-              <Select
-                items={Object.fromEntries(
-                  terms.map((t) => [
-                    String(t.id),
-                    t.name + (t.is_current ? " (الحالي)" : ""),
-                  ]),
-                )}
-                value={termId}
-                onValueChange={(v) => setTermId(v ?? "")}
-              >
-                <SelectTrigger className="w-full">
-                  <SelectValue placeholder="اختر الفصل" />
-                </SelectTrigger>
-                <SelectContent>
-                  {terms.map((t) => (
-                    <SelectItem key={t.id} value={String(t.id)}>
-                      {t.name}
-                      {t.is_current ? " (الحالي)" : ""}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </Field>
-            <Field>
-              <FieldLabel>التاريخ (اليوم فقط)</FieldLabel>
-              <Input
-                type="date"
-                value={todayIso()}
-                disabled
-                readOnly
-              />
-            </Field>
-          </div>
+          <Field>
+            <FieldLabel>الفصل الدراسي</FieldLabel>
+            <Select
+              items={Object.fromEntries(
+                terms.map((t) => [
+                  String(t.id),
+                  t.name + (t.is_current ? " (الحالي)" : ""),
+                ]),
+              )}
+              value={termId}
+              onValueChange={(v) => setTermId(v ?? "")}
+            >
+              <SelectTrigger className="w-full">
+                <SelectValue placeholder="اختر الفصل" />
+              </SelectTrigger>
+              <SelectContent>
+                {terms.map((t) => (
+                  <SelectItem key={t.id} value={String(t.id)}>
+                    {t.name}
+                    {t.is_current ? " (الحالي)" : ""}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </Field>
 
           {isPreset ? (
             <Field>
@@ -566,11 +674,98 @@ export function RecordAttendanceDialog({
                 </SelectContent>
               </Select>
             </Field>
-          ) : (
+          ) : null}
+
+          <Field>
+            <FieldLabel>
+              {type === "sports"
+                ? "النشاط الرياضي"
+                : type === "general"
+                  ? "اليوم"
+                  : "اللقاء"}
+            </FieldLabel>
+            {(type === "educational" && !groupId) ||
+            (type === "quranic" && !circleId) ? (
+              <p className="text-sm text-muted-foreground">
+                اختر {type === "educational" ? "المجموعة" : "الحلقة"} أولاً.
+              </p>
+            ) : loadingSessions ? (
+              <p className="text-sm text-muted-foreground">
+                جاري تحميل لقاءات هذا الأسبوع...
+              </p>
+            ) : sessions.length === 0 ? (
+              <p className="rounded-lg border border-dashed border-border px-3 py-4 text-center text-sm text-muted-foreground">
+                {type === "sports"
+                  ? "لا توجد أنشطة رياضية هذا الأسبوع."
+                  : "لا توجد لقاءات هذا الأسبوع."}
+              </p>
+            ) : (
+              <div className="space-y-2">
+                {sessionsData && !sessionsData.schedule_known ? (
+                  <p className="rounded-md bg-amber-500/10 px-3 py-2 text-xs text-amber-700 dark:text-amber-400">
+                    لم يُحدد جدول اللقاءات الأسبوعي بعد، لذا يُسجّل حضور اليوم
+                    فقط. اطلب من المشرف تحديد أيام اللقاء.
+                  </p>
+                ) : null}
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                  {sessions.map((s) => {
+                    const key = sessionKey(s);
+                    const selectable = sessionSelectable(s);
+                    const selected = key === selectedSessionKey;
+                    return (
+                      <button
+                        key={key}
+                        type="button"
+                        disabled={!selectable}
+                        onClick={() => setSelectedSessionKey(key)}
+                        className={cn(
+                          "flex flex-col items-start gap-0.5 rounded-lg border px-3 py-2 text-start text-sm transition-colors",
+                          selected
+                            ? "border-primary bg-primary/10 text-primary"
+                            : "border-border hover:bg-muted/50",
+                          !selectable &&
+                            "cursor-not-allowed opacity-60 hover:bg-transparent",
+                        )}
+                      >
+                        {s.title ? (
+                          <span className="font-semibold">{s.title}</span>
+                        ) : null}
+                        <span className={s.title ? "text-xs" : "font-semibold"}>
+                          {sessionLabel(s)}
+                          {s.group_name ? ` · ${s.group_name}` : ""}
+                        </span>
+                        {s.recorded ? (
+                          <span className="text-xs text-emerald-600 dark:text-emerald-400">
+                            تم التسجيل
+                          </span>
+                        ) : !s.started ? (
+                          <span className="text-xs text-muted-foreground">
+                            لم يحن موعده بعد
+                          </span>
+                        ) : type !== "general" &&
+                          s.date !== sessionsData?.today ? (
+                          <span className="text-xs text-amber-600 dark:text-amber-400">
+                            لم يُسجّل بعد
+                          </span>
+                        ) : null}
+                      </button>
+                    );
+                  })}
+                </div>
+                {sessions.some((s) => s.recorded) ? (
+                  <p className="text-xs text-muted-foreground">
+                    لتصحيح لقاء مسجّل، عدّل سجلات الطلاب من قائمة السجلات.
+                  </p>
+                ) : null}
+              </div>
+            )}
+          </Field>
+
+          {type === "sports" || type === "general" ? (
             <Field>
               <FieldLabel>الطلاب (مرتّبون حسب المجموعة)</FieldLabel>
               <div className="max-h-56 space-y-3 overflow-y-auto rounded-lg border border-border p-3">
-                {groupedStudents.map(([groupName, students]) => (
+                {pickerGroups.map(([groupName, students]) => (
                   <div key={groupName}>
                     <p className="mb-1.5 text-xs font-semibold text-muted-foreground">
                       {groupName}
@@ -599,7 +794,7 @@ export function RecordAttendanceDialog({
                 ))}
               </div>
             </Field>
-          )}
+          ) : null}
 
           <div>
             <p className="mb-2 text-sm font-semibold text-foreground">
@@ -618,7 +813,7 @@ export function RecordAttendanceDialog({
               <div className="space-y-2 rounded-lg border border-border p-3">
                 {hasEarlierRecords ? (
                   <p className="rounded-md bg-primary/10 px-3 py-2 text-xs text-primary">
-                    تم تسجيل حضور اليوم مسبقاً، والحالات أدناه هي ما سُجّل.
+                    تم تسجيل حضور هذا اليوم مسبقاً، والحالات أدناه هي ما سُجّل.
                     عدّل ما تغيّر فقط ثم اضغط تحديث الحضور.
                   </p>
                 ) : null}
@@ -670,7 +865,15 @@ export function RecordAttendanceDialog({
           >
             إلغاء
           </Button>
-          <Button type="button" disabled={isPending} onClick={handleSubmit}>
+          <Button
+            type="button"
+            disabled={
+              isPending ||
+              !selectedSession ||
+              !sessionSelectable(selectedSession)
+            }
+            onClick={handleSubmit}
+          >
             {isPending ? (
               <>
                 <Loader2 className="size-4 animate-spin" />

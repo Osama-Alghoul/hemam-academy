@@ -1,5 +1,5 @@
 // The academy's own timezone. The BE runs in UTC but checks "today" in this
-// zone too (StoreAttendanceRequest::LOCAL_TIMEZONE).
+// zone too (AttendanceSessions::TIMEZONE).
 export const ACADEMY_TIMEZONE = "Asia/Hebron";
 
 /**

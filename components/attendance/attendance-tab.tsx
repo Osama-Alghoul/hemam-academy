@@ -64,6 +64,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { toast } from "@/components/ui/toast";
+import { formatMeetingDay } from "@/lib/schedule";
 import { RecordAttendanceDialog } from "./record-attendance-dialog";
 import { EditAttendanceDialog } from "./edit-attendance-dialog";
 
@@ -284,8 +285,8 @@ export function AttendanceTab() {
             <TableRow>
               <TableHead>الطالب</TableHead>
               <TableHead>النوع</TableHead>
-              <TableHead>المجموعة/الحلقة</TableHead>
-              <TableHead>التاريخ</TableHead>
+              <TableHead>المجموعة/الحلقة/النشاط</TableHead>
+              <TableHead>يوم اللقاء</TableHead>
               <TableHead>الحالة</TableHead>
               <TableHead>ملاحظات</TableHead>
               {canEditRecords ? (
@@ -352,9 +353,12 @@ export function AttendanceTab() {
                     {typeLabels[record.type] ?? record.type}
                   </TableCell>
                   <TableCell>
-                    {record.group?.name ?? record.quran_circle?.name ?? "-"}
+                    {record.group?.name ??
+                      record.quran_circle?.name ??
+                      record.sports_activity?.title ??
+                      "-"}
                   </TableCell>
-                  <TableCell>{record.date}</TableCell>
+                  <TableCell>{formatMeetingDay(record.date)}</TableCell>
                   <TableCell>
                     <Badge
                       variant={

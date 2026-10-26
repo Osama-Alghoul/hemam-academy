@@ -26,6 +26,9 @@ export interface AttendanceResource {
   group?: { id: number; name: string; attendance_recorder_id?: number | null };
   quran_circle_id: number | null;
   quran_circle?: { id: number; name: string };
+  /** The sports activity a sports row was recorded for (null on older rows). */
+  sports_activity_id?: number | null;
+  sports_activity?: { id: number; title: string } | null;
   type: AttendanceType;
   date: string;
   status: AttendanceStatus;
@@ -41,6 +44,7 @@ export interface AttendanceFilters {
   student_id?: number;
   group_id?: number;
   quran_circle_id?: number;
+  sports_activity_id?: number;
   type?: AttendanceType;
   status?: AttendanceStatus;
   date?: string;
@@ -72,10 +76,12 @@ export interface AttendanceSummary {
 
 export interface StoreAttendanceRequest {
   academic_term_id: number;
+  /** The meeting's day (ignored for sports: the activity's date is used). */
   date: string;
   type: AttendanceType;
   group_id?: number | null;
   quran_circle_id?: number | null;
+  sports_activity_id?: number | null;
   attendances: {
     student_id: number;
     status: AttendanceStatus;
@@ -87,6 +93,47 @@ export interface UpdateAttendanceRequest {
   status?: AttendanceStatus;
   type?: AttendanceType;
   notes?: string | null;
+}
+
+/**
+ * One meeting attendance can be recorded for: a scheduled day of a group or
+ * circle, a sports activity, or (general attendance) a day of the week.
+ */
+export interface AttendanceSession {
+  date: string;
+  time: string | null;
+  day: string;
+  /** Its day has come and, with a time, that time has passed. */
+  started: boolean;
+  /** Already has attendance; it can't be recorded again. */
+  recorded: boolean;
+  sports_activity_id?: number;
+  title?: string;
+  group_id?: number | null;
+  group_name?: string | null;
+  /** The activity's group roster (sports only). */
+  students?: { id: number; full_name: string }[];
+}
+
+export interface AttendanceSessions {
+  type: AttendanceType;
+  week_start: string;
+  week_end: string;
+  today: string;
+  /** False when a group/circle has no weekly schedule: only today is offered. */
+  schedule_known: boolean;
+  sessions: AttendanceSession[];
+}
+
+/** This week's meetings (Saturday to Friday) to record attendance for. */
+export async function getAttendanceSessions(filters: {
+  type: AttendanceType;
+  group_id?: number;
+  quran_circle_id?: number;
+}): Promise<AttendanceSessions> {
+  return apiFetch<AttendanceSessions>(
+    `/attendance/sessions${buildQuery(filters)}`,
+  );
 }
 
 export async function listAttendance(

@@ -200,7 +200,7 @@ export function TeacherDashboard({
             onClick={() => setAttendanceOpen(true)}
           >
             <ClipboardCheck className="size-4" />
-            تسجيل حضور اليوم
+            تسجيل الحضور
           </Button>
           <Button
             variant="outline"

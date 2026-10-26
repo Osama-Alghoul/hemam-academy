@@ -17,6 +17,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { formatMeetingDay } from "@/lib/schedule";
 
 const dayStatusLabels: Record<string, string> = {
   present: "حاضر",
@@ -141,7 +142,7 @@ export function AttendanceMatrixView({
                   {matrix.dates.map((date) => (
                     <th
                       key={date}
-                      title={date}
+                      title={formatMeetingDay(date)}
                       className="min-w-6 px-0.5 py-2 text-center text-[10px] font-normal text-muted-foreground"
                     >
                       {formatDayLabel(date)}

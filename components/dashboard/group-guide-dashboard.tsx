@@ -171,7 +171,7 @@ export function GroupGuideDashboard({
         {canRecordAttendance ? (
           <Button className="h-auto py-3" onClick={() => setAttendanceOpen(true)}>
             <ClipboardCheck className="size-4" />
-            تسجيل حضور اليوم
+            تسجيل الحضور
           </Button>
         ) : null}
         <Button variant="outline" className="h-auto py-3" onClick={openBehaviorDialog}>

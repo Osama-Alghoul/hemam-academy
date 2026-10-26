@@ -94,3 +94,16 @@ export function nextMeetingDate(meetings: WeeklyMeeting[]): string | null {
   const dates = meetings.map((m) => nextOccurrenceOfWeekday(m.day)).sort();
   return dates[0] ?? null;
 }
+
+/** "الأحد 25/10/2026" for a YYYY-MM-DD date, e.g. the day a meeting was held. */
+export function formatMeetingDay(date: string): string {
+  const [year, month, day] = date.split("-").map(Number);
+  if (!year || !month || !day) {
+    return date;
+  }
+  const weekday = new Date(Date.UTC(year, month - 1, day)).getUTCDay();
+  const name = (Object.keys(WEEKDAY_INDEX) as DayOfWeek[]).find(
+    (d) => WEEKDAY_INDEX[d] === weekday,
+  );
+  return `${name ? `${dayOfWeekLabels[name]} ` : ""}${day}/${month}/${year}`;
+}
