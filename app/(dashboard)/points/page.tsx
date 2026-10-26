@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/app/actions/auth";
 import { getRouteGuard } from "@/lib/route-permissions";
-import { hasOversightRole, supervisorPointsDomains } from "@/lib/roles";
+import { overseesArea } from "@/lib/roles";
 import { listEducationalStages } from "@/lib/api/resources/educational-stages";
 import { listQuranCircles } from "@/lib/api/resources/quran-circles";
 import { listGroups } from "@/lib/api/resources/groups";
@@ -18,17 +18,14 @@ export default async function PointsPage() {
 
   // Filter lists load here, in parallel. From the client they'd be queued
   // Server Actions, run one after another before the table could load.
-  const isOversight = hasOversightRole(user.roles);
-  // A supervisor only gets their own domain (circles and/or groups).
-  const domains = supervisorPointsDomains(user.roles);
+  // The teacher picker lists a whole area only to whoever oversees it:
+  // circles for the Quran supervisor, groups for the educational one.
   const canViewCircles =
-    isOversight &&
-    user.permissions.includes("quran_circles.view") &&
-    (domains?.circles ?? true);
+    overseesArea(user.roles, "quran") &&
+    user.permissions.includes("quran_circles.view");
   const canViewGroups =
-    isOversight &&
-    user.permissions.includes("groups.view") &&
-    (domains?.groups ?? true);
+    overseesArea(user.roles, "educational") &&
+    user.permissions.includes("groups.view");
 
   const [stages, circles, groups] = await Promise.all([
     listEducationalStages({ is_active: true }).catch(() => []),

@@ -62,7 +62,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { toast } from "@/components/ui/toast";
 import { useUser } from "@/components/user-context";
-import { hasOversightRole } from "@/lib/roles";
+import { overseesArea } from "@/lib/roles";
 import { WorkshopFormDialog } from "./workshop-form-dialog";
 import { workshopGroupNames, workshopPresenterLabel } from "@/lib/workshops";
 
@@ -80,7 +80,7 @@ export function WorkshopsTab() {
   // Managing the workshop catalog is oversight-only BE-side (AccessScope),
   // whatever the permission matrix says: a group_guide only views the
   // workshops of their own groups.
-  const isOversight = hasOversightRole(user?.roles);
+  const isOversight = overseesArea(user?.roles, "educational");
   const canCreate = isOversight && permissions.includes("workshops.create");
   const canEdit = isOversight && permissions.includes("workshops.edit");
   const canDelete = isOversight && permissions.includes("workshops.delete");

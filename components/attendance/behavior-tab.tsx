@@ -69,7 +69,7 @@ import {
 import { toast } from "@/components/ui/toast";
 import { BehaviorIncidentFormDialog } from "./behavior-incident-form-dialog";
 import { BehaviorActionsDialog } from "./behavior-actions-dialog";
-import { hasOversightRole } from "@/lib/roles";
+import { isManager } from "@/lib/roles";
 
 const PER_PAGE = 10;
 
@@ -105,11 +105,13 @@ export function BehaviorTab() {
   const permissions = user?.permissions ?? [];
   // The incident form needs a term (terms.view) to be submittable.
   const canCreate = canListTerms && permissions.includes("behavior.create");
-  // A non-oversight user may only change incidents they reported themselves
-  // (enforced BE-side by AccessScope::ownsBehaviorIncident()).
-  const isOversight = hasOversightRole(user?.roles);
+  // Only incidents the viewer reported, or of students in an area they
+  // oversee (AccessScope::ownsBehaviorIncident()). The BE sends the answer
+  // as can_manage; the fallback covers an API without that field yet.
+  const isManagerRole = isManager(user?.roles);
   const ownsIncident = (incident: BehaviorIncidentResource) =>
-    isOversight || incident.reported_by === user?.id;
+    incident.can_manage ??
+    (isManagerRole || incident.reported_by === user?.id);
   const canEdit = (incident: BehaviorIncidentResource) =>
     permissions.includes("behavior.edit") && ownsIncident(incident);
   const canDelete = (incident: BehaviorIncidentResource) =>

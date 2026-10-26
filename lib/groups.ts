@@ -1,6 +1,6 @@
 import type { GroupResource } from "@/lib/api/resources/groups";
 import type { UserResource } from "@/lib/auth";
-import { hasOversightRole } from "@/lib/roles";
+import { overseesArea } from "@/lib/roles";
 
 /** Every guide of a group (falls back to the primary one for older payloads). */
 export function groupGuideIds(group: GroupResource): number[] {
@@ -31,7 +31,7 @@ export function canRecordGroupAttendance(
   if (!user) {
     return false;
   }
-  if (hasOversightRole(user.roles)) {
+  if (overseesArea(user.roles, "educational")) {
     return true;
   }
   const recorderId = group.attendance_recorder_id ?? null;

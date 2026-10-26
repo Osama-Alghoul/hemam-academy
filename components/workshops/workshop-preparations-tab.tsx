@@ -18,7 +18,7 @@ import {
 import type { PaginationMeta } from "@/lib/api/types";
 import { pastLastPage } from "@/lib/pagination";
 import { useUser } from "@/components/user-context";
-import { hasOversightRole } from "@/lib/roles";
+import { overseesArea } from "@/lib/roles";
 import {
   approveWorkshopPreparation,
   deleteWorkshopPreparation,
@@ -118,7 +118,7 @@ export function WorkshopPreparationsTab() {
   // A group_guide only ever gets their own groups' preparations back from
   // the BE (AccessScope), so an every-group filter would only offer groups
   // that come back empty.
-  const canFilterByGroup = hasOversightRole(user?.roles);
+  const canFilterByGroup = overseesArea(user?.roles, "educational");
 
   const [preparations, setPreparations] = useState<
     WorkshopPreparationResource[]

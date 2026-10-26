@@ -46,7 +46,7 @@ import {
 } from "@/components/ui/dialog";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { toast } from "@/components/ui/toast";
-import { fieldRoleDomains, hasOversightRole } from "@/lib/roles";
+import { fieldRoleDomains, hasOversightRole, overseesArea } from "@/lib/roles";
 import { canRecordGroupAttendance } from "@/lib/groups";
 
 const typeLabels: Record<AttendanceType, string> = {
@@ -135,13 +135,21 @@ export function RecordAttendanceDialog({
   // - a narrower set that always also held the matching list permission).
   const canListGroups = permissions.includes("groups.view");
   const canListCircles = permissions.includes("quran_circles.view");
-  // A non-oversight user may only record for their own group / circle /
-  // activities (enforced BE-side by AccessScope): offer only the types their
-  // field roles cover (never "general") and only their own groups/circles.
-  const ownOnly = !hasOversightRole(user?.roles);
-  const allowedTypes: AttendanceType[] = ownOnly
-    ? fieldRoleDomains(user?.roles).map((d) => (d === "quran" ? "quranic" : d))
-    : (Object.keys(typeLabels) as AttendanceType[]);
+  // Outside an area the account oversees, a user may only record for their
+  // own group / circle / activities (enforced BE-side by AccessScope): offer
+  // the overseen types plus the ones their field roles cover, "general" only
+  // to a supervisor/manager, and only their own groups/circles.
+  const ownDomains = fieldRoleDomains(user?.roles);
+  const overseesCircles = overseesArea(user?.roles, "quran");
+  const allowedTypes = (Object.keys(typeLabels) as AttendanceType[]).filter(
+    (t) => {
+      if (t === "general") {
+        return hasOversightRole(user?.roles);
+      }
+      const area = t === "quranic" ? "quran" : t;
+      return overseesArea(user?.roles, area) || ownDomains.includes(area);
+    },
+  );
   const allowedTypeLabels = Object.fromEntries(
     allowedTypes.map((t) => [t, typeLabels[t]]),
   ) as Record<AttendanceType, string>;
@@ -205,22 +213,23 @@ export function RecordAttendanceDialog({
     if (canListGroups) {
       listGroups({ per_page: 100 }).then((r) =>
         setGroups(
-          ownOnly
-            ? // Only groups whose attendance this guide records (one recorder per group).
-              r.items.filter((g) => canRecordGroupAttendance(g, user))
-            : r.items,
+          // Only groups whose attendance this user records (one recorder per
+          // group; every group for the educational area's supervisor).
+          r.items.filter((g) => canRecordGroupAttendance(g, user)),
         ),
       );
     }
     if (canListCircles) {
       listQuranCircles({ per_page: 100 }).then((r) =>
         setCircles(
-          ownOnly ? r.items.filter((c) => c.teacher_id === user?.id) : r.items,
+          overseesCircles
+            ? r.items
+            : r.items.filter((c) => c.teacher_id === user?.id),
         ),
       );
     }
     listStudents({ per_page: 100 }).then((r) => setAllStudents(r.items));
-  }, [open, canListGroups, canListCircles, ownOnly, user]);
+  }, [open, canListGroups, canListCircles, overseesCircles, user]);
 
   useEffect(() => {
     if (!open || groups.length === 0) {

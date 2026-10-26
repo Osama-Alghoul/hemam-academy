@@ -66,7 +66,7 @@ import {
 import { toast } from "@/components/ui/toast";
 import { StudentRosterDialog } from "@/components/shared/student-roster-dialog";
 import { QuranCircleFormDialog } from "./quran-circle-form-dialog";
-import { hasOversightRole } from "@/lib/roles";
+import { overseesArea } from "@/lib/roles";
 
 const PER_PAGE = 10;
 
@@ -94,7 +94,7 @@ export function QuranCirclesTab() {
   // then get a 403 on submit. Gate each on its own BE permission instead.
   // Managing circles is also oversight-only BE-side (AccessScope), whatever
   // the permission matrix says: a quran_teacher only views their own.
-  const isOversight = hasOversightRole(user?.roles);
+  const isOversight = overseesArea(user?.roles, "quran");
   const canCreateCircle =
     isOversight && permissions.includes("quran_circles.create");
   const canEditCircle =

@@ -84,7 +84,6 @@ export function ReportsView({
             canFilterByCircle={canFilterByCircle}
             canExport={canExport}
             domains={domains}
-            restricted={restricted}
           />
         </TabsContent>
       ) : null}

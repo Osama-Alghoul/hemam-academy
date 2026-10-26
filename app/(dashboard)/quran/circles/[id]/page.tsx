@@ -20,7 +20,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { hasOversightRole } from "@/lib/roles";
+import { overseesArea } from "@/lib/roles";
 import { formatSchedule, meetingsOf } from "@/lib/schedule";
 
 function Field({ label, value }: { label: string; value: string }) {
@@ -85,7 +85,7 @@ export default async function QuranCircleDetailPage({
   const canOpenStudentProfile =
     permissions.includes("students.view") && permissions.includes("users.view");
   const canAssignStudents =
-    hasOversightRole(user.roles) &&
+    overseesArea(user.roles, "quran") &&
     permissions.includes("quran_circles.assign_students");
 
   return (

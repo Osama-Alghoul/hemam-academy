@@ -16,7 +16,7 @@ import {
 import type { PaginationMeta } from "@/lib/api/types";
 import { pastLastPage } from "@/lib/pagination";
 import { useUser } from "@/components/user-context";
-import { hasOversightRole } from "@/lib/roles";
+import { overseesArea } from "@/lib/roles";
 import {
   deleteAttendance,
   listAttendance,
@@ -107,11 +107,11 @@ export function AttendanceTab() {
   const columnCount = canEditRecords ? 7 : 6;
   // A group with several guides has one attendance recorder; the others
   // only view its records (AccessScope::ownsAttendance() on the BE).
-  const isOversight = hasOversightRole(user?.roles);
+  const overseesGroups = overseesArea(user?.roles, "educational");
   function canEditRecord(record: AttendanceResource): boolean {
     const recorderId = record.group?.attendance_recorder_id ?? null;
     return (
-      isOversight ||
+      overseesGroups ||
       record.type !== "educational" ||
       recorderId === null ||
       recorderId === user?.id

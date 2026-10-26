@@ -42,6 +42,8 @@ export interface BehaviorIncidentResource {
   reported_by: number | null;
   reported_by_user?: UserResource | null;
   actions?: BehaviorActionResource[];
+  /** Whether the viewer may edit/delete it (AccessScope::ownsBehaviorIncident). Absent before that API change is deployed. */
+  can_manage?: boolean;
   created_at: string | null;
   updated_at: string | null;
 }

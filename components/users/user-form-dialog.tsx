@@ -11,6 +11,7 @@ import {
   restrictGenderLabels,
   staffGenderLabels,
 } from "@/lib/gender";
+import { roleCombinationNotes } from "@/lib/roles";
 import { useUser } from "@/components/user-context";
 import type { RoleResource } from "@/lib/api/resources/roles";
 import {
@@ -135,6 +136,7 @@ export function UserFormDialog({
     handleSubmit,
     setError,
     reset,
+    watch,
     formState: { errors },
   } = useForm<UserFormValues>({
     resolver: zodResolver(schema),
@@ -168,6 +170,9 @@ export function UserFormDialog({
       });
     }
   }, [open, user, initialGender, reset]);
+
+  // What the picked combination means in practice (warn only, never blocks).
+  const roleNotes = roleCombinationNotes(watch("roles"));
 
   function onSubmit(values: UserFormValues) {
     startTransition(async () => {
@@ -374,6 +379,19 @@ export function UserFormDialog({
                 <FieldError
                   errors={errors.roles ? [errors.roles] : undefined}
                 />
+                {roleNotes.length > 0 ? (
+                  <div className="space-y-1.5 rounded-md border border-amber-300 bg-amber-50 p-3 dark:border-amber-900 dark:bg-amber-950/40">
+                    {roleNotes.map((note) => (
+                      <p
+                        key={note}
+                        className="flex gap-2 text-sm text-amber-900 dark:text-amber-200"
+                      >
+                        <Info className="mt-0.5 size-4 shrink-0" />
+                        {note}
+                      </p>
+                    ))}
+                  </div>
+                ) : null}
               </Field>
 
               <Field

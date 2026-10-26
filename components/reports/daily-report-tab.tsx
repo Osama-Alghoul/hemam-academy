@@ -159,11 +159,9 @@ export interface DailyReportTabProps {
   canFilterByCircle: boolean;
   canExport: boolean;
   // The domains this viewer has a scope in (see lib/roles.ts reportScope).
+  // The group/circle filters list only what the viewer can see (GET /groups
+  // and /quran-circles are scoped BE-side), so they need no extra check.
   domains: Domain[];
-  // A scoped viewer only ever gets their own group/circle back from the BE,
-  // so an academy-wide group/circle filter would offer options that come
-  // back empty.
-  restricted: boolean;
 }
 
 function buildEducationalSheets(report: DailyEducationalReport): XlsSheet[] {
@@ -333,7 +331,6 @@ export function DailyReportTab({
   canFilterByCircle,
   canExport,
   domains,
-  restricted,
 }: DailyReportTabProps) {
   const [domain, setDomain] = useState<Domain>(domains[0] ?? "educational");
   const [date, setDate] = useState(todayIso());
@@ -350,8 +347,8 @@ export function DailyReportTab({
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const showGroupFilter = canFilterByGroup && !restricted;
-  const showCircleFilter = canFilterByCircle && !restricted;
+  const showGroupFilter = canFilterByGroup;
+  const showCircleFilter = canFilterByCircle;
 
   useEffect(() => {
     if (showGroupFilter) {
