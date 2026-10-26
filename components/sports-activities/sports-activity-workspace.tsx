@@ -28,6 +28,7 @@ import { safeAction } from "@/lib/safe-action";
 import { uploadPreparationFiles } from "@/lib/direct-upload";
 import { useUser } from "@/components/user-context";
 import { PreparationAttachments } from "@/components/shared/preparation-attachments";
+import { ExportXlsButton } from "@/components/shared/export-xls-button";
 
 export interface SportsActivityWorkspaceProps {
   activityId: number;
@@ -178,17 +179,27 @@ export function SportsActivityWorkspace({
       <div className="rounded-2xl border border-border bg-card p-6 shadow-sm">
         <div className="mb-4 flex items-center justify-between gap-2">
           <h3 className="text-lg font-bold text-foreground">التحضير</h3>
-          {canPrepare && activity.preparation && !isEditingPrep ? (
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              onClick={startEditingPreparation}
-            >
-              <Pencil className="size-4" />
-              تعديل
-            </Button>
-          ) : null}
+          <div className="flex items-center gap-2">
+            {activity.preparation && !isEditingPrep ? (
+              <ExportXlsButton
+                size="sm"
+                target="sports_preparation"
+                id={activity.id}
+                fallbackName={`تحضير - ${activity.title}`}
+              />
+            ) : null}
+            {canPrepare && activity.preparation && !isEditingPrep ? (
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                onClick={startEditingPreparation}
+              >
+                <Pencil className="size-4" />
+                تعديل
+              </Button>
+            ) : null}
+          </div>
         </div>
         {isEditingPrep || (!activity.preparation && canPrepare) ? (
           <div className="space-y-3">

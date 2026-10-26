@@ -78,6 +78,7 @@ import {
 } from "@/components/shared/meeting-summary-dialog";
 import { RejectQuranPreparationDialog } from "./reject-quran-preparation-dialog";
 import { PreparationDetailDialog } from "@/components/shared/preparation-detail-dialog";
+import { ExportXlsButton } from "@/components/shared/export-xls-button";
 
 const PER_PAGE = 10;
 
@@ -324,11 +325,25 @@ export function QuranPreparationsTab({
             </SelectContent>
           </Select>
         </div>
-        {canCreatePreparation && !hideCreateButton ? (
-          <Button onClick={() => setDialogState({ mode: "create" })}>
-            إضافة تحضير
-          </Button>
-        ) : null}
+        <div className="flex flex-wrap items-center gap-2">
+          {/* Every page under the current filters, scoped by the BE like the list. */}
+          <ExportXlsButton
+            target="quran_preparations"
+            params={{
+              academic_term_id: termFilter !== "all" ? termFilter : undefined,
+              quran_circle_id:
+                circleId ?? (circleFilter !== "all" ? circleFilter : undefined),
+              status: statusFilter !== "all" ? statusFilter : undefined,
+            }}
+            fallbackName="التحضير القرآني"
+            disabled={loading || preparations.length === 0}
+          />
+          {canCreatePreparation && !hideCreateButton ? (
+            <Button onClick={() => setDialogState({ mode: "create" })}>
+              إضافة تحضير
+            </Button>
+          ) : null}
+        </div>
       </div>
 
       <div className="overflow-hidden rounded-2xl border border-border bg-card shadow-sm">
@@ -571,6 +586,7 @@ export function QuranPreparationsTab({
         preparation={viewTarget}
         onOpenChange={(open) => !open && setViewTarget(null)}
         load={getQuranPreparation}
+        exportTarget="quran_preparation"
         subtitle={(p) =>
           `${p.quran_circle?.name ?? "-"} - الجلسة ${p.session_number}`
         }

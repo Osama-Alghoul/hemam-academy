@@ -15,6 +15,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { PreparationAttachments } from "@/components/shared/preparation-attachments";
+import { ExportXlsButton } from "@/components/shared/export-xls-button";
 
 // Workshop and Quran preparations share this lifecycle.
 const statusLabels: Record<string, string> = {
@@ -48,6 +49,8 @@ export interface PreparationDetailDialogProps<T extends PreparationBase> {
   info?: (preparation: T) => { label: string; value?: string | null }[];
   // The preparation's own text fields, in form order.
   sections: (preparation: T) => { label: string; value?: string | null }[];
+  // The BE export of this one تحضير.
+  exportTarget: "workshop_preparation" | "quran_preparation";
 }
 
 /** Read-only view of a تحضير, for any status (editing stays draft-only). */
@@ -58,6 +61,7 @@ export function PreparationDetailDialog<T extends PreparationBase>({
   subtitle,
   info,
   sections,
+  exportTarget,
 }: PreparationDetailDialogProps<T>) {
   const [loaded, setLoaded] = useState<T | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -96,6 +100,14 @@ export function PreparationDetailDialog<T extends PreparationBase>({
                 {statusLabels[prep.status] ?? prep.status}
               </Badge>
               <span className="text-muted-foreground">{prep.date}</span>
+              <div className="ms-auto">
+                <ExportXlsButton
+                  size="sm"
+                  target={exportTarget}
+                  id={prep.id}
+                  fallbackName={`تحضير - ${prep.topic}`}
+                />
+              </div>
             </div>
 
             <dl className="grid grid-cols-2 gap-3">

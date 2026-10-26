@@ -76,6 +76,7 @@ import {
 } from "@/components/shared/meeting-summary-dialog";
 import { RejectPreparationDialog } from "./reject-preparation-dialog";
 import { PreparationDetailDialog } from "@/components/shared/preparation-detail-dialog";
+import { ExportXlsButton } from "@/components/shared/export-xls-button";
 
 const PER_PAGE = 10;
 
@@ -314,11 +315,24 @@ export function WorkshopPreparationsTab() {
             </SelectContent>
           </Select>
         </div>
-        {canCreate ? (
-          <Button onClick={() => setDialogState({ mode: "create" })}>
-            إضافة تحضير
-          </Button>
-        ) : null}
+        <div className="flex flex-wrap items-center gap-2">
+          {/* Every page under the current filters, scoped by the BE like the list. */}
+          <ExportXlsButton
+            target="workshop_preparations"
+            params={{
+              academic_term_id: termFilter !== "all" ? termFilter : undefined,
+              group_id: groupFilter !== "all" ? groupFilter : undefined,
+              status: statusFilter !== "all" ? statusFilter : undefined,
+            }}
+            fallbackName="تحضير الجلسات"
+            disabled={loading || preparations.length === 0}
+          />
+          {canCreate ? (
+            <Button onClick={() => setDialogState({ mode: "create" })}>
+              إضافة تحضير
+            </Button>
+          ) : null}
+        </div>
       </div>
 
       <div className="overflow-hidden rounded-2xl border border-border bg-card shadow-sm">
@@ -545,6 +559,7 @@ export function WorkshopPreparationsTab() {
         preparation={viewTarget}
         onOpenChange={(open) => !open && setViewTarget(null)}
         load={getWorkshopPreparation}
+        exportTarget="workshop_preparation"
         subtitle={(p) =>
           p.is_presenter_preparation
             ? `${p.workshop?.name ?? "ورشة"} - تحضير المعلّم`

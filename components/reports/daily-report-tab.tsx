@@ -54,6 +54,8 @@ import {
   excusedStudentsSheet,
 } from "./attendance-summary-panel";
 import { ExportReportButton } from "./export-report-button";
+import { ExportXlsButton } from "@/components/shared/export-xls-button";
+import { useUser } from "@/components/user-context";
 import { ReportStatCard } from "./report-stat-card";
 
 type Domain = ReportDomain;
@@ -96,6 +98,9 @@ function PreparationDetailDialog({
   subtitle,
   fields,
   parentSummary,
+  exportTarget,
+  exportId,
+  canExport,
   open,
   onOpenChange,
 }: {
@@ -103,6 +108,9 @@ function PreparationDetailDialog({
   subtitle: string;
   fields: DetailField[];
   parentSummary: string | null;
+  exportTarget: "workshop_preparation" | "quran_preparation";
+  exportId: number;
+  canExport: boolean;
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }) {
@@ -114,6 +122,14 @@ function PreparationDetailDialog({
           <DialogDescription>{subtitle}</DialogDescription>
         </DialogHeader>
         <div className="space-y-4">
+          {canExport ? (
+            <ExportXlsButton
+              size="sm"
+              target={exportTarget}
+              id={exportId}
+              fallbackName={`تحضير - ${title}`}
+            />
+          ) : null}
           {fields.map((field) => (
             <div key={field.label}>
               <p className="text-xs font-semibold text-muted-foreground">
@@ -481,11 +497,16 @@ export function DailyReportTab({
         <EducationalDailyBody
           report={educational}
           canFilterByGroup={canFilterByGroup}
+          canExport={canExport}
         />
       ) : domain === "sports" && sports ? (
         <SportsDailyBody report={sports} />
       ) : domain === "quran" && quran ? (
-        <QuranDailyBody report={quran} canFilterByCircle={canFilterByCircle} />
+        <QuranDailyBody
+          report={quran}
+          canFilterByCircle={canFilterByCircle}
+          canExport={canExport}
+        />
       ) : null}
     </div>
   );
@@ -494,11 +515,19 @@ export function DailyReportTab({
 function EducationalDailyBody({
   report,
   canFilterByGroup,
+  canExport,
 }: {
   report: DailyEducationalReport;
   canFilterByGroup: boolean;
+  canExport: boolean;
 }) {
   const router = useRouter();
+  const { user } = useUser();
+  // The single-تحضير export (GET /exports/workshop-preparations/{id}) needs
+  // the list's own view permission, which reports.view doesn't imply.
+  const canExportPreparation =
+    canExport &&
+    (user?.permissions.includes("workshop_preparations.view") ?? false);
   const [detailPrep, setDetailPrep] =
     useState<WorkshopPreparationReportEntry | null>(null);
 
@@ -580,6 +609,9 @@ function EducationalDailyBody({
             { label: "ملاحظات", value: detailPrep.notes },
           ]}
           parentSummary={detailPrep.parent_summary}
+          exportTarget="workshop_preparation"
+          exportId={detailPrep.id}
+          canExport={canExportPreparation}
           open={detailPrep !== null}
           onOpenChange={(open) => !open && setDetailPrep(null)}
         />
@@ -697,11 +729,18 @@ function SportsDailyBody({ report }: { report: DailySportsReport }) {
 function QuranDailyBody({
   report,
   canFilterByCircle,
+  canExport,
 }: {
   report: DailyQuranReport;
   canFilterByCircle: boolean;
+  canExport: boolean;
 }) {
   const router = useRouter();
+  const { user } = useUser();
+  // See EducationalDailyBody: the export needs quran_preparations.view.
+  const canExportPreparation =
+    canExport &&
+    (user?.permissions.includes("quran_preparations.view") ?? false);
   const [detailPrep, setDetailPrep] =
     useState<QuranPreparationReportEntry | null>(null);
 
@@ -832,6 +871,9 @@ function QuranDailyBody({
             { label: "ملاحظات", value: detailPrep.notes },
           ]}
           parentSummary={detailPrep.parent_summary}
+          exportTarget="quran_preparation"
+          exportId={detailPrep.id}
+          canExport={canExportPreparation}
           open={detailPrep !== null}
           onOpenChange={(open) => !open && setDetailPrep(null)}
         />

@@ -18,6 +18,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useUser } from "@/components/user-context";
 import { PreparationAttachments } from "@/components/shared/preparation-attachments";
+import { ExportXlsButton } from "@/components/shared/export-xls-button";
 import {
   Select,
   SelectContent,
@@ -210,6 +211,14 @@ export function SportsActivityDetailDialog({
             </TabsList>
 
             <TabsContent value="preparation" className="mt-4 space-y-3">
+              {activity.preparation ? (
+                <ExportXlsButton
+                  size="sm"
+                  target="sports_preparation"
+                  id={activity.id}
+                  fallbackName={`تحضير - ${activity.title}`}
+                />
+              ) : null}
               {activity.preparation ? (
                 <div className="space-y-2 rounded-lg border border-border p-3 text-sm">
                   <p>

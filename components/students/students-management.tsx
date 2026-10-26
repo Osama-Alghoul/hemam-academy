@@ -8,6 +8,7 @@ import {
   Check,
   ChevronLeft,
   ChevronRight,
+  FileDown,
   GraduationCap,
   KeyRound,
   Loader2,
@@ -74,6 +75,7 @@ import {
 import { toast } from "@/components/ui/toast";
 import { StudentFormDialog } from "./student-form-dialog";
 import { BulkImportStudentsDialog } from "./bulk-import-students-dialog";
+import { ExportStudentsDialog } from "./export-students-dialog";
 import { CreateAccountDialog } from "@/components/shared/create-account-dialog";
 import { BulkCreateAccountsDialog } from "@/components/shared/bulk-create-accounts-dialog";
 import { hasOversightRole } from "@/lib/roles";
@@ -114,7 +116,9 @@ export function StudentsManagement({
   const canViewParents = user?.permissions.includes("parents.view") ?? false;
   const canCreateAccounts = user?.permissions.includes("users.create") ?? false;
   const hasRowActions = canEdit || canDelete || canCreateAccounts;
-  const canBulkSelect = canDelete || canCreateAccounts;
+  // The BE-built Excel export (GET /exports/students); super_admin only.
+  const canExport = user?.permissions.includes("students.export") ?? false;
+  const canBulkSelect = canDelete || canCreateAccounts || canExport;
   // The BE omits is_paid for teachers / guides / sports officers
   // (AccessScope::canSeePrivateStudentData), so the column would be empty.
   const showPaymentStatus = hasOversightRole(user?.roles);
@@ -140,6 +144,8 @@ export function StudentsManagement({
 
   const [dialogState, setDialogState] = useState<DialogState>(null);
   const [importOpen, setImportOpen] = useState(false);
+  const [exportOpen, setExportOpen] = useState(false);
+  const [exportSelected, setExportSelected] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<StudentResource | null>(
     null,
   );
@@ -336,6 +342,18 @@ export function StudentsManagement({
               ))}
             </SelectContent>
           </Select>
+          {canExport ? (
+            <Button
+              variant="outline"
+              onClick={() => {
+                setExportSelected(false);
+                setExportOpen(true);
+              }}
+            >
+              <FileDown className="size-4" />
+              تصدير إلى Excel
+            </Button>
+          ) : null}
           {canCreateAccounts ? (
             <Button
               variant="outline"
@@ -370,6 +388,19 @@ export function StudentsManagement({
             طالب
           </p>
           <div className="flex items-center gap-2">
+            {canExport ? (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  setExportSelected(true);
+                  setExportOpen(true);
+                }}
+              >
+                <FileDown className="size-4" />
+                تصدير المحددين
+              </Button>
+            ) : null}
             {canCreateAccounts ? (
               <Button
                 variant="outline"
@@ -645,6 +676,21 @@ export function StudentsManagement({
         onOpenChange={(open) => !open && setDialogState(null)}
         onSuccess={fetchStudents}
       />
+
+      {canExport ? (
+        <ExportStudentsDialog
+          open={exportOpen}
+          onOpenChange={setExportOpen}
+          currentFilters={{
+            search: search || undefined,
+            educational_stage: stageFilter !== "all" ? stageFilter : undefined,
+          }}
+          selectedIds={[...selectedIds]}
+          startWithSelected={exportSelected}
+          stages={stages}
+          quranPathLabels={quranPathLabels}
+        />
+      ) : null}
 
       <BulkImportStudentsDialog
         open={importOpen}
