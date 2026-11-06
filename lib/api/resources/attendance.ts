@@ -289,3 +289,48 @@ export async function getAttendanceMatrix(
 ): Promise<AttendanceMatrix> {
   return apiFetch<AttendanceMatrix>(`/attendance/matrix${buildQuery(filters)}`);
 }
+
+/** One recorded meeting in the attendance archive (GET /attendance/meetings). */
+export interface AttendanceMeeting {
+  date: string;
+  type: AttendanceType;
+  group_id: number | null;
+  group_name: string | null;
+  quran_circle_id: number | null;
+  quran_circle_name: string | null;
+  sports_activity_id: number | null;
+  sports_activity_name: string | null;
+  recorded_by_name: string | null;
+  total_count: number;
+  present_count: number;
+  absent_count: number;
+  late_count: number;
+  excused_count: number;
+  attendance_rate: number;
+}
+
+export interface AttendanceMeetingFilters {
+  academic_term_id?: number;
+  type?: AttendanceType;
+  group_id?: number;
+  quran_circle_id?: number;
+  sports_activity_id?: number;
+  start_date?: string;
+  end_date?: string;
+  per_page?: number;
+  page?: number;
+}
+
+/**
+ * The attendance archive: one row per recorded meeting, newest first, with
+ * per-status counts. Scoped like GET /attendance (attendance.view): own
+ * groups/circles/activities for field roles, the area for a supervisor,
+ * everything for a manager.
+ */
+export async function listAttendanceMeetings(
+  filters?: AttendanceMeetingFilters,
+): Promise<PaginatedResult<AttendanceMeeting>> {
+  return apiFetchPaginated<AttendanceMeeting>(
+    `/attendance/meetings${buildQuery(filters)}`,
+  );
+}

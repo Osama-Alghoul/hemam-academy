@@ -3,6 +3,7 @@
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useUser } from "@/components/user-context";
 import { AttendanceTab } from "./attendance-tab";
+import { AttendanceArchiveTab } from "./attendance-archive-tab";
 import { AttendanceGroupsView } from "./attendance-groups-view";
 import { AttendanceCirclesView } from "./attendance-circles-view";
 import { BehaviorTab } from "./behavior-tab";
@@ -65,6 +66,7 @@ export function AttendanceManagement() {
                 {canSeeCircles ? (
                   <TabsTrigger value="circles">الحلقات القرآنية</TabsTrigger>
                 ) : null}
+                <TabsTrigger value="archive">الأرشيف</TabsTrigger>
                 <TabsTrigger value="records">كل السجلات</TabsTrigger>
               </TabsList>
               {canSeeGroups ? (
@@ -77,12 +79,28 @@ export function AttendanceManagement() {
                   <AttendanceCirclesView />
                 </TabsContent>
               ) : null}
+              <TabsContent value="archive" className="mt-5">
+                <AttendanceArchiveTab />
+              </TabsContent>
               <TabsContent value="records" className="mt-5">
                 <AttendanceTab />
               </TabsContent>
             </Tabs>
           ) : (
-            <AttendanceTab />
+            // Field roles (teacher/guide/coach) have no overviews: the
+            // archive of their own meetings, plus the per-student records.
+            <Tabs syncKey="view" defaultValue="records">
+              <TabsList variant="line">
+                <TabsTrigger value="archive">الأرشيف</TabsTrigger>
+                <TabsTrigger value="records">كل السجلات</TabsTrigger>
+              </TabsList>
+              <TabsContent value="archive" className="mt-5">
+                <AttendanceArchiveTab />
+              </TabsContent>
+              <TabsContent value="records" className="mt-5">
+                <AttendanceTab />
+              </TabsContent>
+            </Tabs>
           )}
         </TabsContent>
       ) : null}
