@@ -1,26 +1,41 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { AlertCircle, ClipboardList } from "lucide-react";
 import {
   listStaffEvaluations,
   type StaffEvaluationResource,
 } from "@/lib/api/resources/staff-evaluations";
+import type { Prefetched } from "@/lib/api/envelope";
+import type { PaginatedResult } from "@/lib/api/types";
 import { Skeleton } from "@/components/ui/skeleton";
 
 export interface StaffEvaluationsListProps {
   /** Bump to force a refetch after a new evaluation is saved. */
   refreshKey?: number;
+  /** The first load, already fetched by the page (GET /dashboard/me). */
+  initial?: Prefetched<PaginatedResult<StaffEvaluationResource>>;
 }
 
 export function StaffEvaluationsList({
-  refreshKey,
+  refreshKey = 0,
+  initial,
 }: StaffEvaluationsListProps) {
-  const [evaluations, setEvaluations] = useState<StaffEvaluationResource[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const [evaluations, setEvaluations] = useState<StaffEvaluationResource[]>(
+    initial?.ok ? initial.data.items : [],
+  );
+  const [loading, setLoading] = useState(!initial);
+  const [error, setError] = useState<string | null>(
+    initial && !initial.ok ? initial.error : null,
+  );
+  // Last loaded refreshKey (see NextAssignmentsList for why it's by value).
+  const loadedKey = useRef<number | null>(initial ? refreshKey : null);
 
   useEffect(() => {
+    if (loadedKey.current === refreshKey) {
+      return;
+    }
+    loadedKey.current = refreshKey;
     setLoading(true);
     setError(null);
     listStaffEvaluations({ per_page: 10 })

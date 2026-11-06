@@ -23,6 +23,22 @@ import { StaffEvaluationsList } from "@/components/staff-evaluations/staff-evalu
 import { NextAssignmentsList } from "@/components/quran/next-assignments-list";
 import { SupervisorNotesList } from "@/components/quran/supervisor-notes-list";
 import { AnnouncementsCarousel } from "@/components/shared/announcements-carousel";
+import type { Prefetched } from "@/lib/api/envelope";
+import type { PaginatedResult } from "@/lib/api/types";
+import type { AnnouncementResource } from "@/lib/api/resources/announcements";
+import type { StaffEvaluationResource } from "@/lib/api/resources/staff-evaluations";
+import type { NextAssignmentResource } from "@/lib/api/resources/next-assignments";
+import type { MemorizationRecordResource } from "@/lib/api/resources/memorization-records";
+
+/** Everything this dashboard loads, already fetched by the page (GET /dashboard/me). */
+export interface QuranSupervisorDashboardInitial {
+  overview: Prefetched<QuranWeeklyPaceOverview>;
+  pendingPreparations: number | null;
+  announcements?: AnnouncementResource[];
+  nextAssignments?: Prefetched<PaginatedResult<NextAssignmentResource>>;
+  supervisorNotes?: Prefetched<PaginatedResult<MemorizationRecordResource>>;
+  staffEvaluations?: Prefetched<PaginatedResult<StaffEvaluationResource>>;
+}
 
 const trackLabels: Record<string, string> = {
   general: "المسار العام",
@@ -40,15 +56,22 @@ const trackLabels: Record<string, string> = {
  *    lives at /quran's "التحضير القرآني" tab, not duplicated here).
  * 4. تقييم المربين القرآنيين (StaffEvaluation feature, quran_teacher role).
  */
-export function QuranSupervisorDashboard() {
+export function QuranSupervisorDashboard({
+  initial,
+}: {
+  /** When given, nothing is fetched on mount. */
+  initial?: QuranSupervisorDashboardInitial;
+} = {}) {
   const [overview, setOverview] = useState<QuranWeeklyPaceOverview | null>(
-    null,
+    initial?.overview.ok ? initial.overview.data : null,
   );
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(!initial);
+  const [error, setError] = useState<string | null>(
+    initial && !initial.overview.ok ? initial.overview.error : null,
+  );
 
   const [pendingPreparations, setPendingPreparations] = useState<number | null>(
-    null,
+    initial?.pendingPreparations ?? null,
   );
 
   const [evalOpen, setEvalOpen] = useState(false);
@@ -73,11 +96,15 @@ export function QuranSupervisorDashboard() {
       .catch(() => setPendingPreparations(null));
   }
 
-  useEffect(load, []);
+  useEffect(() => {
+    if (!initial) {
+      load();
+    }
+  }, [initial]);
 
   return (
     <div className="space-y-6">
-      <AnnouncementsCarousel />
+      <AnnouncementsCarousel initial={initial?.announcements} />
 
       <section className="space-y-3">
         <h3 className="text-lg font-bold text-foreground">
@@ -208,11 +235,11 @@ export function QuranSupervisorDashboard() {
       <div className="grid gap-6 sm:grid-cols-2">
         <section className="space-y-3">
           <h3 className="text-lg font-bold text-foreground">الورد القادم</h3>
-          <NextAssignmentsList />
+          <NextAssignmentsList initial={initial?.nextAssignments} />
         </section>
         <section className="space-y-3">
           <h3 className="text-lg font-bold text-foreground">ملاحظات المربين</h3>
-          <SupervisorNotesList />
+          <SupervisorNotesList initial={initial?.supervisorNotes} />
         </section>
       </div>
 
@@ -226,7 +253,10 @@ export function QuranSupervisorDashboard() {
             تقييم جديد
           </Button>
         </div>
-        <StaffEvaluationsList refreshKey={evalRefreshKey} />
+        <StaffEvaluationsList
+          refreshKey={evalRefreshKey}
+          initial={initial?.staffEvaluations}
+        />
       </section>
 
       <StaffEvaluationFormDialog

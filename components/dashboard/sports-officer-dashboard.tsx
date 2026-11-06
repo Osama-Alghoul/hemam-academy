@@ -21,6 +21,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { RecordAttendanceDialog } from "@/components/attendance/record-attendance-dialog";
 import { SportsActivityDetailDialog } from "@/components/workshops/sports-activity-detail-dialog";
 import { AnnouncementFormDialog } from "@/components/shared/announcement-form-dialog";
+import type { Prefetched } from "@/lib/api/envelope";
 
 const statusLabels: Record<string, string> = {
   scheduled: "مجدول",
@@ -40,12 +41,19 @@ const todayIso = academyTodayIso;
  */
 export function SportsOfficerDashboard({
   hideWhenEmpty = false,
+  initial,
 }: {
   hideWhenEmpty?: boolean;
+  /** Today's activities, already fetched by the page (GET /dashboard/me). */
+  initial?: Prefetched<SportsActivityResource[]>;
 } = {}) {
-  const [activities, setActivities] = useState<SportsActivityResource[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const [activities, setActivities] = useState<SportsActivityResource[]>(
+    initial?.ok ? initial.data : [],
+  );
+  const [loading, setLoading] = useState(!initial);
+  const [error, setError] = useState<string | null>(
+    initial && !initial.ok ? initial.error : null,
+  );
 
   const [attendanceTarget, setAttendanceTarget] =
     useState<SportsActivityResource | null>(null);
@@ -80,7 +88,11 @@ export function SportsOfficerDashboard({
       .finally(() => setLoading(false));
   }
 
-  useEffect(load, []);
+  useEffect(() => {
+    if (!initial) {
+      load();
+    }
+  }, [initial]);
 
   if (loading) {
     if (hideWhenEmpty) {

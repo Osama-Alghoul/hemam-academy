@@ -1,6 +1,12 @@
 import AcademyDashboard from "@/components/academy-dashboard";
-import { ParentDashboard } from "@/components/dashboard/parent-dashboard";
-import { TeacherDashboard } from "@/components/dashboard/teacher-dashboard";
+import {
+  ParentDashboard,
+  type ParentDashboardInitial,
+} from "@/components/dashboard/parent-dashboard";
+import {
+  TeacherDashboard,
+  type PreparationStatus,
+} from "@/components/dashboard/teacher-dashboard";
 import { GroupGuideDashboard } from "@/components/dashboard/group-guide-dashboard";
 import { SportsOfficerDashboard } from "@/components/dashboard/sports-officer-dashboard";
 import { EducationalSupervisorDashboard } from "@/components/dashboard/educational-supervisor-dashboard";
@@ -8,15 +14,98 @@ import { QuranSupervisorDashboard } from "@/components/dashboard/quran-superviso
 import { GenericDashboard } from "@/components/dashboard/generic-dashboard";
 import { MyWorkshopsCard } from "@/components/dashboard/my-workshops-card";
 import { getCurrentUser } from "@/app/actions/auth";
-import { getAdminDashboard } from "@/lib/api/resources/dashboard";
-import { getAttendanceSummary } from "@/lib/api/resources/attendance";
-import { listMyWorkshops } from "@/lib/api/resources/workshops";
-import { hasStaffRole } from "@/lib/roles";
+import {
+  getMyDashboard,
+  type AdminDashboardResource,
+  type MyDashboardResource,
+  type PreparationStatusResource,
+} from "@/lib/api/resources/dashboard";
+import type { AnnouncementResource } from "@/lib/api/resources/announcements";
+import type { GroupResource } from "@/lib/api/resources/groups";
+import type {
+  ChildBehaviorIncident,
+  ChildSessionNote,
+} from "@/lib/api/resources/parents";
+import type { QuranCircleResource } from "@/lib/api/resources/quran-circles";
+import type { SportsActivityResource } from "@/lib/api/resources/sports-activities";
+import type {
+  QuranStudentProfileResource,
+  StudentResource,
+} from "@/lib/api/resources/students";
+import type {
+  EducationalOverview,
+  QuranWeeklyPaceOverview,
+} from "@/lib/api/resources/supervisor";
+import type { StaffEvaluationResource } from "@/lib/api/resources/staff-evaluations";
+import type { AcademicTermResource } from "@/lib/api/resources/terms";
+import type { WorkshopResource } from "@/lib/api/resources/workshops";
+import {
+  dataOf,
+  prefetched,
+  prefetchedItems,
+  prefetchedPage,
+  type SubResponse,
+} from "@/lib/api/envelope";
 
 const arabicWeekday = new Intl.DateTimeFormat("ar", { weekday: "long" });
 
-function isoDate(date: Date): string {
-  return date.toISOString().slice(0, 10);
+function toPrepStatus(
+  raw: PreparationStatusResource | null | undefined,
+): PreparationStatus | null {
+  return raw
+    ? {
+        needed: raw.needed,
+        date: raw.date,
+        nextSessionNumber: raw.next_session_number,
+        termId: raw.term_id,
+      }
+    : null;
+}
+
+/** The total of a per_page=1 count call, or null when it failed. */
+function totalOf(sub: SubResponse | null | undefined): number | null {
+  return dataOf(prefetchedPage(sub))?.meta.total ?? null;
+}
+
+function parentInitial(
+  section: NonNullable<MyDashboardResource["parent"]>,
+  announcements: AnnouncementResource[] | undefined,
+): ParentDashboardInitial {
+  const children = prefetched<StudentResource[]>(section.children)!;
+  const perChild: ParentDashboardInitial["perChild"] = {};
+  for (const student of dataOf(children) ?? []) {
+    perChild[student.id] = {
+      behavior:
+        dataOf(
+          prefetched<ChildBehaviorIncident[]>(section.behavior[student.id]),
+        ) ?? null,
+      sessionNotes:
+        dataOf(
+          prefetched<ChildSessionNote[]>(section.session_notes[student.id]),
+        ) ?? null,
+    };
+  }
+
+  return {
+    children: children.ok
+      ? {
+          ok: true,
+          // A child with no Quran profile (or one the parent can't read)
+          // shows "لا يوجد ملف حفظ بعد", as before.
+          data: children.data.map((student) => ({
+            student,
+            profile:
+              dataOf(
+                prefetched<QuranStudentProfileResource>(
+                  section.quran_profiles[student.id],
+                ),
+              ) ?? null,
+          })),
+        }
+      : children,
+    perChild,
+    announcements,
+  };
 }
 
 export default async function Page() {
@@ -24,38 +113,43 @@ export default async function Page() {
   const permissions = user?.permissions ?? [];
   const roles = user?.roles ?? [];
 
-  // dashboard.admin matches GET /dashboard/admin's own documented permission
-  // exactly (super_admin, general_manager) - students.manage now only holds
-  // for super_admin, which silently dropped general_manager to the generic
-  // dashboard.
-  if (permissions.includes("dashboard.admin")) {
-    const dashboard = await getAdminDashboard();
+  // The whole home page in one request (GET /dashboard/me): one section per
+  // role the account holds, each scoped and permission-checked by the BE
+  // exactly like the endpoint it comes from.
+  const me = await getMyDashboard();
 
-    const today = new Date();
-    const last7Days = Array.from({ length: 7 }, (_, i) => {
-      const date = new Date(today);
-      date.setDate(date.getDate() - (6 - i));
-      return date;
-    });
+  // dashboard.admin matches GET /dashboard/admin's own permission
+  // (super_admin, general_manager); the BE sends the admin section to the
+  // same accounts.
+  if (permissions.includes("dashboard.admin") && me.admin) {
+    const dashboard = prefetched<AdminDashboardResource>(me.admin.dashboard)!;
+    if (!dashboard.ok) {
+      throw new Error(dashboard.error);
+    }
 
-    const summaries = await Promise.all(
-      last7Days.map((date) =>
-        getAttendanceSummary({ date: isoDate(date) }).catch(() => null),
-      ),
-    );
-
-    const weeklyAttendance = last7Days.map((date, i) => ({
-      day: arabicWeekday.format(date),
-      pct: summaries[i]?.attendanceRatePct ?? 0,
+    const rates = me.admin.weekly_attendance.map(({ date, summary }) => ({
+      date,
+      pct:
+        dataOf(prefetched<{ attendance_rate_pct: number }>(summary))
+          ?.attendance_rate_pct ?? null,
     }));
 
-    const todaySummary = summaries[summaries.length - 1];
+    const weeklyAttendance = rates.map(({ date, pct }) => ({
+      // Noon UTC, so the weekday is the BE's date whatever the server's timezone.
+      day: arabicWeekday.format(new Date(`${date}T12:00:00Z`)),
+      pct: pct ?? 0,
+    }));
 
     return (
       <AcademyDashboard
-        dashboard={dashboard}
-        attendanceRatePct={todaySummary?.attendanceRatePct ?? null}
+        dashboard={dashboard.data}
+        attendanceRatePct={rates[rates.length - 1]?.pct ?? null}
         weeklyAttendance={weeklyAttendance}
+        pendingBugReports={
+          dataOf(
+            prefetched<{ pending_count: number }>(me.admin.pending_bug_reports),
+          )?.pending_count ?? null
+        }
       />
     );
   }
@@ -98,10 +192,20 @@ export default async function Page() {
   const hasRoleDashboard =
     hasAlwaysOnDashboard || isQuranTeacher || isGroupGuide || isSportsOfficer;
 
-  // Workshops this account presents - any staff role can be a presenter.
-  const myWorkshops = hasStaffRole(roles)
-    ? await listMyWorkshops().catch(() => [])
-    : [];
+  // Workshops this account presents - the BE only sends it for staff roles.
+  const myWorkshops =
+    dataOf(prefetched<WorkshopResource[]>(me.my_workshops)) ?? [];
+  const announcements = dataOf(
+    prefetchedItems<AnnouncementResource>(me.announcements),
+  );
+  const staffEvaluations = prefetchedPage<StaffEvaluationResource>(
+    me.staff_evaluations,
+  );
+
+  const educational = me.educational_supervisor;
+  const quranSupervisor = me.quran_supervisor;
+  const teacher = me.quran_teacher;
+  const guide = me.group_guide;
 
   return (
     <main className="mx-auto max-w-375 space-y-7 p-5 md:p-9">
@@ -112,23 +216,102 @@ export default async function Page() {
         </h2>
         <p className="mt-2 text-sm text-muted-foreground">{subtitle}</p>
       </section>
-      {isEducationalSupervisor ? <EducationalSupervisorDashboard /> : null}
-      {isQuranSupervisor ? <QuranSupervisorDashboard /> : null}
+      {isEducationalSupervisor ? (
+        <EducationalSupervisorDashboard
+          initial={
+            educational
+              ? {
+                  overview: prefetched<EducationalOverview>(
+                    educational.overview,
+                  )!,
+                  pendingWorkshops: totalOf(educational.pending_preparations),
+                  recentIncidents: totalOf(educational.incidents),
+                  announcements,
+                  staffEvaluations,
+                }
+              : undefined
+          }
+        />
+      ) : null}
+      {isQuranSupervisor ? (
+        <QuranSupervisorDashboard
+          initial={
+            quranSupervisor
+              ? {
+                  overview: prefetched<QuranWeeklyPaceOverview>(
+                    quranSupervisor.overview,
+                  )!,
+                  pendingPreparations: totalOf(
+                    quranSupervisor.pending_preparations,
+                  ),
+                  announcements,
+                  nextAssignments: prefetchedPage(
+                    quranSupervisor.next_assignments,
+                  ),
+                  supervisorNotes: prefetchedPage(
+                    quranSupervisor.supervisor_notes,
+                  ),
+                  staffEvaluations,
+                }
+              : undefined
+          }
+        />
+      ) : null}
       {isQuranTeacher ? (
-        <TeacherDashboard hideWhenEmpty={hasAlwaysOnDashboard} />
+        <TeacherDashboard
+          hideWhenEmpty={hasAlwaysOnDashboard}
+          initial={
+            teacher
+              ? {
+                  circle: prefetched<QuranCircleResource>(teacher.circle)!,
+                  prepStatus: toPrepStatus(teacher.preparation_status),
+                  records: prefetchedPage(teacher.records),
+                  nextAssignments: prefetchedPage(teacher.next_assignments),
+                  preparations: prefetchedPage(teacher.preparations),
+                  terms: dataOf(
+                    prefetchedItems<AcademicTermResource>(teacher.terms),
+                  ),
+                }
+              : undefined
+          }
+        />
       ) : null}
       {isGroupGuide ? (
-        <GroupGuideDashboard hideWhenEmpty={hasAlwaysOnDashboard} />
+        <GroupGuideDashboard
+          hideWhenEmpty={hasAlwaysOnDashboard}
+          initial={
+            guide
+              ? {
+                  group: prefetched<GroupResource>(guide.group)!,
+                  students: dataOf(
+                    prefetched<StudentResource[]>(guide.students),
+                  ),
+                  prepStatus: toPrepStatus(guide.preparation_status),
+                }
+              : undefined
+          }
+        />
       ) : null}
       {isSportsOfficer ? (
-        <SportsOfficerDashboard hideWhenEmpty={hasAlwaysOnDashboard} />
+        <SportsOfficerDashboard
+          hideWhenEmpty={hasAlwaysOnDashboard}
+          initial={prefetchedItems<SportsActivityResource>(
+            me.sports_officer?.activities,
+          )}
+        />
       ) : null}
       <MyWorkshopsCard
         workshops={myWorkshops}
         canOpen={permissions.includes("workshops.view")}
         userId={user?.id ?? 0}
       />
-      {isParent ? <ParentDashboard /> : null}
+      {isParent ? (
+        <ParentDashboard
+          initial={
+            me.parent ? parentInitial(me.parent, announcements) : undefined
+          }
+        />
+      ) : null}
       {!hasRoleDashboard && user ? <GenericDashboard user={user} /> : null}
     </main>
   );

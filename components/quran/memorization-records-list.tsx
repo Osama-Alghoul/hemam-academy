@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   AlertCircle,
   BookOpen,
@@ -8,7 +8,8 @@ import {
   ChevronRight,
   Share2,
 } from "lucide-react";
-import type { PaginationMeta } from "@/lib/api/types";
+import type { Prefetched } from "@/lib/api/envelope";
+import type { PaginatedResult, PaginationMeta } from "@/lib/api/types";
 import { pastLastPage } from "@/lib/pagination";
 import { whatsappLink } from "@/lib/phone";
 import { formatRecordPortion } from "@/lib/recitation-range";
@@ -56,17 +57,29 @@ export interface MemorizationRecordsListProps {
    * than a search box.
    */
   students?: MemorizationRecordsStudentOption[];
+  /**
+   * Page 1 with no student filter, already fetched by the page
+   * (GET /dashboard/me). Skips that first fetch only.
+   */
+  initial?: Prefetched<PaginatedResult<MemorizationRecordResource>>;
 }
 
 export function MemorizationRecordsList({
   filters,
   hideStudentColumn,
   students,
+  initial,
 }: MemorizationRecordsListProps) {
-  const [records, setRecords] = useState<MemorizationRecordResource[]>([]);
-  const [meta, setMeta] = useState<PaginationMeta | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const [records, setRecords] = useState<MemorizationRecordResource[]>(
+    initial?.ok ? initial.data.items : [],
+  );
+  const [meta, setMeta] = useState<PaginationMeta | null>(
+    initial?.ok ? initial.data.meta : null,
+  );
+  const [loading, setLoading] = useState(!initial);
+  const [error, setError] = useState<string | null>(
+    initial && !initial.ok ? initial.error : null,
+  );
   const [page, setPage] = useState(1);
   const [studentFilter, setStudentFilter] = useState("all");
   const [sharingId, setSharingId] = useState<number | null>(null);
@@ -97,7 +110,18 @@ export function MemorizationRecordsList({
       .finally(() => setLoading(false));
   }
 
-  useEffect(fetchRecords, [page, studentFilter, JSON.stringify(filters)]);
+  // The query last loaded, seeded with the prefetched one (page 1, all
+  // students). Compared by value so Strict Mode's second run doesn't refetch.
+  const queryKey = JSON.stringify([page, studentFilter, filters]);
+  const loadedKey = useRef(initial ? queryKey : null);
+
+  useEffect(() => {
+    if (loadedKey.current === queryKey) {
+      return;
+    }
+    loadedKey.current = queryKey;
+    fetchRecords();
+  }, [queryKey]);
 
   const showStudentFilter =
     !hideStudentColumn && students !== undefined && students.length > 0;

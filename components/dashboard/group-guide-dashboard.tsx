@@ -16,6 +16,8 @@ import type { StudentResource } from "@/lib/api/resources/students";
 import { listTerms, getCurrentTerm, type AcademicTermResource } from "@/lib/api/resources/terms";
 import { listWorkshopPreparations } from "@/lib/api/resources/workshop-preparations";
 import { meetingsOf, nextMeetingDate } from "@/lib/schedule";
+import type { Prefetched } from "@/lib/api/envelope";
+import type { PreparationStatus } from "@/components/dashboard/teacher-dashboard";
 import { canRecordGroupAttendance } from "@/lib/groups";
 import { useUser } from "@/components/user-context";
 import { Button } from "@/components/ui/button";
@@ -24,6 +26,13 @@ import { RecordAttendanceDialog } from "@/components/attendance/record-attendanc
 import { BehaviorIncidentFormDialog } from "@/components/attendance/behavior-incident-form-dialog";
 import { WorkshopPreparationFormDialog } from "@/components/workshops/workshop-preparation-form-dialog";
 import { AnnouncementFormDialog } from "@/components/shared/announcement-form-dialog";
+
+/** Everything this dashboard loads, already fetched by the page (GET /dashboard/me). */
+export interface GroupGuideDashboardInitial {
+  group: Prefetched<GroupResource>;
+  students?: StudentResource[];
+  prepStatus: PreparationStatus | null;
+}
 
 /**
  * Quick-actions widget for group_guide: "today's" target is simply their
@@ -34,28 +43,39 @@ import { AnnouncementFormDialog } from "@/components/shared/announcement-form-di
  */
 export function GroupGuideDashboard({
   hideWhenEmpty = false,
+  initial,
 }: {
   hideWhenEmpty?: boolean;
+  /** When given, nothing is fetched on mount. */
+  initial?: GroupGuideDashboardInitial;
 } = {}) {
   const { user } = useUser();
-  const [group, setGroup] = useState<GroupResource | null>(null);
-  const [notAssigned, setNotAssigned] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [loading, setLoading] = useState(true);
+  const initialGroup = initial?.group;
+  const [group, setGroup] = useState<GroupResource | null>(
+    initialGroup?.ok ? initialGroup.data : null,
+  );
+  const [notAssigned, setNotAssigned] = useState(
+    initialGroup !== undefined && !initialGroup.ok && initialGroup.status === 404,
+  );
+  const [error, setError] = useState<string | null>(
+    initialGroup && !initialGroup.ok && initialGroup.status !== 404
+      ? initialGroup.error
+      : null,
+  );
+  const [loading, setLoading] = useState(!initial);
 
-  const [students, setStudents] = useState<StudentResource[]>([]);
+  const [students, setStudents] = useState<StudentResource[]>(
+    initial?.students ?? [],
+  );
   const [terms, setTerms] = useState<AcademicTermResource[]>([]);
 
   const [attendanceOpen, setAttendanceOpen] = useState(false);
   const [behaviorOpen, setBehaviorOpen] = useState(false);
   const [announcementOpen, setAnnouncementOpen] = useState(false);
 
-  const [prepStatus, setPrepStatus] = useState<{
-    needed: boolean;
-    date: string;
-    nextSessionNumber: number;
-    termId: number;
-  } | null>(null);
+  const [prepStatus, setPrepStatus] = useState<PreparationStatus | null>(
+    initial?.prepStatus ?? null,
+  );
   const [prepDialogOpen, setPrepDialogOpen] = useState(false);
 
   // The next meeting of the group (it may meet on several days a week).
@@ -109,7 +129,11 @@ export function GroupGuideDashboard({
       .finally(() => setLoading(false));
   }
 
-  useEffect(load, []);
+  useEffect(() => {
+    if (!initial) {
+      load();
+    }
+  }, [initial]);
 
   function openBehaviorDialog() {
     if (terms.length === 0) {

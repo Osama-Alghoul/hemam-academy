@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import { type PermissionKey } from "./permission-context";
 import {
@@ -14,7 +14,6 @@ import {
 } from "lucide-react";
 import { navLinks } from "./layout/navLinks";
 import type { AdminDashboardResource } from "@/lib/api/resources/dashboard";
-import { getBugReportsPendingCount } from "@/lib/api/resources/bug-reports";
 
 const TEACHER_ROLES = new Set([
   "quran_teacher",
@@ -26,25 +25,18 @@ export interface AcademyDashboardProps {
   dashboard: AdminDashboardResource;
   attendanceRatePct: number | null;
   weeklyAttendance: { day: string; pct: number }[];
+  // Every viewer of this dashboard holds dashboard.admin (super_admin or
+  // general_manager), and both hold bug_reports.view. null when it failed.
+  pendingBugReports: number | null;
 }
 
 export default function AcademyDashboard({
   dashboard,
   attendanceRatePct,
   weeklyAttendance,
+  pendingBugReports,
 }: AcademyDashboardProps) {
   const [active, setActive] = useState<PermissionKey>("dashboard");
-  // Every viewer of this dashboard holds dashboard.admin (super_admin or
-  // general_manager), and both already hold bug_reports.view per
-  // RolePermissionSeeder - no extra permission check needed for this stat.
-  const [pendingBugReports, setPendingBugReports] = useState<number | null>(
-    null,
-  );
-  useEffect(() => {
-    getBugReportsPendingCount()
-      .then(setPendingBugReports)
-      .catch(() => setPendingBugReports(null));
-  }, []);
 
   const activeLabel =
     navLinks.find((item) => item.key === active)?.label ?? "لوحة التحكم";

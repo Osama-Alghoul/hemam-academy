@@ -1,6 +1,7 @@
 "use server";
 
 import { apiFetch } from "../http";
+import type { SubResponse } from "../envelope";
 
 export interface AdminDashboardResource {
   students_summary: { total: number; active: number; inactive: number };
@@ -54,4 +55,64 @@ export interface AdminDashboardResource {
 
 export async function getAdminDashboard(): Promise<AdminDashboardResource> {
   return apiFetch<AdminDashboardResource>("/dashboard/admin");
+}
+
+/**
+ * GET /dashboard/me - the whole home page in one call. Every leaf is one
+ * internal call to the endpoint the dashboard used to fetch by itself, kept
+ * as {status, body} (unwrap with lib/api/envelope.ts). A section is null
+ * when the account doesn't hold the role it belongs to.
+ */
+export interface MyDashboardResource {
+  admin?: {
+    dashboard: SubResponse;
+    weekly_attendance: { date: string; summary: SubResponse }[];
+    pending_bug_reports: SubResponse;
+  };
+  my_workshops?: SubResponse | null;
+  announcements?: SubResponse | null;
+  staff_evaluations?: SubResponse | null;
+  educational_supervisor?: {
+    overview: SubResponse;
+    pending_preparations: SubResponse;
+    incidents: SubResponse;
+  } | null;
+  quran_supervisor?: {
+    overview: SubResponse;
+    pending_preparations: SubResponse;
+    next_assignments: SubResponse;
+    supervisor_notes: SubResponse;
+  } | null;
+  quran_teacher?: {
+    circle: SubResponse;
+    preparation_status?: PreparationStatusResource | null;
+    records?: SubResponse;
+    next_assignments?: SubResponse;
+    preparations?: SubResponse;
+    terms?: SubResponse | null;
+  } | null;
+  group_guide?: {
+    group: SubResponse;
+    students?: SubResponse;
+    preparation_status?: PreparationStatusResource | null;
+  } | null;
+  sports_officer?: { activities: SubResponse } | null;
+  parent?: {
+    children: SubResponse;
+    quran_profiles: Record<string, SubResponse>;
+    behavior: Record<string, SubResponse>;
+    session_notes: Record<string, SubResponse>;
+  } | null;
+}
+
+/** Whether the next meeting already has a تحضير, as computed by the BE. */
+export interface PreparationStatusResource {
+  needed: boolean;
+  date: string;
+  next_session_number: number;
+  term_id: number;
+}
+
+export async function getMyDashboard(): Promise<MyDashboardResource> {
+  return apiFetch<MyDashboardResource>("/dashboard/me");
 }

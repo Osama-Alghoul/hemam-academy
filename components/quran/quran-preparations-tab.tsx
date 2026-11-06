@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   AlertCircle,
   Check,
@@ -15,7 +15,8 @@ import {
   Trash2,
   X,
 } from "lucide-react";
-import type { PaginationMeta } from "@/lib/api/types";
+import type { Prefetched } from "@/lib/api/envelope";
+import type { PaginatedResult, PaginationMeta } from "@/lib/api/types";
 import { pastLastPage } from "@/lib/pagination";
 import { useUser } from "@/components/user-context";
 import {
@@ -103,11 +104,17 @@ export interface QuranPreparationsTabProps {
   // The dashboard's own hero section already has a dedicated "التحضير
   // القرآني" create action - don't duplicate it here when embedded there.
   hideCreateButton?: boolean;
+  // Page 1 with no filters, and the term list, already fetched by the page
+  // (GET /dashboard/me). Each skips its own first fetch.
+  initial?: Prefetched<PaginatedResult<QuranPreparationResource>>;
+  initialTerms?: AcademicTermResource[];
 }
 
 export function QuranPreparationsTab({
   circleId,
   hideCreateButton,
+  initial,
+  initialTerms,
 }: QuranPreparationsTabProps = {}) {
   const { user } = useUser();
   const permissions = user?.permissions ?? [];
@@ -128,13 +135,19 @@ export function QuranPreparationsTab({
   const canWriteSummary = permissions.includes("quran_preparations.edit");
 
   const [preparations, setPreparations] = useState<QuranPreparationResource[]>(
-    [],
+    initial?.ok ? initial.data.items : [],
   );
-  const [meta, setMeta] = useState<PaginationMeta | null>(null);
-  const [terms, setTerms] = useState<AcademicTermResource[]>([]);
+  const [meta, setMeta] = useState<PaginationMeta | null>(
+    initial?.ok ? initial.data.meta : null,
+  );
+  const [terms, setTerms] = useState<AcademicTermResource[]>(
+    initialTerms ?? [],
+  );
   const [circles, setCircles] = useState<QuranCircleResource[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(!initial);
+  const [error, setError] = useState<string | null>(
+    initial && !initial.ok ? initial.error : null,
+  );
 
   const [termFilter, setTermFilter] = useState("all");
   const [circleFilter, setCircleFilter] = useState("all");
@@ -153,13 +166,13 @@ export function QuranPreparationsTab({
   const [isDeleting, setIsDeleting] = useState(false);
 
   useEffect(() => {
-    if (canFilterByTerm) {
+    if (canFilterByTerm && !initialTerms) {
       listTerms({ per_page: 50 }).then((r) => setTerms(r.items));
     }
     if (!circleId) {
       listQuranCircles({ per_page: 100 }).then((r) => setCircles(r.items));
     }
-  }, [canFilterByTerm, circleId]);
+  }, [canFilterByTerm, circleId, initialTerms]);
 
   const fetchPreparations = useCallback(() => {
     setLoading(true);
@@ -192,9 +205,19 @@ export function QuranPreparationsTab({
       .finally(() => setLoading(false));
   }, [termFilter, circleFilter, statusFilter, page, circleId]);
 
+  // The filters last loaded, seeded with the prefetched ones so the first
+  // run (and Strict Mode's second) doesn't refetch them. Actions still
+  // refresh by calling fetchPreparations() directly.
+  const queryKey = JSON.stringify([termFilter, circleFilter, statusFilter, page, circleId]);
+  const loadedKey = useRef(initial ? queryKey : null);
+
   useEffect(() => {
+    if (loadedKey.current === queryKey) {
+      return;
+    }
+    loadedKey.current = queryKey;
     fetchPreparations();
-  }, [fetchPreparations]);
+  }, [queryKey, fetchPreparations]);
 
   async function handleSubmit(preparation: QuranPreparationResource) {
     setPendingActionId(preparation.id);

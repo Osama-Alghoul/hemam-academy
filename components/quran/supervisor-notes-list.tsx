@@ -6,6 +6,8 @@ import {
   listMemorizationRecords,
   type MemorizationRecordResource,
 } from "@/lib/api/resources/memorization-records";
+import type { Prefetched } from "@/lib/api/envelope";
+import type { PaginatedResult } from "@/lib/api/types";
 import { Skeleton } from "@/components/ui/skeleton";
 
 /**
@@ -13,12 +15,24 @@ import { Skeleton } from "@/components/ui/skeleton";
  * for the Qur'anic supervisor's attention (distinct from the general
  * `notes` field) - GET /memorization-records?has_supervisor_note=true.
  */
-export function SupervisorNotesList() {
-  const [records, setRecords] = useState<MemorizationRecordResource[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+export function SupervisorNotesList({
+  initial,
+}: {
+  /** Already fetched by the page (GET /dashboard/me); skips the fetch. */
+  initial?: Prefetched<PaginatedResult<MemorizationRecordResource>>;
+} = {}) {
+  const [records, setRecords] = useState<MemorizationRecordResource[]>(
+    initial?.ok ? initial.data.items : [],
+  );
+  const [loading, setLoading] = useState(!initial);
+  const [error, setError] = useState<string | null>(
+    initial && !initial.ok ? initial.error : null,
+  );
 
   useEffect(() => {
+    if (initial) {
+      return;
+    }
     setLoading(true);
     setError(null);
     listMemorizationRecords({ has_supervisor_note: true, per_page: 10 })
@@ -27,7 +41,7 @@ export function SupervisorNotesList() {
         setError(err instanceof Error ? err.message : "تعذر تحميل الملاحظات.");
       })
       .finally(() => setLoading(false));
-  }, []);
+  }, [initial]);
 
   if (loading) {
     return (

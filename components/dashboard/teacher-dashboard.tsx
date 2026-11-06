@@ -17,8 +17,18 @@ import {
   getMyQuranCircleSafe,
   type QuranCircleResource,
 } from "@/lib/api/resources/quran-circles";
-import { listQuranPreparations } from "@/lib/api/resources/quran-preparations";
-import { getCurrentTerm } from "@/lib/api/resources/terms";
+import {
+  listQuranPreparations,
+  type QuranPreparationResource,
+} from "@/lib/api/resources/quran-preparations";
+import {
+  getCurrentTerm,
+  type AcademicTermResource,
+} from "@/lib/api/resources/terms";
+import type { MemorizationRecordResource } from "@/lib/api/resources/memorization-records";
+import type { NextAssignmentResource } from "@/lib/api/resources/next-assignments";
+import type { Prefetched } from "@/lib/api/envelope";
+import type { PaginatedResult } from "@/lib/api/types";
 import { meetingsOf, nextMeetingDate } from "@/lib/schedule";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -38,6 +48,23 @@ import { QuranPreparationFormDialog } from "@/components/quran/quran-preparation
 import { QuranPreparationsTab } from "@/components/quran/quran-preparations-tab";
 import { AnnouncementFormDialog } from "@/components/shared/announcement-form-dialog";
 
+export interface PreparationStatus {
+  needed: boolean;
+  date: string;
+  nextSessionNumber: number;
+  termId: number;
+}
+
+/** Everything this dashboard loads, already fetched by the page (GET /dashboard/me). */
+export interface TeacherDashboardInitial {
+  circle: Prefetched<QuranCircleResource>;
+  prepStatus: PreparationStatus | null;
+  records?: Prefetched<PaginatedResult<MemorizationRecordResource>>;
+  nextAssignments?: Prefetched<PaginatedResult<NextAssignmentResource>>;
+  preparations?: Prefetched<PaginatedResult<QuranPreparationResource>>;
+  terms?: AcademicTermResource[];
+}
+
 /**
  * hideWhenEmpty: set when this dashboard is stacked under another role's
  * dashboard on the same page (e.g. a quran_supervisor who was also granted
@@ -47,13 +74,25 @@ import { AnnouncementFormDialog } from "@/components/shared/announcement-form-di
  */
 export function TeacherDashboard({
   hideWhenEmpty = false,
+  initial,
 }: {
   hideWhenEmpty?: boolean;
+  /** When given, nothing is fetched on mount. */
+  initial?: TeacherDashboardInitial;
 } = {}) {
-  const [circle, setCircle] = useState<QuranCircleResource | null>(null);
-  const [notAssigned, setNotAssigned] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [loading, setLoading] = useState(true);
+  const initialCircle = initial?.circle;
+  const [circle, setCircle] = useState<QuranCircleResource | null>(
+    initialCircle?.ok ? initialCircle.data : null,
+  );
+  const [notAssigned, setNotAssigned] = useState(
+    initialCircle !== undefined && !initialCircle.ok && initialCircle.status === 404,
+  );
+  const [error, setError] = useState<string | null>(
+    initialCircle && !initialCircle.ok && initialCircle.status !== 404
+      ? initialCircle.error
+      : null,
+  );
+  const [loading, setLoading] = useState(!initial);
   const [attendanceOpen, setAttendanceOpen] = useState(false);
   const [recitationOpen, setRecitationOpen] = useState(false);
   const [recitationPresetStudentId, setRecitationPresetStudentId] = useState<
@@ -66,12 +105,9 @@ export function TeacherDashboard({
   // Whether the circle's upcoming session (the nearest of its meeting days) has
   // a quran_preparation on file yet - null while checking, or when there's
   // no upcoming-session concept to check (no current term).
-  const [prepStatus, setPrepStatus] = useState<{
-    needed: boolean;
-    date: string;
-    nextSessionNumber: number;
-    termId: number;
-  } | null>(null);
+  const [prepStatus, setPrepStatus] = useState<PreparationStatus | null>(
+    initial?.prepStatus ?? null,
+  );
   const [prepDialogOpen, setPrepDialogOpen] = useState(false);
   const [announcementOpen, setAnnouncementOpen] = useState(false);
 
@@ -131,7 +167,11 @@ export function TeacherDashboard({
       .finally(() => setLoading(false));
   }
 
-  useEffect(load, []);
+  useEffect(() => {
+    if (!initial) {
+      load();
+    }
+  }, [initial]);
 
   if (loading) {
     if (hideWhenEmpty) {
@@ -371,6 +411,8 @@ export function TeacherDashboard({
           key={recordsRefreshKey}
           filters={{ quran_circle_id: circle.id }}
           students={studentOptions}
+          // Remounted after a save, so the prefetched page is only for the first mount.
+          initial={recordsRefreshKey === 0 ? initial?.records : undefined}
         />
       </div>
 
@@ -379,12 +421,18 @@ export function TeacherDashboard({
         <NextAssignmentsList
           refreshKey={recordsRefreshKey}
           filters={{ quran_circle_id: circle.id }}
+          initial={initial?.nextAssignments}
         />
       </div>
 
       <div>
         <h3 className="mb-3 font-bold text-primary">تحضيرات الحلقة</h3>
-        <QuranPreparationsTab circleId={circle.id} hideCreateButton />
+        <QuranPreparationsTab
+          circleId={circle.id}
+          hideCreateButton
+          initial={initial?.preparations}
+          initialTerms={initial?.terms}
+        />
       </div>
     </div>
   );

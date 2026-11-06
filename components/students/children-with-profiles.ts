@@ -1,8 +1,10 @@
-import { getMyChildren } from "@/lib/api/resources/parents";
 import {
-  getStudentQuranProfile,
-  type QuranStudentProfileResource,
-  type StudentResource,
+  getChildQuranProfile,
+  getMyChildren,
+} from "@/lib/api/resources/parents";
+import type {
+  QuranStudentProfileResource,
+  StudentResource,
 } from "@/lib/api/resources/students";
 
 export interface ChildWithProfile {
@@ -16,7 +18,7 @@ export async function loadChildrenWithProfiles(): Promise<ChildWithProfile[]> {
   return Promise.all(
     students.map(async (student) => {
       try {
-        const profile = await getStudentQuranProfile(student.id);
+        const profile = await getChildQuranProfile(student.id);
         return { student, profile };
       } catch {
         return { student, profile: null };

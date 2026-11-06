@@ -2,6 +2,7 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { getApiBaseUrl } from "@/lib/auth";
 import type { ActionResponse, ApiErrorBody, PaginatedResult } from "./types";
+import { toPaginatedResult, type RawPaginatedEnvelope } from "./envelope";
 
 export class ApiError extends Error {
   status: number;
@@ -19,26 +20,6 @@ interface ApiEnvelope<T> {
   success: boolean;
   message: string;
   data: T;
-}
-
-interface RawPaginatedEnvelope<T> {
-  success: boolean;
-  message: string;
-  data: T[];
-  meta: {
-    current_page: string | number;
-    last_page: string | number;
-    per_page: string | number;
-    total: string | number;
-    from: string | number;
-    to: string | number;
-  };
-  links: {
-    first: string | null;
-    last: string | null;
-    prev: string | null;
-    next: string | null;
-  };
 }
 
 async function request(path: string, init?: RequestInit): Promise<Response> {
@@ -144,18 +125,7 @@ export async function apiFetchPaginated<T>(
     throw new ApiError(await parseErrorBody(res));
   }
   const json: RawPaginatedEnvelope<T> = await res.json();
-  return {
-    items: json.data,
-    meta: {
-      currentPage: Number(json.meta.current_page),
-      lastPage: Number(json.meta.last_page),
-      perPage: Number(json.meta.per_page),
-      total: Number(json.meta.total),
-      from: Number(json.meta.from),
-      to: Number(json.meta.to),
-    },
-    links: json.links,
-  };
+  return toPaginatedResult(json);
 }
 
 /**

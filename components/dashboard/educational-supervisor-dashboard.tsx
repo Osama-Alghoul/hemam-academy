@@ -22,6 +22,19 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { StaffEvaluationFormDialog } from "@/components/staff-evaluations/staff-evaluation-form-dialog";
 import { StaffEvaluationsList } from "@/components/staff-evaluations/staff-evaluations-list";
 import { AnnouncementsCarousel } from "@/components/shared/announcements-carousel";
+import type { Prefetched } from "@/lib/api/envelope";
+import type { PaginatedResult } from "@/lib/api/types";
+import type { AnnouncementResource } from "@/lib/api/resources/announcements";
+import type { StaffEvaluationResource } from "@/lib/api/resources/staff-evaluations";
+
+/** Everything this dashboard loads, already fetched by the page (GET /dashboard/me). */
+export interface EducationalSupervisorDashboardInitial {
+  overview: Prefetched<EducationalOverview>;
+  pendingWorkshops: number | null;
+  recentIncidents: number | null;
+  announcements?: AnnouncementResource[];
+  staffEvaluations?: Prefetched<PaginatedResult<StaffEvaluationResource>>;
+}
 
 const workshopStatusLabels: Record<string, string> = {
   draft: "مسودة",
@@ -44,13 +57,26 @@ const sportsStatusLabels: Record<string, string> = {
  * 3. سجل السلوك والانضباط (recent incidents count + link to /attendance).
  * 4. تقييم موجهي المجموعات ومسؤولي الأنشطة (new StaffEvaluation feature).
  */
-export function EducationalSupervisorDashboard() {
-  const [overview, setOverview] = useState<EducationalOverview | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+export function EducationalSupervisorDashboard({
+  initial,
+}: {
+  /** When given, nothing is fetched on mount. */
+  initial?: EducationalSupervisorDashboardInitial;
+} = {}) {
+  const [overview, setOverview] = useState<EducationalOverview | null>(
+    initial?.overview.ok ? initial.overview.data : null,
+  );
+  const [loading, setLoading] = useState(!initial);
+  const [error, setError] = useState<string | null>(
+    initial && !initial.overview.ok ? initial.overview.error : null,
+  );
 
-  const [pendingWorkshops, setPendingWorkshops] = useState<number | null>(null);
-  const [recentIncidents, setRecentIncidents] = useState<number | null>(null);
+  const [pendingWorkshops, setPendingWorkshops] = useState<number | null>(
+    initial?.pendingWorkshops ?? null,
+  );
+  const [recentIncidents, setRecentIncidents] = useState<number | null>(
+    initial?.recentIncidents ?? null,
+  );
 
   const [evalOpen, setEvalOpen] = useState(false);
   const [evalRefreshKey, setEvalRefreshKey] = useState(0);
@@ -78,11 +104,15 @@ export function EducationalSupervisorDashboard() {
       .catch(() => setRecentIncidents(null));
   }
 
-  useEffect(load, []);
+  useEffect(() => {
+    if (!initial) {
+      load();
+    }
+  }, [initial]);
 
   return (
     <div className="space-y-6">
-      <AnnouncementsCarousel />
+      <AnnouncementsCarousel initial={initial?.announcements} />
 
       <section className="space-y-3">
         <h3 className="text-lg font-bold text-foreground">
@@ -234,7 +264,10 @@ export function EducationalSupervisorDashboard() {
             تقييم جديد
           </Button>
         </div>
-        <StaffEvaluationsList refreshKey={evalRefreshKey} />
+        <StaffEvaluationsList
+          refreshKey={evalRefreshKey}
+          initial={initial?.staffEvaluations}
+        />
       </section>
 
       <StaffEvaluationFormDialog

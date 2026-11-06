@@ -1,12 +1,14 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { AlertCircle, CalendarClock } from "lucide-react";
 import {
   listNextAssignments,
   type NextAssignmentFilters,
   type NextAssignmentResource,
 } from "@/lib/api/resources/next-assignments";
+import type { Prefetched } from "@/lib/api/envelope";
+import type { PaginatedResult } from "@/lib/api/types";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 
@@ -14,17 +16,34 @@ export interface NextAssignmentsListProps {
   filters?: NextAssignmentFilters;
   /** Bump to force a refetch after a new assignment is saved. */
   refreshKey?: number;
+  /** The first load, already fetched by the page (GET /dashboard/me). */
+  initial?: Prefetched<PaginatedResult<NextAssignmentResource>>;
 }
 
 export function NextAssignmentsList({
   filters,
   refreshKey,
+  initial,
 }: NextAssignmentsListProps) {
-  const [assignments, setAssignments] = useState<NextAssignmentResource[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const [assignments, setAssignments] = useState<NextAssignmentResource[]>(
+    initial?.ok ? initial.data.items : [],
+  );
+  const [loading, setLoading] = useState(!initial);
+  const [error, setError] = useState<string | null>(
+    initial && !initial.ok ? initial.error : null,
+  );
+
+  // The query this list last loaded, seeded with the prefetched one so the
+  // first effect run doesn't refetch it. Compared by value, so Strict Mode's
+  // second run is a no-op too.
+  const queryKey = JSON.stringify([refreshKey, filters]);
+  const loadedKey = useRef(initial ? queryKey : null);
 
   useEffect(() => {
+    if (loadedKey.current === queryKey) {
+      return;
+    }
+    loadedKey.current = queryKey;
     setLoading(true);
     setError(null);
     listNextAssignments({ status: "pending", per_page: 10, ...filters })
@@ -35,7 +54,7 @@ export function NextAssignmentsList({
         );
       })
       .finally(() => setLoading(false));
-  }, [refreshKey, JSON.stringify(filters)]);
+  }, [queryKey]);
 
   if (loading) {
     return (

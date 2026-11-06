@@ -19,18 +19,26 @@ const AUTO_ADVANCE_MS = 7000;
  * leaves an empty placeholder on a dashboard that happens to have no live
  * announcements.
  */
-export function AnnouncementsCarousel() {
+export function AnnouncementsCarousel({
+  initial,
+}: {
+  /** Already fetched by the page (GET /dashboard/me); skips the fetch. */
+  initial?: AnnouncementResource[];
+} = {}) {
   const [announcements, setAnnouncements] = useState<AnnouncementResource[]>(
-    [],
+    initial ?? [],
   );
   const [index, setIndex] = useState(0);
   const [paused, setPaused] = useState(false);
 
   useEffect(() => {
+    if (initial) {
+      return;
+    }
     listAnnouncements({ per_page: 20 })
       .then((r) => setAnnouncements(r.items))
       .catch(() => setAnnouncements([]));
-  }, []);
+  }, [initial]);
 
   useEffect(() => {
     if (paused || announcements.length < 2) {

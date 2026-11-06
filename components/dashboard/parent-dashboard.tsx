@@ -24,6 +24,21 @@ import {
   type ChildWithProfile,
 } from "@/components/students/children-with-profiles";
 import { AnnouncementsCarousel } from "@/components/shared/announcements-carousel";
+import type { Prefetched } from "@/lib/api/envelope";
+import type { AnnouncementResource } from "@/lib/api/resources/announcements";
+
+/** One child's lists, already fetched; null means the fetch failed (hidden). */
+export interface ParentChildInitial {
+  behavior: ChildBehaviorIncident[] | null;
+  sessionNotes: ChildSessionNote[] | null;
+}
+
+/** Everything this dashboard loads, already fetched by the page (GET /dashboard/me). */
+export interface ParentDashboardInitial {
+  children: Prefetched<ChildWithProfile[]>;
+  perChild: Record<number, ParentChildInitial>;
+  announcements?: AnnouncementResource[];
+}
 
 const behaviorTypeLabels: Record<string, string> = {
   positive: "إيجابي",
@@ -34,17 +49,27 @@ function formatDate(value: string | null | undefined): string {
   return value ? new Date(value).toLocaleDateString("ar") : "-";
 }
 
-function ChildBehaviorList({ studentId }: { studentId: number }) {
+function ChildBehaviorList({
+  studentId,
+  initial,
+}: {
+  studentId: number;
+  /** undefined: fetch it; null: the prefetch failed. */
+  initial?: ChildBehaviorIncident[] | null;
+}) {
   const [incidents, setIncidents] = useState<ChildBehaviorIncident[] | null>(
-    null,
+    initial ?? null,
   );
-  const [error, setError] = useState(false);
+  const [error, setError] = useState(initial === null);
 
   useEffect(() => {
+    if (initial !== undefined) {
+      return;
+    }
     getChildBehavior(studentId)
       .then(setIncidents)
       .catch(() => setError(true));
-  }, [studentId]);
+  }, [studentId, initial]);
 
   if (error) {
     return null;
@@ -85,15 +110,27 @@ function ChildBehaviorList({ studentId }: { studentId: number }) {
   );
 }
 
-function ChildSessionNotesList({ studentId }: { studentId: number }) {
-  const [notes, setNotes] = useState<ChildSessionNote[] | null>(null);
-  const [error, setError] = useState(false);
+function ChildSessionNotesList({
+  studentId,
+  initial,
+}: {
+  studentId: number;
+  /** undefined: fetch it; null: the prefetch failed. */
+  initial?: ChildSessionNote[] | null;
+}) {
+  const [notes, setNotes] = useState<ChildSessionNote[] | null>(
+    initial ?? null,
+  );
+  const [error, setError] = useState(initial === null);
 
   useEffect(() => {
+    if (initial !== undefined) {
+      return;
+    }
     getChildSessionNotes(studentId)
       .then(setNotes)
       .catch(() => setError(true));
-  }, [studentId]);
+  }, [studentId, initial]);
 
   if (error) {
     return null;
@@ -146,13 +183,25 @@ function ChildSessionNotesList({ studentId }: { studentId: number }) {
   );
 }
 
-export function ParentDashboard() {
-  const [children, setChildren] = useState<ChildWithProfile[] | null>(null);
-  const [error, setError] = useState<string | null>(null);
+export function ParentDashboard({
+  initial,
+}: {
+  /** When given, nothing is fetched on mount. */
+  initial?: ParentDashboardInitial;
+} = {}) {
+  const [children, setChildren] = useState<ChildWithProfile[] | null>(
+    initial?.children.ok ? initial.children.data : null,
+  );
+  const [error, setError] = useState<string | null>(
+    initial && !initial.children.ok ? initial.children.error : null,
+  );
+  // Dropped after a retry, so the reloaded children fetch their own lists.
+  const [perChild, setPerChild] = useState(initial?.perChild);
 
   function load() {
     setError(null);
     setChildren(null);
+    setPerChild(undefined);
     loadChildrenWithProfiles()
       .then(setChildren)
       .catch((err: unknown) => {
@@ -162,7 +211,11 @@ export function ParentDashboard() {
       });
   }
 
-  useEffect(load, []);
+  useEffect(() => {
+    if (!initial) {
+      load();
+    }
+  }, [initial]);
 
   if (error) {
     return (
@@ -196,7 +249,7 @@ export function ParentDashboard() {
 
   return (
     <div className="space-y-5">
-      <AnnouncementsCarousel />
+      <AnnouncementsCarousel initial={initial?.announcements} />
 
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="rounded-2xl border border-border bg-card p-5 shadow-sm">
@@ -263,13 +316,19 @@ export function ParentDashboard() {
                     <p className="text-xs font-semibold text-muted-foreground">
                       ملخصات الجلسات
                     </p>
-                    <ChildSessionNotesList studentId={student.id} />
+                    <ChildSessionNotesList
+                      studentId={student.id}
+                      initial={perChild ? (perChild[student.id]?.sessionNotes ?? null) : undefined}
+                    />
                   </div>
                   <div className="mt-2 border-t border-border pt-2">
                     <p className="text-xs font-semibold text-muted-foreground">
                       السجل السلوكي
                     </p>
-                    <ChildBehaviorList studentId={student.id} />
+                    <ChildBehaviorList
+                      studentId={student.id}
+                      initial={perChild ? (perChild[student.id]?.behavior ?? null) : undefined}
+                    />
                   </div>
                 </div>
               </div>

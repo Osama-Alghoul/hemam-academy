@@ -8,7 +8,7 @@ import {
   performAction,
 } from "../http";
 import type { ActionResponse, PaginatedResult } from "../types";
-import type { StudentResource } from "./students";
+import type { QuranStudentProfileResource, StudentResource } from "./students";
 
 export type ParentRelationship = "father" | "mother" | "guardian";
 
@@ -217,5 +217,18 @@ export async function getChildSessionNotes(
 ): Promise<ChildSessionNote[]> {
   return apiFetch<ChildSessionNote[]>(
     `/parent/children/${studentId}/session-notes`,
+  );
+}
+
+/**
+ * GET /parent/children/{id}/quran-profile - a parent's read-only view of
+ * their own child's Quran profile (GET /students/{id}/quran-profile needs
+ * quran_circles.view, which parents don't hold). null when there's none.
+ */
+export async function getChildQuranProfile(
+  studentId: number,
+): Promise<QuranStudentProfileResource | null> {
+  return apiFetch<QuranStudentProfileResource | null>(
+    `/parent/children/${studentId}/quran-profile`,
   );
 }
