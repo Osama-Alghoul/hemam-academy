@@ -14,8 +14,8 @@ import { QuranSupervisorDashboard } from "@/components/dashboard/quran-superviso
 import { GenericDashboard } from "@/components/dashboard/generic-dashboard";
 import { MyWorkshopsCard } from "@/components/dashboard/my-workshops-card";
 import { getCurrentUser } from "@/app/actions/auth";
+import { loadMyDashboard } from "@/lib/dashboard-sections";
 import {
-  getMyDashboard,
   type AdminDashboardResource,
   type MyDashboardResource,
   type PreparationStatusResource,
@@ -113,10 +113,12 @@ export default async function Page() {
   const permissions = user?.permissions ?? [];
   const roles = user?.roles ?? [];
 
-  // The whole home page in one request (GET /dashboard/me): one section per
-  // role the account holds, each scoped and permission-checked by the BE
-  // exactly like the endpoint it comes from.
-  const me = await getMyDashboard();
+  // One GET /dashboard/me?sections=<name> per section the account gets, in
+  // parallel, each scoped and permission-checked by the BE exactly like the
+  // endpoint it comes from. A section that errors or takes longer than
+  // SECTION_TIMEOUT_MS comes back failed and shows its own error state; the
+  // rest of the page renders normally.
+  const me = await loadMyDashboard(user);
 
   // dashboard.admin matches GET /dashboard/admin's own permission
   // (super_admin, general_manager); the BE sends the admin section to the

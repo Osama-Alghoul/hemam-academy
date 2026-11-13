@@ -152,32 +152,39 @@ export default function AcademyDashboard({
                   نسبة الحضور اليومية للطلاب
                 </p>
               </div>
-              <div className="flex h-52 items-end justify-between gap-2 px-2">
-                {weeklyAttendance.map(({ day, pct }, i) => (
-                  <div
-                    key={`${day}-${i}`}
-                    className="flex h-full flex-1 flex-col items-center justify-end gap-2"
-                  >
-                    <span className="text-[10px] font-bold text-primary">
-                      {pct.toFixed(0)}%
-                    </span>
+              {weeklyAttendance.length === 0 ? (
+                <p className="flex h-52 items-center justify-center text-sm text-muted-foreground">
+                  تعذر تحميل بيانات الحضور هذا الأسبوع.
+                </p>
+              ) : (
+                <div className="flex h-52 items-end justify-between gap-2 px-2">
+                  {weeklyAttendance.map(({ day, pct }, i) => (
                     <div
-                      className="w-full max-w-10 rounded-t-lg bg-primary/10"
-                      style={{ height: `${(pct / maxWeeklyPct) * 100}%` }}
+                      key={`${day}-${i}`}
+                      className="flex h-full flex-1 flex-col items-center justify-end gap-2"
                     >
+                      <span className="text-[10px] font-bold text-primary">
+                        {pct.toFixed(0)}%
+                      </span>
                       <div
-                        className="h-full w-full rounded-t-lg bg-primary"
-                        style={{
-                          opacity: i === weeklyAttendance.length - 1 ? 1 : 0.72,
-                        }}
-                      />
+                        className="w-full max-w-10 rounded-t-lg bg-primary/10"
+                        style={{ height: `${(pct / maxWeeklyPct) * 100}%` }}
+                      >
+                        <div
+                          className="h-full w-full rounded-t-lg bg-primary"
+                          style={{
+                            opacity:
+                              i === weeklyAttendance.length - 1 ? 1 : 0.72,
+                          }}
+                        />
+                      </div>
+                      <span className="text-[10px] text-muted-foreground">
+                        {day}
+                      </span>
                     </div>
-                    <span className="text-[10px] text-muted-foreground">
-                      {day}
-                    </span>
-                  </div>
-                ))}
-              </div>
+                  ))}
+                </div>
+              )}
             </div>
             <div className="rounded-2xl border border-border bg-card p-5 shadow-sm md:p-6">
               <div className="mb-5 flex items-center justify-between">

@@ -58,7 +58,8 @@ export async function getAdminDashboard(): Promise<AdminDashboardResource> {
 }
 
 /**
- * GET /dashboard/me - the whole home page in one call. Every leaf is one
+ * GET /dashboard/me - the whole home page (loaded one section per request by
+ * lib/dashboard-sections.ts). Every leaf is one
  * internal call to the endpoint the dashboard used to fetch by itself, kept
  * as {status, body} (unwrap with lib/api/envelope.ts). A section is null
  * when the account doesn't hold the role it belongs to.
@@ -111,8 +112,4 @@ export interface PreparationStatusResource {
   date: string;
   next_session_number: number;
   term_id: number;
-}
-
-export async function getMyDashboard(): Promise<MyDashboardResource> {
-  return apiFetch<MyDashboardResource>("/dashboard/me");
 }
