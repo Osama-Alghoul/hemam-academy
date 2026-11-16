@@ -1,6 +1,7 @@
 "use server";
 
 import type { UserResource } from "@/lib/auth";
+import type { DayOfWeek } from "@/lib/schedule";
 import {
   apiFetch,
   apiFetchPaginated,
@@ -105,6 +106,8 @@ export interface StudentFilters {
   parent_id?: number;
   group_id?: number;
   quran_circle_id?: number;
+  // Students of a group or circle that meets on this weekday.
+  meeting_day?: DayOfWeek;
   // /points: limits a supervisor to their domain's students (circles and/or groups).
   for_points?: boolean;
   per_page?: number;

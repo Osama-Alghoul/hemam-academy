@@ -5,6 +5,7 @@ import { overseesArea } from "@/lib/roles";
 import { listEducationalStages } from "@/lib/api/resources/educational-stages";
 import { listQuranCircles } from "@/lib/api/resources/quran-circles";
 import { listGroups } from "@/lib/api/resources/groups";
+import { meetingsOf } from "@/lib/schedule";
 import {
   PointsManagement,
   type TeacherOption,
@@ -35,6 +36,7 @@ export default async function PointsPage() {
             r.items.map((c) => ({
               value: `circle:${c.id}`,
               label: `${c.teacher?.name ?? "بدون معلم"} - حلقة ${c.name}`,
+              days: meetingsOf(c).map((m) => m.day),
             })),
           )
           .catch(() => [])
@@ -45,6 +47,7 @@ export default async function PointsPage() {
             r.items.map((g) => ({
               value: `group:${g.id}`,
               label: `${g.supervisor?.name ?? "بدون موجه"} - مجموعة ${g.name}`,
+              days: meetingsOf(g).map((m) => m.day),
             })),
           )
           .catch(() => [])

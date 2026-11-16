@@ -40,14 +40,16 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { dayOfWeekLabels, weekDays, type DayOfWeek } from "@/lib/schedule";
 import { AddPointsDialog, type PointsStudent } from "./add-points-dialog";
 import { PointHistoryDialog } from "./point-history-dialog";
 
 const PER_PAGE = 20;
 const COLUMN_COUNT = 10;
 
-/** "circle:<id>" / "group:<id>" -> picker label "<teacher> - <circle/group>". */
-export type TeacherOption = { value: string; label: string };
+/** "circle:<id>" / "group:<id>" -> picker label "<teacher> - <circle/group>",
+ * plus the weekdays it meets on (for the meeting-day filter). */
+export type TeacherOption = { value: string; label: string; days: DayOfWeek[] };
 
 function teacherFilter(value: string) {
   const [kind, id] = value.split(":");
@@ -81,6 +83,13 @@ export function PointsManagement({
     (user?.permissions.includes("students.view") ?? false) &&
     (user?.permissions.includes("users.view") ?? false);
   const [teacherFilterValue, setTeacherFilterValue] = useState("all");
+  // e.g. the Saturday groups apart from the Friday circles. BE filters the
+  // students (meeting_day), and the teacher picker narrows to match.
+  const [meetingDay, setMeetingDay] = useState<"all" | DayOfWeek>("all");
+  const visibleTeacherOptions =
+    meetingDay === "all"
+      ? teacherOptions
+      : teacherOptions.filter((o) => o.days.includes(meetingDay));
   const [students, setStudents] = useState<StudentResource[]>([]);
   const [meta, setMeta] = useState<PaginationMeta | null>(null);
   const [loading, setLoading] = useState(true);
@@ -155,6 +164,7 @@ export function PointsManagement({
       search: search || undefined,
       educational_stage: stageFilter !== "all" ? stageFilter : undefined,
       ...teacherFilter(teacherFilterValue),
+      meeting_day: meetingDay !== "all" ? meetingDay : undefined,
       for_points: true,
       page,
       per_page: PER_PAGE,
@@ -187,7 +197,7 @@ export function PointsManagement({
         );
         setLoading(false);
       });
-  }, [search, stageFilter, teacherFilterValue, page]);
+  }, [search, stageFilter, teacherFilterValue, meetingDay, page]);
 
   useEffect(() => {
     fetchStudents();
@@ -258,6 +268,41 @@ export function PointsManagement({
               ))}
             </SelectContent>
           </Select>
+          <Select
+            items={{
+              all: "كل أيام اللقاء",
+              ...Object.fromEntries(
+                weekDays.map((d) => [d, `لقاء ${dayOfWeekLabels[d]}`]),
+              ),
+            }}
+            value={meetingDay}
+            onValueChange={(value) => {
+              const day = value as "all" | DayOfWeek;
+              setMeetingDay(day);
+              // Drop a picked teacher who doesn't meet on the new day.
+              if (
+                day !== "all" &&
+                !teacherOptions.some(
+                  (o) => o.value === teacherFilterValue && o.days.includes(day),
+                )
+              ) {
+                setTeacherFilterValue("all");
+              }
+              setPage(1);
+            }}
+          >
+            <SelectTrigger className="w-full sm:w-40">
+              <SelectValue placeholder="كل أيام اللقاء" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">كل أيام اللقاء</SelectItem>
+              {weekDays.map((d) => (
+                <SelectItem key={d} value={d}>
+                  لقاء {dayOfWeekLabels[d]}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
           {teacherOptions.length > 0 ? (
             <Select
               items={{
@@ -277,7 +322,7 @@ export function PointsManagement({
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">كل المعلمين</SelectItem>
-                {teacherOptions.map((o) => (
+                {visibleTeacherOptions.map((o) => (
                   <SelectItem key={o.value} value={o.value}>
                     {o.label}
                   </SelectItem>

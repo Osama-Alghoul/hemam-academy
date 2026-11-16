@@ -20,6 +20,8 @@ import {
   type QuranSurah,
 } from "@/lib/api/resources/quran-surahs";
 import { getStudentMemorizationPlan } from "@/lib/api/resources/memorization-plans";
+import { addPointAdjustment } from "@/lib/api/resources/student-progression";
+import { useUser } from "@/components/user-context";
 import {
   createNextAssignment,
   type NextAssignmentType,
@@ -79,6 +81,9 @@ const masteryLevelLabels: Record<MasteryLevel, string> = {
 };
 
 const scoreOptions = [6, 7, 7.5, 8, 8.5, 9, 9.5, 10];
+
+/** Quick picks for the optional points given with a تسميع (0 = none). */
+const recitationPointOptions = [0, 5, 10, 20];
 
 /** The mastery level follows the score, so the two can't disagree. */
 function masteryLevelForScore(score: number): MasteryLevel {
@@ -147,6 +152,13 @@ export function MemorizationRecordFormDialog({
   circleMeetings,
 }: MemorizationRecordFormDialogProps) {
   const [isPending, startTransition] = useTransition();
+  const { user } = useUser();
+  // Points straight from the تسميع (one form instead of a trip to /points).
+  // Learner axis; same add-only endpoint and permissions as /points.
+  const canAddPoints =
+    (user?.permissions.includes("student_points.add") ?? false) ||
+    (user?.permissions.includes("student_points.adjust") ?? false);
+  const [recitationPoints, setRecitationPoints] = useState("0");
   // After a successful تسميع, the dialog switches to a second step asking
   // for the student's next-session goal (الورد القادم) instead of closing -
   // pre-filled by suggestNextAssignment() (continues right after what was
@@ -298,6 +310,7 @@ export function MemorizationRecordFormDialog({
     setTeacherGuidance("");
     setNotes("");
     setSupervisorNote("");
+    setRecitationPoints("0");
     setDate(todayIso());
     resetRecording();
     setStep("record");
@@ -387,6 +400,17 @@ export function MemorizationRecordFormDialog({
     }
     const lastSegment = segments[segments.length - 1];
     const totalPages = pagesCount ? Number(pagesCount) : estimatedPages;
+    const pointsTrimmed = recitationPoints.trim();
+    if (
+      canAddPoints &&
+      pointsTrimmed !== "" &&
+      pointsTrimmed !== "0" &&
+      !/^\d+$/.test(pointsTrimmed)
+    ) {
+      toast.add({ title: "عدد النقاط يجب أن يكون رقمًا صحيحًا", type: "error" });
+      return;
+    }
+    const pointsToAdd = canAddPoints ? Number(pointsTrimmed || 0) : 0;
 
     startTransition(async () => {
       const audioFile = audioBlob
@@ -441,6 +465,30 @@ export function MemorizationRecordFormDialog({
         description: result.message,
         type: "success",
       });
+
+      // The تسميع is saved either way; a failed points call only warns,
+      // the teacher can add them from /points.
+      if (pointsToAdd > 0) {
+        const fromName = selectedSurah?.name_ar ?? "";
+        const toName = isMultiSurah ? (selectedToSurah?.name_ar ?? "") : "";
+        const pointsResult = await addPointAdjustment(Number(studentId), {
+          axis: "learner",
+          points: pointsToAdd,
+          reason: `تسميع ${fromName}${toName ? ` - ${toName}` : ""}`.trim(),
+        });
+        toast.add(
+          pointsResult.success
+            ? {
+                title: `تمت إضافة ${pointsToAdd} نقطة (محور المتعلم)`,
+                type: "success",
+              }
+            : {
+                title: "حُفظ التسميع لكن تعذرت إضافة النقاط",
+                description: `${pointsResult.message} - يمكنك إضافتها من صفحة النقاط.`,
+                type: "error",
+              },
+        );
+      }
       resetRecording();
       onSuccess();
 
@@ -985,6 +1033,40 @@ export function MemorizationRecordFormDialog({
                     ))}
                   </div>
                 </Field>
+
+                {canAddPoints ? (
+                  <Field>
+                    <FieldLabel htmlFor="recitation-points">
+                      نقاط التسميع (اختياري - محور المتعلم)
+                    </FieldLabel>
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      {recitationPointOptions.map((value) => (
+                        <Button
+                          key={value}
+                          type="button"
+                          size="sm"
+                          variant={
+                            recitationPoints === String(value)
+                              ? "default"
+                              : "outline"
+                          }
+                          onClick={() => setRecitationPoints(String(value))}
+                        >
+                          {value === 0 ? "بدون نقاط" : `+${value}`}
+                        </Button>
+                      ))}
+                      <Input
+                        id="recitation-points"
+                        type="number"
+                        min={0}
+                        inputMode="numeric"
+                        value={recitationPoints}
+                        onChange={(e) => setRecitationPoints(e.target.value)}
+                        className="w-20"
+                      />
+                    </div>
+                  </Field>
+                ) : null}
 
                 <Field>
                   <FieldLabel>

@@ -12,10 +12,8 @@ import type { PaginationMeta } from "@/lib/api/types";
 import { pastLastPage } from "@/lib/pagination";
 import { formatMeetingDay } from "@/lib/schedule";
 import {
-  listAttendance,
   listAttendanceMeetings,
   type AttendanceMeeting,
-  type AttendanceResource,
   type AttendanceType,
 } from "@/lib/api/resources/attendance";
 import { listGroups, type GroupResource } from "@/lib/api/resources/groups";
@@ -43,14 +41,8 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import { statusLabels, typeLabels } from "./attendance-tab";
+import { typeLabels } from "./attendance-tab";
+import { MeetingRosterDialog } from "./meeting-roster-dialog";
 
 const PER_PAGE = 15;
 const COLUMN_COUNT = 8;
@@ -358,110 +350,23 @@ export function AttendanceArchiveTab() {
 
       <MeetingRosterDialog
         meeting={openMeeting}
+        title={
+          openMeeting
+            ? `${meetingTarget(openMeeting)} - ${formatMeetingDay(openMeeting.date)}`
+            : ""
+        }
+        description={
+          openMeeting
+            ? `${typeLabels[openMeeting.type] ?? openMeeting.type}${
+                openMeeting.recorded_by_name
+                  ? ` · سجّله ${openMeeting.recorded_by_name}`
+                  : ""
+              } · ${openMeeting.total_count} طالب`
+            : undefined
+        }
         onOpenChange={(open) => !open && setOpenMeeting(null)}
+        onChanged={fetchMeetings}
       />
     </div>
-  );
-}
-
-/** One meeting's roster: its rows of GET /attendance, same scope as the archive. */
-function MeetingRosterDialog({
-  meeting,
-  onOpenChange,
-}: {
-  meeting: AttendanceMeeting | null;
-  onOpenChange: (open: boolean) => void;
-}) {
-  const [records, setRecords] = useState<AttendanceResource[] | null>(null);
-  const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (!meeting) {
-      return;
-    }
-    setRecords(null);
-    setError(null);
-    // A meeting is (date, type, group/circle/activity). General attendance
-    // has none of the three, so date + type alone pick it out.
-    listAttendance({
-      date: meeting.date,
-      type: meeting.type,
-      group_id: meeting.group_id ?? undefined,
-      quran_circle_id: meeting.quran_circle_id ?? undefined,
-      sports_activity_id: meeting.sports_activity_id ?? undefined,
-      per_page: 200,
-    })
-      .then((r) => setRecords(r.items))
-      .catch((err: unknown) =>
-        setError(err instanceof Error ? err.message : "تعذر تحميل كشف اللقاء."),
-      );
-  }, [meeting]);
-
-  return (
-    <Dialog open={meeting !== null} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-lg">
-        {meeting ? (
-          <>
-            <DialogHeader>
-              <DialogTitle>
-                {meetingTarget(meeting)} - {formatMeetingDay(meeting.date)}
-              </DialogTitle>
-              <DialogDescription>
-                {typeLabels[meeting.type] ?? meeting.type}
-                {meeting.recorded_by_name
-                  ? ` · سجّله ${meeting.recorded_by_name}`
-                  : ""}
-                {` · ${meeting.total_count} طالب`}
-              </DialogDescription>
-            </DialogHeader>
-            <div className="max-h-96 overflow-y-auto">
-              {error ? (
-                <p className="flex items-center gap-2 py-6 text-sm text-destructive">
-                  <AlertCircle className="size-4" />
-                  {error}
-                </p>
-              ) : records === null ? (
-                <div className="space-y-2">
-                  {Array.from({ length: 4 }).map((_, i) => (
-                    <Skeleton key={i} className="h-9 w-full rounded-lg" />
-                  ))}
-                </div>
-              ) : (
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>الطالب</TableHead>
-                      <TableHead>الحالة</TableHead>
-                      <TableHead>ملاحظات</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {records.map((record) => (
-                      <TableRow key={record.id}>
-                        <TableCell className="font-semibold text-foreground">
-                          {record.student?.full_name ?? `#${record.student_id}`}
-                        </TableCell>
-                        <TableCell>
-                          <Badge
-                            variant={
-                              record.status === "present" ? "default" : "outline"
-                            }
-                          >
-                            {statusLabels[record.status] ?? record.status}
-                          </Badge>
-                        </TableCell>
-                        <TableCell className="whitespace-normal text-muted-foreground">
-                          {record.notes ?? "-"}
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              )}
-            </div>
-          </>
-        ) : null}
-      </DialogContent>
-    </Dialog>
   );
 }

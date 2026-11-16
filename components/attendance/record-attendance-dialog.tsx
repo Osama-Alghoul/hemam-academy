@@ -51,6 +51,7 @@ import { Field, FieldLabel } from "@/components/ui/field";
 import { toast } from "@/components/ui/toast";
 import { fieldRoleDomains, hasOversightRole, overseesArea } from "@/lib/roles";
 import { canRecordGroupAttendance } from "@/lib/groups";
+import { MeetingRosterDialog } from "./meeting-roster-dialog";
 
 const typeLabels: Record<AttendanceType, string> = {
   educational: "تعليمي (مجموعة)",
@@ -105,6 +106,12 @@ function sessionKey(s: AttendanceSession): string {
 
 function sessionSelectable(s: AttendanceSession): boolean {
   return s.started && !s.recorded;
+}
+
+// A recorded meeting isn't recorded again; clicking it opens its roster to
+// change single students instead (e.g. one who came late).
+function sessionEditable(s: AttendanceSession, type: AttendanceType): boolean {
+  return s.started && s.recorded && type !== "general";
 }
 
 // "الأحد 25/10 · 16:00"
@@ -216,6 +223,9 @@ export function RecordAttendanceDialog({
   const sessions = useMemo(() => sessionsData?.sessions ?? [], [sessionsData]);
   const selectedSession =
     sessions.find((s) => sessionKey(s) === selectedSessionKey) ?? null;
+  const [editSession, setEditSession] = useState<AttendanceSession | null>(
+    null,
+  );
 
   // student_id -> group name, used to bucket the sports/general picker below
   // so it reads as "students by group" instead of one long alphabetic list.
@@ -554,339 +564,383 @@ export function RecordAttendanceDialog({
     });
   }
 
+  const editTargetName =
+    editSession?.title ??
+    (type === "educational"
+      ? groups.find((g) => String(g.id) === groupId)?.name
+      : type === "quranic"
+        ? circles.find((c) => String(c.id) === circleId)?.name
+        : undefined) ??
+    presetLabel ??
+    typeLabels[type];
+
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-lg">
-        <DialogHeader>
-          <DialogTitle>تسجيل حضور</DialogTitle>
-          <DialogDescription>
-            {isPreset
-              ? "اختر اللقاء، ثم سجّل حالة كل طالب في القائمة."
-              : "اختر النوع واللقاء، ثم سجّل حالة كل طالب في القائمة."}
-          </DialogDescription>
-        </DialogHeader>
+    <>
+      <Dialog open={open} onOpenChange={onOpenChange}>
+        <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-lg">
+          <DialogHeader>
+            <DialogTitle>تسجيل حضور</DialogTitle>
+            <DialogDescription>
+              {isPreset
+                ? "اختر اللقاء، ثم سجّل حالة كل طالب في القائمة."
+                : "اختر النوع واللقاء، ثم سجّل حالة كل طالب في القائمة."}
+            </DialogDescription>
+          </DialogHeader>
 
-        <div className="space-y-4">
-          <Field>
-            <FieldLabel>الفصل الدراسي</FieldLabel>
-            <Select
-              items={Object.fromEntries(
-                terms.map((t) => [
-                  String(t.id),
-                  t.name + (t.is_current ? " (الحالي)" : ""),
-                ]),
-              )}
-              value={termId}
-              onValueChange={(v) => setTermId(v ?? "")}
-            >
-              <SelectTrigger className="w-full">
-                <SelectValue placeholder="اختر الفصل" />
-              </SelectTrigger>
-              <SelectContent>
-                {terms.map((t) => (
-                  <SelectItem key={t.id} value={String(t.id)}>
-                    {t.name}
-                    {t.is_current ? " (الحالي)" : ""}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </Field>
+          <div className="space-y-4">
+            <Field>
+              <FieldLabel>الفصل الدراسي</FieldLabel>
+              <Select
+                items={Object.fromEntries(
+                  terms.map((t) => [
+                    String(t.id),
+                    t.name + (t.is_current ? " (الحالي)" : ""),
+                  ]),
+                )}
+                value={termId}
+                onValueChange={(v) => setTermId(v ?? "")}
+              >
+                <SelectTrigger className="w-full">
+                  <SelectValue placeholder="اختر الفصل" />
+                </SelectTrigger>
+                <SelectContent>
+                  {terms.map((t) => (
+                    <SelectItem key={t.id} value={String(t.id)}>
+                      {t.name}
+                      {t.is_current ? " (الحالي)" : ""}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </Field>
 
-          {isPreset ? (
+            {isPreset ? (
+              <Field>
+                <FieldLabel>
+                  {type === "educational"
+                    ? "المجموعة"
+                    : type === "quranic"
+                      ? "الحلقة القرآنية"
+                      : "النوع"}
+                </FieldLabel>
+                <p className="rounded-lg border border-border bg-muted/40 px-3 py-2 text-sm font-semibold text-foreground">
+                  {presetLabel ?? typeLabels[type]}
+                </p>
+              </Field>
+            ) : (
+              <Field>
+                <FieldLabel>النوع</FieldLabel>
+                <Select
+                  items={allowedTypeLabels}
+                  value={type}
+                  onValueChange={(v) => setType(v as AttendanceType)}
+                >
+                  <SelectTrigger className="w-full">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {Object.entries(allowedTypeLabels).map(([value, label]) => (
+                      <SelectItem key={value} value={value}>
+                        {label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </Field>
+            )}
+
+            {isPreset &&
+            (type === "educational" || type === "quranic") ? null : type ===
+              "educational" ? (
+              <Field>
+                <FieldLabel>المجموعة</FieldLabel>
+                <Select
+                  items={Object.fromEntries(
+                    groups.map((g) => [String(g.id), g.name]),
+                  )}
+                  value={groupId}
+                  onValueChange={(v) => setGroupId(v ?? "")}
+                >
+                  <SelectTrigger className="w-full">
+                    <SelectValue placeholder="اختر المجموعة" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {groups.map((g) => (
+                      <SelectItem key={g.id} value={String(g.id)}>
+                        {g.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </Field>
+            ) : type === "quranic" ? (
+              <Field>
+                <FieldLabel>الحلقة القرآنية</FieldLabel>
+                <Select
+                  items={Object.fromEntries(
+                    circles.map((c) => [String(c.id), c.name]),
+                  )}
+                  value={circleId}
+                  onValueChange={(v) => setCircleId(v ?? "")}
+                >
+                  <SelectTrigger className="w-full">
+                    <SelectValue placeholder="اختر الحلقة" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {circles.map((c) => (
+                      <SelectItem key={c.id} value={String(c.id)}>
+                        {c.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </Field>
+            ) : null}
+
             <Field>
               <FieldLabel>
-                {type === "educational"
-                  ? "المجموعة"
-                  : type === "quranic"
-                    ? "الحلقة القرآنية"
-                    : "النوع"}
-              </FieldLabel>
-              <p className="rounded-lg border border-border bg-muted/40 px-3 py-2 text-sm font-semibold text-foreground">
-                {presetLabel ?? typeLabels[type]}
-              </p>
-            </Field>
-          ) : (
-            <Field>
-              <FieldLabel>النوع</FieldLabel>
-              <Select
-                items={allowedTypeLabels}
-                value={type}
-                onValueChange={(v) => setType(v as AttendanceType)}
-              >
-                <SelectTrigger className="w-full">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {Object.entries(allowedTypeLabels).map(([value, label]) => (
-                    <SelectItem key={value} value={value}>
-                      {label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </Field>
-          )}
-
-          {isPreset &&
-          (type === "educational" || type === "quranic") ? null : type ===
-            "educational" ? (
-            <Field>
-              <FieldLabel>المجموعة</FieldLabel>
-              <Select
-                items={Object.fromEntries(
-                  groups.map((g) => [String(g.id), g.name]),
-                )}
-                value={groupId}
-                onValueChange={(v) => setGroupId(v ?? "")}
-              >
-                <SelectTrigger className="w-full">
-                  <SelectValue placeholder="اختر المجموعة" />
-                </SelectTrigger>
-                <SelectContent>
-                  {groups.map((g) => (
-                    <SelectItem key={g.id} value={String(g.id)}>
-                      {g.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </Field>
-          ) : type === "quranic" ? (
-            <Field>
-              <FieldLabel>الحلقة القرآنية</FieldLabel>
-              <Select
-                items={Object.fromEntries(
-                  circles.map((c) => [String(c.id), c.name]),
-                )}
-                value={circleId}
-                onValueChange={(v) => setCircleId(v ?? "")}
-              >
-                <SelectTrigger className="w-full">
-                  <SelectValue placeholder="اختر الحلقة" />
-                </SelectTrigger>
-                <SelectContent>
-                  {circles.map((c) => (
-                    <SelectItem key={c.id} value={String(c.id)}>
-                      {c.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </Field>
-          ) : null}
-
-          <Field>
-            <FieldLabel>
-              {type === "sports"
-                ? "النشاط الرياضي"
-                : type === "general"
-                  ? "اليوم"
-                  : "اللقاء"}
-            </FieldLabel>
-            {(type === "educational" && !groupId) ||
-            (type === "quranic" && !circleId) ? (
-              <p className="text-sm text-muted-foreground">
-                اختر {type === "educational" ? "المجموعة" : "الحلقة"} أولاً.
-              </p>
-            ) : loadingSessions ? (
-              <p className="text-sm text-muted-foreground">
-                جاري تحميل لقاءات هذا الأسبوع...
-              </p>
-            ) : sessions.length === 0 ? (
-              <p className="rounded-lg border border-dashed border-border px-3 py-4 text-center text-sm text-muted-foreground">
                 {type === "sports"
-                  ? "لا توجد أنشطة رياضية هذا الأسبوع."
-                  : "لا توجد لقاءات هذا الأسبوع."}
-              </p>
-            ) : (
-              <div className="space-y-2">
-                {sessionsData && !sessionsData.schedule_known ? (
-                  <p className="rounded-md bg-amber-500/10 px-3 py-2 text-xs text-amber-700 dark:text-amber-400">
-                    لم يُحدد جدول اللقاءات الأسبوعي بعد، لذا يُسجّل حضور اليوم
-                    فقط. اطلب من المشرف تحديد أيام اللقاء.
-                  </p>
-                ) : null}
-                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                  {sessions.map((s) => {
-                    const key = sessionKey(s);
-                    const selectable = sessionSelectable(s);
-                    const selected = key === selectedSessionKey;
-                    return (
-                      <button
-                        key={key}
-                        type="button"
-                        disabled={!selectable}
-                        onClick={() => setSelectedSessionKey(key)}
-                        className={cn(
-                          "flex flex-col items-start gap-0.5 rounded-lg border px-3 py-2 text-start text-sm transition-colors",
-                          selected
-                            ? "border-primary bg-primary/10 text-primary"
-                            : "border-border hover:bg-muted/50",
-                          !selectable &&
-                            "cursor-not-allowed opacity-60 hover:bg-transparent",
-                        )}
-                      >
-                        {s.title ? (
-                          <span className="font-semibold">{s.title}</span>
-                        ) : null}
-                        <span className={s.title ? "text-xs" : "font-semibold"}>
-                          {sessionLabel(s)}
-                          {s.group_name ? ` · ${s.group_name}` : ""}
-                        </span>
-                        {s.recorded ? (
-                          <span className="text-xs text-emerald-600 dark:text-emerald-400">
-                            تم التسجيل
-                          </span>
-                        ) : !s.started ? (
-                          <span className="text-xs text-muted-foreground">
-                            لم يحن موعده بعد
-                          </span>
-                        ) : type !== "general" &&
-                          s.date !== sessionsData?.today ? (
-                          <span className="text-xs text-amber-600 dark:text-amber-400">
-                            لم يُسجّل بعد
-                          </span>
-                        ) : null}
-                      </button>
-                    );
-                  })}
-                </div>
-                {sessions.some((s) => s.recorded) ? (
-                  <p className="text-xs text-muted-foreground">
-                    لتصحيح لقاء مسجّل، عدّل سجلات الطلاب من قائمة السجلات.
-                  </p>
-                ) : null}
-              </div>
-            )}
-          </Field>
-
-          {type === "sports" || type === "general" ? (
-            <Field>
-              <FieldLabel>الطلاب (مرتّبون حسب المجموعة)</FieldLabel>
-              <div className="max-h-56 space-y-3 overflow-y-auto rounded-lg border border-border p-3">
-                {pickerGroups.map(([groupName, students]) => (
-                  <div key={groupName}>
-                    <p className="mb-1.5 text-xs font-semibold text-muted-foreground">
-                      {groupName}
+                  ? "النشاط الرياضي"
+                  : type === "general"
+                    ? "اليوم"
+                    : "اللقاء"}
+              </FieldLabel>
+              {(type === "educational" && !groupId) ||
+              (type === "quranic" && !circleId) ? (
+                <p className="text-sm text-muted-foreground">
+                  اختر {type === "educational" ? "المجموعة" : "الحلقة"} أولاً.
+                </p>
+              ) : loadingSessions ? (
+                <p className="text-sm text-muted-foreground">
+                  جاري تحميل لقاءات هذا الأسبوع...
+                </p>
+              ) : sessions.length === 0 ? (
+                <p className="rounded-lg border border-dashed border-border px-3 py-4 text-center text-sm text-muted-foreground">
+                  {type === "sports"
+                    ? "لا توجد أنشطة رياضية هذا الأسبوع."
+                    : "لا توجد لقاءات هذا الأسبوع."}
+                </p>
+              ) : (
+                <div className="space-y-2">
+                  {sessionsData && !sessionsData.schedule_known ? (
+                    <p className="rounded-md bg-amber-500/10 px-3 py-2 text-xs text-amber-700 dark:text-amber-400">
+                      لم يُحدد جدول اللقاءات الأسبوعي بعد، لذا يُسجّل حضور اليوم
+                      فقط. اطلب من المشرف تحديد أيام اللقاء.
                     </p>
-                    <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
-                      {students.map((s) => (
-                        <label
-                          key={s.id}
-                          className="flex items-center gap-2 text-sm"
+                  ) : null}
+                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                    {sessions.map((s) => {
+                      const key = sessionKey(s);
+                      const selectable = sessionSelectable(s);
+                      const editable = sessionEditable(s, type);
+                      const selected = key === selectedSessionKey;
+                      return (
+                        <button
+                          key={key}
+                          type="button"
+                          disabled={!selectable && !editable}
+                          onClick={() =>
+                            editable
+                              ? setEditSession(s)
+                              : setSelectedSessionKey(key)
+                          }
+                          className={cn(
+                            "flex flex-col items-start gap-0.5 rounded-lg border px-3 py-2 text-start text-sm transition-colors",
+                            selected
+                              ? "border-primary bg-primary/10 text-primary"
+                              : "border-border hover:bg-muted/50",
+                            !selectable &&
+                              !editable &&
+                              "cursor-not-allowed opacity-60 hover:bg-transparent",
+                          )}
                         >
-                          <Checkbox
-                            checked={manualStudentIds.includes(s.id)}
-                            onCheckedChange={(checked) => {
-                              setManualStudentIds((prev) =>
-                                checked
-                                  ? [...prev, s.id]
-                                  : prev.filter((id) => id !== s.id),
-                              );
-                            }}
-                          />
-                          {s.full_name}
-                        </label>
-                      ))}
-                    </div>
+                          {s.title ? (
+                            <span className="font-semibold">{s.title}</span>
+                          ) : null}
+                          <span
+                            className={s.title ? "text-xs" : "font-semibold"}
+                          >
+                            {sessionLabel(s)}
+                            {s.group_name ? ` · ${s.group_name}` : ""}
+                          </span>
+                          {s.recorded ? (
+                            <span className="text-xs text-emerald-600 dark:text-emerald-400">
+                              {editable
+                                ? "تم التسجيل · اضغط للتعديل"
+                                : "تم التسجيل"}
+                            </span>
+                          ) : !s.started ? (
+                            <span className="text-xs text-muted-foreground">
+                              لم يحن موعده بعد
+                            </span>
+                          ) : type !== "general" &&
+                            s.date !== sessionsData?.today ? (
+                            <span className="text-xs text-amber-600 dark:text-amber-400">
+                              لم يُسجّل بعد
+                            </span>
+                          ) : null}
+                        </button>
+                      );
+                    })}
                   </div>
-                ))}
-              </div>
+                  {sessions.some((s) => s.recorded) ? (
+                    <p className="text-xs text-muted-foreground">
+                      لتعديل حالة طالب في لقاء مسجّل (كتأخر بعد التسجيل)، اضغط
+                      على اللقاء وغيّر حالته فقط، دون إعادة تسجيل الجميع.
+                    </p>
+                  ) : null}
+                </div>
+              )}
             </Field>
-          ) : null}
 
-          <div>
-            <p className="mb-2 text-sm font-semibold text-foreground">
-              قائمة الحضور
-            </p>
-            {loadingRoster ? (
-              <p className="py-4 text-center text-sm text-muted-foreground">
-                جاري تحميل الطلاب...
-              </p>
-            ) : roster.length === 0 ? (
-              <div className="flex flex-col items-center gap-2 rounded-lg border border-dashed border-border py-8 text-sm text-muted-foreground">
-                <Users className="size-6" />
-                لا يوجد طلاب بعد - اختر المجموعة/الحلقة أو الطلاب أعلاه.
-              </div>
-            ) : (
-              <div className="space-y-2 rounded-lg border border-border p-3">
-                {hasEarlierRecords ? (
-                  <p className="rounded-md bg-primary/10 px-3 py-2 text-xs text-primary">
-                    تم تسجيل حضور هذا اليوم مسبقاً، والحالات أدناه هي ما سُجّل.
-                    عدّل ما تغيّر فقط ثم اضغط تحديث الحضور.
-                  </p>
-                ) : null}
-                {roster.map((row) => (
-                  <div key={row.student_id} className="flex items-center gap-2">
-                    <p className="flex-1 truncate text-sm">{row.full_name}</p>
-                    <Select
-                      items={statusLabels}
-                      value={row.status}
-                      onValueChange={(v) =>
-                        updateRosterRow(row.student_id, {
-                          status: v as AttendanceStatus,
-                        })
-                      }
-                    >
-                      <SelectTrigger className="w-28" size="sm">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {Object.entries(statusLabels).map(([value, label]) => (
-                          <SelectItem key={value} value={value}>
-                            {label}
-                          </SelectItem>
+            {type === "sports" || type === "general" ? (
+              <Field>
+                <FieldLabel>الطلاب (مرتّبون حسب المجموعة)</FieldLabel>
+                <div className="max-h-56 space-y-3 overflow-y-auto rounded-lg border border-border p-3">
+                  {pickerGroups.map(([groupName, students]) => (
+                    <div key={groupName}>
+                      <p className="mb-1.5 text-xs font-semibold text-muted-foreground">
+                        {groupName}
+                      </p>
+                      <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
+                        {students.map((s) => (
+                          <label
+                            key={s.id}
+                            className="flex items-center gap-2 text-sm"
+                          >
+                            <Checkbox
+                              checked={manualStudentIds.includes(s.id)}
+                              onCheckedChange={(checked) => {
+                                setManualStudentIds((prev) =>
+                                  checked
+                                    ? [...prev, s.id]
+                                    : prev.filter((id) => id !== s.id),
+                                );
+                              }}
+                            />
+                            {s.full_name}
+                          </label>
                         ))}
-                      </SelectContent>
-                    </Select>
-                    <Input
-                      placeholder="ملاحظات"
-                      value={row.notes}
-                      onChange={(e) =>
-                        updateRosterRow(row.student_id, {
-                          notes: e.target.value,
-                        })
-                      }
-                      className="w-32"
-                    />
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </Field>
+            ) : null}
 
-        <DialogFooter className="mt-2">
-          <Button
-            type="button"
-            variant="outline"
-            onClick={() => onOpenChange(false)}
-          >
-            إلغاء
-          </Button>
-          <Button
-            type="button"
-            disabled={
-              isPending ||
-              !selectedSession ||
-              !sessionSelectable(selectedSession)
-            }
-            onClick={handleSubmit}
-          >
-            {isPending ? (
-              <>
-                <Loader2 className="size-4 animate-spin" />
-                جاري الحفظ...
-              </>
-            ) : hasEarlierRecords ? (
-              "تحديث الحضور"
-            ) : (
-              "تسجيل الحضور"
-            )}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+            <div>
+              <p className="mb-2 text-sm font-semibold text-foreground">
+                قائمة الحضور
+              </p>
+              {loadingRoster ? (
+                <p className="py-4 text-center text-sm text-muted-foreground">
+                  جاري تحميل الطلاب...
+                </p>
+              ) : roster.length === 0 ? (
+                <div className="flex flex-col items-center gap-2 rounded-lg border border-dashed border-border py-8 text-sm text-muted-foreground">
+                  <Users className="size-6" />
+                  لا يوجد طلاب بعد - اختر المجموعة/الحلقة أو الطلاب أعلاه.
+                </div>
+              ) : (
+                <div className="space-y-2 rounded-lg border border-border p-3">
+                  {hasEarlierRecords ? (
+                    <p className="rounded-md bg-primary/10 px-3 py-2 text-xs text-primary">
+                      تم تسجيل حضور هذا اليوم مسبقاً، والحالات أدناه هي ما سُجّل.
+                      عدّل ما تغيّر فقط ثم اضغط تحديث الحضور.
+                    </p>
+                  ) : null}
+                  {roster.map((row) => (
+                    <div
+                      key={row.student_id}
+                      className="flex items-center gap-2"
+                    >
+                      <p className="flex-1 truncate text-sm">{row.full_name}</p>
+                      <Select
+                        items={statusLabels}
+                        value={row.status}
+                        onValueChange={(v) =>
+                          updateRosterRow(row.student_id, {
+                            status: v as AttendanceStatus,
+                          })
+                        }
+                      >
+                        <SelectTrigger className="w-28" size="sm">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {Object.entries(statusLabels).map(
+                            ([value, label]) => (
+                              <SelectItem key={value} value={value}>
+                                {label}
+                              </SelectItem>
+                            ),
+                          )}
+                        </SelectContent>
+                      </Select>
+                      <Input
+                        placeholder="ملاحظات"
+                        value={row.notes}
+                        onChange={(e) =>
+                          updateRosterRow(row.student_id, {
+                            notes: e.target.value,
+                          })
+                        }
+                        className="w-32"
+                      />
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+
+          <DialogFooter className="mt-2">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => onOpenChange(false)}
+            >
+              إلغاء
+            </Button>
+            <Button
+              type="button"
+              disabled={
+                isPending ||
+                !selectedSession ||
+                !sessionSelectable(selectedSession)
+              }
+              onClick={handleSubmit}
+            >
+              {isPending ? (
+                <>
+                  <Loader2 className="size-4 animate-spin" />
+                  جاري الحفظ...
+                </>
+              ) : hasEarlierRecords ? (
+                "تحديث الحضور"
+              ) : (
+                "تسجيل الحضور"
+              )}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+      <MeetingRosterDialog
+        meeting={
+          editSession
+            ? {
+                date: editSession.date,
+                type,
+                group_id: type === "educational" ? Number(groupId) : null,
+                quran_circle_id: type === "quranic" ? Number(circleId) : null,
+                sports_activity_id: editSession.sports_activity_id ?? null,
+              }
+            : null
+        }
+        title={`${editTargetName} - ${editSession ? sessionLabel(editSession) : ""}`}
+        description={typeLabels[type]}
+        onOpenChange={(o) => !o && setEditSession(null)}
+      />
+    </>
   );
 }
