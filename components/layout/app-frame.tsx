@@ -4,7 +4,13 @@ import { AcademyAside } from "../academy-aside";
 import { AppNav } from "./nav";
 import { PermissionKey, PermissionProvider } from "../permission-context";
 
-export const AppFrame = ({ children }: { children: React.ReactNode }) => {
+export const AppFrame = ({
+  children,
+  siteAdminUrl,
+}: {
+  children: React.ReactNode;
+  siteAdminUrl: string | null;
+}) => {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [active, setActive] = useState<PermissionKey>("dashboard");
   return (
@@ -15,6 +21,7 @@ export const AppFrame = ({ children }: { children: React.ReactNode }) => {
           setMobileOpen={setMobileOpen}
           active={active}
           setActive={setActive}
+          siteAdminUrl={siteAdminUrl}
         />
         {mobileOpen && (
           <button

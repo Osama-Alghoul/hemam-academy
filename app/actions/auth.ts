@@ -8,6 +8,14 @@ import {
   type UserResource,
 } from "@/lib/auth";
 import { performAction } from "@/lib/api/http";
+import {
+  ACADEMY_TOKEN_COOKIE,
+  ACADEMY_USER_COOKIE,
+  SITE_TOKEN_COOKIE,
+  expiredCookieOptions,
+  sessionCookieOptions,
+} from "@/lib/session-cookies";
+import { exchangeForSiteToken, revokeSiteToken } from "@/lib/site-sso";
 
 export interface ActionResponse {
   success: boolean;
@@ -59,24 +67,28 @@ export async function loginAction(formData: FormData): Promise<ActionResponse> {
     const user = data.data.user;
 
     const cookieStore = await cookies();
+    cookieStore.set(
+      ACADEMY_TOKEN_COOKIE,
+      token,
+      sessionCookieOptions({ httpOnly: true }),
+    );
+    // Readable by the client, for display
+    cookieStore.set(
+      ACADEMY_USER_COOKIE,
+      JSON.stringify(user),
+      sessionCookieOptions({ httpOnly: false }),
+    );
 
-    // Set auth_token cookie
-    cookieStore.set("auth_token", token, {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === "production",
-      sameSite: "lax",
-      path: "/",
-      maxAge: 60 * 60 * 24 * 7, // 7 days
-    });
-
-    // Set user_data cookie (accessible on client for display)
-    cookieStore.set("user_data", JSON.stringify(user), {
-      httpOnly: false,
-      secure: process.env.NODE_ENV === "production",
-      sameSite: "lax",
-      path: "/",
-      maxAge: 60 * 60 * 24 * 7,
-    });
+    // Cross-site login: a linked account is signed into the public site's
+    // admin panel too. An unlinked one leaves any site session as it is.
+    const siteToken = await exchangeForSiteToken(token);
+    if (siteToken) {
+      cookieStore.set(
+        SITE_TOKEN_COOKIE,
+        siteToken,
+        sessionCookieOptions({ httpOnly: true }),
+      );
+    }
   } catch (err: unknown) {
     console.error("Login action error:", err);
     return {
@@ -89,18 +101,24 @@ export async function loginAction(formData: FormData): Promise<ActionResponse> {
   redirect(redirectTo.startsWith("/") ? redirectTo : "/");
 }
 
+/** Signs out of the academy and, with SSO on, of the public site too. */
 export async function logoutAction() {
   const cookieStore = await cookies();
-  cookieStore.delete("auth_token");
+  const siteToken = cookieStore.get(SITE_TOKEN_COOKIE)?.value;
+  if (siteToken) {
+    await revokeSiteToken(siteToken);
+    cookieStore.set(SITE_TOKEN_COOKIE, "", expiredCookieOptions());
+  }
+  cookieStore.set(ACADEMY_TOKEN_COOKIE, "", expiredCookieOptions());
+  cookieStore.set(ACADEMY_USER_COOKIE, "", expiredCookieOptions());
   cookieStore.delete("token");
-  cookieStore.delete("user_data");
   redirect("/login");
 }
 
 export async function getCurrentUser(): Promise<UserResource | null> {
   try {
     const cookieStore = await cookies();
-    const userCookie = cookieStore.get("user_data")?.value;
+    const userCookie = cookieStore.get(ACADEMY_USER_COOKIE)?.value;
     if (!userCookie) {
       return null;
     }
@@ -144,20 +162,16 @@ export async function registerAction(
     }
 
     const cookieStore = await cookies();
-    cookieStore.set("auth_token", data.data.access_token, {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === "production",
-      sameSite: "lax",
-      path: "/",
-      maxAge: 60 * 60 * 24 * 7,
-    });
-    cookieStore.set("user_data", JSON.stringify(data.data.user), {
-      httpOnly: false,
-      secure: process.env.NODE_ENV === "production",
-      sameSite: "lax",
-      path: "/",
-      maxAge: 60 * 60 * 24 * 7,
-    });
+    cookieStore.set(
+      ACADEMY_TOKEN_COOKIE,
+      data.data.access_token,
+      sessionCookieOptions({ httpOnly: true }),
+    );
+    cookieStore.set(
+      ACADEMY_USER_COOKIE,
+      JSON.stringify(data.data.user),
+      sessionCookieOptions({ httpOnly: false }),
+    );
 
     return { success: true, message: data.message, user: data.data.user };
   } catch (err: unknown) {

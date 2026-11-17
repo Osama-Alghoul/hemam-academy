@@ -1,6 +1,11 @@
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { getApiBaseUrl } from "@/lib/auth";
+import {
+  ACADEMY_TOKEN_COOKIE,
+  ACADEMY_USER_COOKIE,
+  expiredCookieOptions,
+} from "@/lib/session-cookies";
 import type { ActionResponse, ApiErrorBody, PaginatedResult } from "./types";
 import { toPaginatedResult, type RawPaginatedEnvelope } from "./envelope";
 
@@ -24,7 +29,7 @@ interface ApiEnvelope<T> {
 
 async function request(path: string, init?: RequestInit): Promise<Response> {
   const cookieStore = await cookies();
-  const token = cookieStore.get("auth_token")?.value;
+  const token = cookieStore.get(ACADEMY_TOKEN_COOKIE)?.value;
   // A FormData body (file uploads, e.g. the memorization-record audio
   // recording) must NOT get an explicit Content-Type - fetch sets its own
   // multipart/form-data boundary automatically, and a hardcoded
@@ -55,8 +60,8 @@ async function redirectIfUnauthenticated(res: Response): Promise<void> {
   }
   try {
     const cookieStore = await cookies();
-    cookieStore.delete("auth_token");
-    cookieStore.delete("user_data");
+    cookieStore.set(ACADEMY_TOKEN_COOKIE, "", expiredCookieOptions());
+    cookieStore.set(ACADEMY_USER_COOKIE, "", expiredCookieOptions());
   } catch {
     // Cookie mutation is only allowed in a Server Action/Route Handler -
     // when this runs during a plain Server Component render instead, the
