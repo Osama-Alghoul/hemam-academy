@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { LogOut, ShieldCheck, X } from "lucide-react";
+import { Globe, LogOut, ShieldCheck, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { logoutAction } from "@/app/actions/auth";
@@ -36,11 +36,14 @@ export const AcademyAside = ({
   setMobileOpen,
   active,
   setActive,
+  siteAdminUrl,
 }: {
   mobileOpen: boolean;
   setMobileOpen: (value: boolean) => void;
   active: PermissionKey;
   setActive: (value: PermissionKey) => void;
+  /** The public site's admin panel, for accounts signed into it too. */
+  siteAdminUrl: string | null;
 }) => {
   const { can } = usePermission();
   const { user } = useUser();
@@ -130,6 +133,15 @@ export const AcademyAside = ({
               {roleLabel ?? user.email}
             </p>
           </div>
+        ) : null}
+        {siteAdminUrl ? (
+          <a
+            href={siteAdminUrl}
+            className="flex w-full items-center justify-center gap-2 rounded-xl border border-primary/20 bg-primary/5 px-4 py-2.5 text-xs font-bold text-primary transition hover:bg-primary/10"
+          >
+            <Globe className="size-4" />
+            إدارة الموقع
+          </a>
         ) : null}
         <form action={logoutAction}>
           <button
